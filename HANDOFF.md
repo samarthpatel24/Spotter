@@ -48,10 +48,11 @@ Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never r
 - **B. Shortcuts:** done (switcher, ⌥1–9, per-file hotkey recorded in Edit mode).
 - **C. Alerts:** done. `alerts` list per file: `above`, `below`, `is`, `changes`, `offline`, `needs_you`; `for`, `quiet` (default 10m), `show` (`peek`, `quiet`, `banner`), `tone`, `say` with `{value}` `{name}`. Fires on change only (true at start = silent). Quiet hours and Mute 1 h = tint only. Edit mode lists rules with a Test button.
 - **D. Mac app:** first version works on this Mac (checked: files load, live source via proxy, ⌥1 and ⌥Space open popover and switcher). Not yet:
-  1. **WhatsApp Web hosting** (own WKWebView, catch `Notification` calls with a user script, read badge from title). The WhatsApp spotter still uses the sample feed.
-  2. **Claude Code live sessions:** first check which hooks exist (permission requests, Allow/Deny answers) before building. Still sample data.
-  3. Homebrew tap formula, app icon, launch at login, settings window / first-run window, right-click item menus, clipping local pages (no mirror in the app), file watching with DispatchSource instead of 1 s polling.
-- The user's `~/.config/spotter/spotters` files were seeded **before** alerts existed, so they have no `alerts` lists. Offer to add the template rules.
+  1. **WhatsApp is live in the app** (`app://whatsapp`): WhatsApp Web in its own window, a page script reports the title's unread count and each notification (sender, preview, photo). Built and loading (shows Not linked until the user scans the QR); **not yet checked with a linked phone**. The chat-opening click and group parsing ("Name: text") are best effort and may need fixing once real notifications arrive.
+  2. **Claude Code is live in the app** (`app://claude`): the Connect button installs `~/.config/spotter/claude/hook.sh` and adds hooks to `~/.claude/settings.json` (backup saved). Events go to `claude/events.jsonl`; PermissionRequest waits `claude/wait` seconds (20) for an answer file written by Allow/Deny. **Not yet connected by the user**, so untested end to end. No remove-hooks button yet.
+  3. The browser prototype keeps sample feeds for both (templates switch on `?app=1`).
+  4. Homebrew tap formula, app icon, launch at login, settings window / first-run window, right-click item menus, clipping local pages (no mirror in the app), file watching with DispatchSource instead of 1 s polling.
+- The user's folder has claude/whatsapp (now `app://` sources), training (live, run finished), bitcoin, github, quakes (live public JSON) and a clip spotter they made. claude/training/whatsapp have no `alerts` lists yet.
 
 ## How to check work
 

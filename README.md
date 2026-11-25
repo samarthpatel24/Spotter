@@ -16,7 +16,7 @@ This builds `Spotter.app` from source with Apple's free Command Line Tools (`xco
 
 The app reuses the prototype page (`web/demo.html?app=1`) as its engine and popover, and serves the same `/api` routes itself, so there is no Python and no server. Set `SPOTTER_DEBUG=1` and run `app/build/Spotter.app/Contents/MacOS/Spotter` to print what the page sends the app.
 
-Not in the app yet: hosting WhatsApp Web (the WhatsApp spotter shows sample data), live Claude Code sessions (sample data), clipping local pages, a settings window, launch at login and an app icon.
+In the app, WhatsApp and Claude Code are live: WhatsApp Web runs in its own window (open it from the WhatsApp spotter to link your phone; Spotter only reads, never sends), and **Connect Claude Code** in the Claude Code spotter adds hooks to `~/.claude/settings.json` (backup saved) so sessions, permission requests and Allow/Deny work from the menu bar. Not in the app yet: clipping local pages, a settings window, launch at login and an app icon.
 
 ## Run the prototype
 
