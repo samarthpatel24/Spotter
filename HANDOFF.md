@@ -52,7 +52,7 @@ Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never r
   2. **Claude Code is live in the app** (`app://claude`): the Connect button installs `~/.config/spotter/claude/hook.sh` and adds hooks to `~/.claude/settings.json` (backup saved). Events go to `claude/events.jsonl`; PermissionRequest waits `claude/wait` seconds (20) for an answer file written by Allow/Deny. **Not yet connected by the user**, so untested end to end. No remove-hooks button yet.
   3. The browser prototype keeps sample feeds for both (templates switch on `?app=1`).
   4. Homebrew tap formula, app icon, launch at login, settings window / first-run window, right-click item menus, clipping local pages (no mirror in the app), file watching with DispatchSource instead of 1 s polling.
-- The user's folder has claude/whatsapp (now `app://` sources), training (live, run finished), bitcoin, github, quakes (live public JSON) and a clip spotter they made. claude/training/whatsapp have no `alerts` lists yet.
+- The user's folder has claude/whatsapp (now `app://` sources), training (live, run finished), github, quakes (live public JSON) and a clip spotter they made. claude/training/whatsapp have no `alerts` lists yet.
 
 ## How to check work
 

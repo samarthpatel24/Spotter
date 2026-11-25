@@ -14,6 +14,7 @@ let spotDir: URL = {
 }()
 let settingsURL = spotDir.deletingLastPathComponent().appendingPathComponent("settings.json")
 let maxBytes = 256 * 1024
+let debug = ProcessInfo.processInfo.environment["SPOTTER_DEBUG"] != nil
 let idPattern = try! NSRegularExpression(pattern: "^[a-z0-9][a-z0-9_-]{0,63}$")
 func validID(_ s: String) -> Bool { idPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
 func isObject(_ d: Data) -> Bool { (try? JSONSerialization.jsonObject(with: d)) is [String: Any] }
@@ -32,6 +33,7 @@ final class Server: NSObject, WKURLSchemeHandler {
         let method = task.request.httpMethod ?? "GET", path = url.path
         let reply = { [weak self] (code: Int, data: Data, type: String) in
             guard let self, !self.stopped.contains(ObjectIdentifier(task)) else { return }
+            if debug && path.hasPrefix("/api/") && !(method == "GET" && code == 200) { print("\(method) \(path) -> \(code) \(String(decoding: data.prefix(200), as: UTF8.self))"); fflush(stdout) }
             task.didReceive(HTTPURLResponse(url: url, statusCode: code, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type, "Cache-Control": "no-store"])!)
             task.didReceive(data)
             task.didFinish()
@@ -451,6 +453,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     }
 
     // MARK: the page stays on spotter://; web links open in the browser
+
+    /// SPOTTER_DEBUG_JS: a script to run in the page once it has loaded (for checks)
+    func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
+        guard debug, let code = ProcessInfo.processInfo.environment["SPOTTER_DEBUG_JS"] else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { w.evaluateJavaScript(code) { r, e in print("debug js ->", r ?? "nil", e.map { "\($0)" } ?? ""); fflush(stdout) } }
+    }
 
     func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.targetFrame?.isMainFrame != false, let u = action.request.url, u.scheme != "spotter" {
