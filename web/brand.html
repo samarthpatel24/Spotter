@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotter brand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="spotter.css">
+<link rel="stylesheet" href="page.css">
+<style>
+.pick-now{display:flex;align-items:center;gap:14px;margin:0 0 20px;padding:12px 16px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--line)}
+.pick-now b{font-size:var(--t-head)}
+.logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:16px}
+.lg{display:grid;grid-template-rows:auto 1fr auto;border-radius:14px;overflow:hidden;background:var(--bg-solid);box-shadow:0 0 0 .5px var(--line-2)}
+.lg[aria-current=true]{box-shadow:0 0 0 2px var(--accent)}
+.lg .hero{display:flex;align-items:center;justify-content:center;gap:18px;padding:26px 16px 20px;background:var(--wall)}
+.lg .sizes{display:flex;align-items:flex-end;gap:10px}
+.lg .info{padding:12px 14px 4px}
+.lg .info h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;font-size:var(--t-head)}
+.lg .info p{margin:0;font-size:var(--t-sec);color:var(--fg-2)}
+.lg .bars{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 14px 0}
+.lg .mbar{justify-content:center;border-radius:6px;height:26px}
+.lg .mbar svg{width:16px;height:16px}
+.lg .foot{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 14px}
+.lg .letter{font-size:var(--t-cap);font-weight:700;color:var(--fg-3)}
+.wms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.wm{display:grid;gap:14px;padding:22px;border-radius:14px;background:var(--bg-solid);box-shadow:0 0 0 .5px var(--line-2);border:0;text-align:left;color:var(--fg);cursor:pointer;font:inherit}
+.wm[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+.wm .lock{display:flex;align-items:center;gap:12px;height:56px}
+.wm .lock svg{width:30px;height:30px;color:var(--accent)}
+.wm small{color:var(--fg-3);font-size:var(--t-sec)}
+.wm .on-dark{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:var(--bg-solid);color:var(--fg)}
+.wm .on-dark svg{width:20px;height:20px}
+.dock{display:flex;align-items:flex-end;gap:10px;margin:0 auto;padding:10px 14px;border-radius:16px;background:var(--bg);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.6);backdrop-filter:blur(var(--blur)) saturate(1.6);box-shadow:var(--shadow)}
+.dock .ph{width:44px;height:44px;border-radius:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--fg) 18%,var(--bg-solid)),color-mix(in srgb,var(--fg) 30%,var(--bg-solid)))}
+.ctx{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px 32px;margin:0;padding:0;list-style:none}
+.principles b{display:block;margin-bottom:4px;font-size:var(--t-head)}
+.principles span{color:var(--fg-2)}
+.voice{width:100%;border-collapse:collapse;font-size:var(--t-body)}
+.voice th{padding:0 16px 8px 0;font-size:var(--t-cap);font-weight:600;color:var(--fg-3);text-align:left}
+.voice td{padding:10px 16px 10px 0;border-top:.5px solid var(--line);vertical-align:top}
+.voice td:first-child{color:var(--fg-3);white-space:nowrap}
+.voice .no{color:var(--fg-3);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--bad) 60%,transparent)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.icons div{display:grid;justify-items:center;gap:6px;padding:12px 4px;border-radius:10px;background:var(--surface);font-size:var(--t-cap);color:var(--fg-3)}
+.icons svg{width:22px;height:22px;color:var(--fg)}
+.idrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.idrow>div{display:grid;gap:8px;align-content:start}
+.chipc{height:56px;border-radius:10px;box-shadow:inset 0 0 0 .5px var(--line-2)}
+</style>
+</head>
+<body class="sp" data-look="system" data-appearance="auto">
+<header class="pagebar" id="pagebar"></header>
+<main>
+<p class="intro">Logo options for Spotter, how the pick looks in the menu bar, the Dock and a banner, and the overall look and feel. Picked: the <b>Track S</b> logo and the <b>SF semibold</b> wordmark. The other options stay here for reference; choosing one previews it on the other pages.</p>
+
+<section id="logo">
+ <h2>Logo options</h2>
+ <p class="lede">Eight ideas from what a race spotter does: watch, signal, call it in. Each works as a one-colour glyph in the menu bar at 16 px, because that is where people see it most.</p>
+ <div class="pick-now" id="pick-now" aria-live="polite"></div>
+ <div class="logos" id="logos"></div>
+</section>
+
+<section id="wordmark">
+ <h2>Wordmark</h2>
+ <p class="lede">The name next to the glyph, for the About window, the website and the README. <b>SF semibold</b> is the pick.</p>
+ <div class="wms" id="wms"></div>
+</section>
+
+<section id="context">
+ <h2>In context</h2>
+ <p class="lede">The chosen logo where people meet it: the menu bar, the Dock, a notification, and the first-run window.</p>
+ <div class="ctx" id="ctx"></div>
+</section>
+
+<section id="feel">
+ <h2>Look and feel</h2>
+ <p class="lede">What makes something feel like Spotter, whichever look a spotter uses.</p>
+ <ul class="principles">
+  <li><b>The glance is the product</b><span>The bar item answers “is it OK?” before anything is clicked. One icon, one figure, and a dot only when it matters.</span></li>
+  <li><b>Native first</b><span>SF, macOS materials, system light and dark, standard menus and windows. It should feel like it came with the Mac.</span></li>
+  <li><b>Quiet until it matters</b><span>Steady state is calm and grey. Colour and motion are spent on change: a new best, a failure, someone waiting.</span></li>
+  <li><b>Plain files</b><span>Everything you see is one JSON file you, or Claude, can read and edit. Screens never hide settings the file can’t express.</span></li>
+  <li><b>Your look, per spotter</b><span>Each spotter can be a timing screen, a page of paper or a night sky. The shape stays the same, so nothing has to be relearned.</span></li>
+  <li><b>Honest numbers</b><span>Figures are tabular and never rounded into a nicer story. Stale and offline data says so, with the time it was last true.</span></li>
+ </ul>
+ <h3 class="sub" style="margin-top:44px">Colour identity</h3>
+ <div class="idrow" id="idrow"></div>
+ <h3 class="sub" style="margin-top:44px">Voice</h3>
+ <p class="lede" style="margin-bottom:10px">Plain words a person would say out loud. Say what happened and what to do; never blame, never cheer.</p>
+ <table class="voice"><thead><tr><th>Moment</th><th>Write</th><th>Not</th></tr></thead><tbody>
+  <tr><td>Source offline</td><td>No answer from 127.0.0.1:8790. Is the monitor running?</td><td class="no">Error: connection failed (ECONNREFUSED)</td></tr>
+  <tr><td>New best</td><td>New best: top-1 0.712 at eval 8.</td><td class="no">🎉 Amazing! You crushed it!</td></tr>
+  <tr><td>Stale</td><td>No new log lines for 12 min. The run may have stalled.</td><td class="no">Warning! Data may be outdated!!</td></tr>
+  <tr><td>Bad file</td><td>Line 14: “blocks” must be a list. The last working version is still showing.</td><td class="no">Invalid configuration. Please fix your JSON.</td></tr>
+  <tr><td>Empty</td><td>No blocks yet. Add a value, chart, table or any other block.</td><td class="no">Nothing to see here!</td></tr>
+  <tr><td>Buttons</td><td>Open run · Allow · Try again · Keep this</td><td class="no">OK · Submit · Click here · Yes</td></tr>
+ </tbody></table>
+ <h3 class="sub" style="margin-top:44px">Icons</h3>
+ <p class="lede" style="margin-bottom:10px">One set, drawn on a 24 grid with a 2 px round stroke in the text colour. No emoji, no filled icons except dots.</p>
+ <div class="icons" id="icons"></div>
+ <h3 class="sub" style="margin-top:44px">Where to go next</h3>
+ <p class="lede">Components and every look are on <a href="system.html">Components</a>. Every screen of the app is on <a href="app.html">App screens</a>. The rules are written down in <code>DESIGN.md</code>.</p>
+</section>
+</main>
+
+<script src="icons-tabler.js"></script>
+<script src="kit.js"></script>
+<script>
+const b2=(t,cls='',a='')=>`<button class="btn ${cls}" type="button" ${a}>${t}</button>`;
+const WMS={sf:['SF semibold','Native and quiet, matches the app','font:600 34px/1 -apple-system,BlinkMacSystemFont,SF Pro Display,sans-serif;letter-spacing:-.02em'],
+ rounded:['SF rounded','Friendlier, closer to a utility icon','font:700 34px/1 ui-rounded,SF Pro Rounded,-apple-system,sans-serif;letter-spacing:-.01em'],
+ caps:['Titling caps','The race-control voice of the Pit wall look','font:900 30px/1 Titillium Web,sans-serif;text-transform:uppercase;letter-spacing:.06em']};
+let WM='sf';try{const v=localStorage.getItem('spotter-wordmark');if(WMS[v])WM=v}catch{}
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const lock=(id,wm,size=30)=>`${g24(LOGOS[id].d)}<span style="${WMS[wm][2]}">Spotter</span>`;
+
+function drawLogos(){const ids=Object.keys(LOGOS);
+ $('#logos').innerHTML=ids.map((id,n)=>{const L=LOGOS[id],g=logoGlyph(id);return`<article class="lg" aria-current="${id===LOGO_ID}"><div class="hero">${appIcon(id,104)}<div class="sizes">${appIcon(id,48)}${appIcon(id,28)}</div></div>
+  <div><div class="bars"><div class="mbar">${g}</div><div class="mbar dark">${g}</div></div><div class="info"><h3>${L.name}<span class="letter">${String.fromCharCode(65+n)}</span></h3><p>${L.idea}</p></div></div>
+  <div class="foot"><span class="muted" style="font-size:var(--t-cap)">Menu bar at 16 px, light and dark</span>${b2(id===LOGO_ID?'Chosen':'Choose',id===LOGO_ID?'pri':'','data-id="'+id+'" aria-pressed="'+(id===LOGO_ID)+'"')}</div></article>`}).join('');
+ const L=LOGOS[LOGO_ID];$('#pick-now').innerHTML=`${appIcon(LOGO_ID,40)}<div><b>${L.name}</b> <span class="muted">is your current pick (${String.fromCharCode(65+ids.indexOf(LOGO_ID))}).</span><br><span class="muted" style="font-size:var(--t-sec)">It is saved in this browser and used on the Components and App screens pages.</span></div>`;
+ drawWms();drawCtx()}
+function drawWms(){$('#wms').innerHTML=Object.entries(WMS).map(([k,[n,d]])=>`<button class="wm" type="button" data-wm="${k}" aria-pressed="${k===WM}"><span class="lock">${lock(LOGO_ID,k)}</span><span class="on-dark sp" data-look="system" data-appearance="dark">${g24(LOGOS[LOGO_ID].d)}<span style="${WMS[k][2]};font-size:20px">Spotter</span></span><span><b>${n}</b><br><small>${d}</small></span></button>`).join('')}
+function drawCtx(){const L=LOGOS[LOGO_ID];
+ $('#ctx').innerHTML=`<div class="stage" style="flex-direction:column;align-items:stretch;gap:10px"><span class="vl">Menu bar, light and dark</span><div class="mbar" style="border-radius:6px"><span style="margin-left:auto"></span><button class="bi" type="button">${I.chart}<span class="n">0.712</span></button><button class="bi" type="button">${I.agent}<span class="n">3</span></button><button class="bi open" type="button">${logoGlyph()}</button><span style="padding:0 6px;font-weight:500">21:58</span></div><div class="mbar dark" style="border-radius:6px"><span style="margin-left:auto"></span><button class="bi" type="button">${I.chart}<span class="n">0.712</span></button><button class="bi" type="button">${I.agent}<span class="n">3</span></button><button class="bi" type="button">${logoGlyph()}</button><span style="padding:0 6px;font-weight:500">21:58</span></div></div>
+ <div class="stage" style="flex-direction:column;align-items:stretch;justify-content:flex-end"><span class="vl">Dock</span><div class="dock"><span class="ph"></span><span class="ph"></span>${appIcon(LOGO_ID,52)}<span class="ph"></span><span class="ph"></span></div></div>
+ <div class="stage" style="flex-direction:column;align-items:stretch"><span class="vl">Notification</span><div class="note" style="width:100%">${appIcon(LOGO_ID,36).replace('class="appicon"','class="appicon ic" style="grid-row:span 3;--s:36px;--a:'+L.bg[0]+';--b:'+L.bg[1]+';color:'+(L.fg||'#fff')+'"')}<div class="top"><span>Reranker fine-tune</span><time>now</time></div><div class="body">New best: top-1 0.712 at eval 8.</div></div></div>
+ <div class="stage" style="justify-content:center"><div class="window" style="width:100%"><div class="titlebar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>Welcome to Spotter</div><div class="welcome" style="display:grid;justify-items:center;gap:8px;padding:18px 20px 22px;text-align:center">${appIcon(LOGO_ID,64)}<span style="display:flex;align-items:center;gap:8px;color:var(--fg)">${'<span style="'+WMS[WM][2]+';font-size:24px">Spotter</span>'}</span><span class="muted" style="font-size:var(--t-sec)">Pin anything to the menu bar.</span></div></div></div>`;
+ $('#idrow').innerHTML=`<div><div class="chipc" style="background:linear-gradient(160deg,${L.bg[0]},${L.bg[1]})"></div><b>Icon</b><small class="muted">The logo’s gradient, ${L.bg[0]} to ${L.bg[1]}. Used for the app icon only.</small></div>
+  <div><div class="chipc" style="background:var(--accent)"></div><b>Accent</b><small class="muted">System blue in the System look, so the app matches the Mac. Each look can set its own.</small></div>
+  <div><div class="chipc" style="background:linear-gradient(90deg,var(--best) 0 25%,var(--good) 25% 50%,var(--warn) 50% 75%,var(--bad) 75%)"></div><b>States</b><small class="muted">Best, good, warn and bad. Only state uses colour; everything else is neutral.</small></div>
+  <div><div class="chipc" style="background:var(--bg-solid)"></div><b>Ground</b><small class="muted">The macOS material: translucent, light or dark with the system.</small></div>`}
+$('#logos').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;LOGO_ID=b.dataset.id;save('spotter-logo',LOGO_ID);I.logo=logoGlyph();drawLogos()});
+$('#wms').addEventListener('click',e=>{const b=e.target.closest('[data-wm]');if(!b)return;WM=b.dataset.wm;save('spotter-wordmark',WM);drawWms();drawCtx()});
+$('#icons').innerHTML=Object.keys(I).filter(k=>k!=='logo').map(k=>`<div>${I[k]}<span>${k}</span></div>`).join('');
+drawLogos();
+pageBar([['logo','Logo'],['wordmark','Wordmark'],['context','In context'],['feel','Look and feel']]);
+</script>
+</body>
+</html>
