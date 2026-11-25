@@ -79,7 +79,8 @@ final class Server: NSObject, WKURLSchemeHandler {
             }
             return json(405, ["error": "not allowed"])
         }
-        if path == "/api/webapp/whatsapp" { return json(200, App.shared.whatsapp.snapshot) }
+        // WhatsApp Web starts only after the user opens it once (it asks for the WebCrypto keychain item when it loads)
+        if path == "/api/webapp/whatsapp" { return json(200, App.shared.whatsappOn ? App.shared.whatsapp.snapshot : ["state": "off", "unread": 0, "chats": []]) }
         if path == "/api/webapp/claude" { return json(200, Claude.snapshot()) }
         if path == "/api/claude/answer" && method == "PUT" {
             let body = task.request.httpBody ?? task.request.httpBodyStream.map(readStream) ?? Data()
@@ -195,6 +196,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var monitor: Any?
     var shown = false
     lazy var whatsapp = WhatsApp()
+    var whatsappOn: Bool { UserDefaults.standard.bool(forKey: "whatsapp") }
     var activity: NSObjectProtocol?
     let pad: CGFloat = 16
 
@@ -261,7 +263,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "closed": hidePanel()
         case "call": call(id: m["id"] as? String ?? "", tone: m["tone"] as? String ?? "run", peek: m["peek"] as? String ?? "")
         case "notify": notify(id: m["id"] as? String ?? "", title: m["title"] as? String ?? "Spotter", body: m["body"] as? String ?? "")
-        case "webapp": whatsapp.show(chat: m["chat"] as? String ?? "")
+        case "webapp": UserDefaults.standard.set(true, forKey: "whatsapp"); whatsapp.show(chat: m["chat"] as? String ?? "")
         case "url": if let s = m["url"] as? String, let u = URL(string: s), ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) }
         default: break
         }

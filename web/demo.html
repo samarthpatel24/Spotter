@@ -477,6 +477,7 @@ const BR={
  /* a web app hosted by the Mac app (WhatsApp Web). The demo reads its stand-in source */
  webapp(p,b,d){if(!d)return{inner:none('Waiting for the web app')};
   const chat=c=>({n:esc(c.name),pic:/^(data:image\/svg\+xml,|data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/.test(c.pic||'')?esc(c.pic):'',grp:c.group,t:esc(c.time),c:c.count,lines:c.lines.map(([w,t,ic,l,tm])=>[esc(w||''),esc(t||''),ic,esc(l||''),esc(tm||'')])});
+  if(d.state==='off')return{raw:1,inner:`<div class="notice" style="margin:8px">${I.chat}<div><b>WhatsApp isn’t running yet.</b> Open it to link this Mac as a linked device. macOS will ask once to let Spotter keep WhatsApp’s encryption keys in your keychain (the “WebCrypto” item); allow it, or WhatsApp can’t stay linked.</div></div>`+(NATIVE.on?`<div class="row-btns" style="padding:0 16px 12px;justify-content:center"><button class="btn pri" type="button" data-wa-open>Open WhatsApp</button></div>`:'')};
   if(d.state==='not_linked'||d.state==='loading')return{raw:1,inner:(d.state==='loading'?`<div class="notice">${I.refresh}<div>Loading WhatsApp Web…</div></div>`:waLinkBody())+(NATIVE.on?`<div class="row-btns" style="padding:0 16px 12px;justify-content:center"><button class="btn pri" type="button" data-wa-open>Open WhatsApp</button></div>`:'')};
   if(d.state==='no_previews')return{raw:1,inner:waNoPrevBody(d.unread)};
   if(d.state==='logged_out')return{raw:1,inner:waOutBody(d.chats?.[0]&&chat(d.chats[0]))};
