@@ -177,6 +177,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var hotkeys: [EventHotKeyRef] = []
     var hotkeyTargets: [UInt32: String] = [:]
     var monitor: Any?
+    var shown = false
     var activity: NSObjectProtocol?
     let pad: CGFloat = 16
 
@@ -214,7 +215,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         web.navigationDelegate = self
         if #available(macOS 13.3, *) { web.isInspectable = true }
         panel.contentView!.addSubview(web)
-        hidePanel()
+        hidePanel(animated: false)
         load()
 
         installHotkeyHandler()
@@ -310,7 +311,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     @objc func newSpotter() { js("spotterNative.open('new')") }
     @objc func switcher() { NSApp.activate(ignoringOtherApps: true); js("spotterNative.key('switcher')") }
     @objc func openFolder() { try? FileManager.default.createDirectory(at: spotDir, withIntermediateDirectories: true); NSWorkspace.shared.open(spotDir) }
-    @objc func reload() { hidePanel(); load() }
+    @objc func reload() { hidePanel(animated: false); load() }
 
     // MARK: the popover window
 
@@ -328,25 +329,55 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             origin = NSPoint(x: vf.maxX - size.width - 8, y: vf.maxY - 6 + pad - size.height)
         }
         origin.x = min(max(origin.x, vf.minX - pad + 8), vf.maxX - size.width + pad - 8)
-        panel.setFrame(NSRect(origin: origin, size: size), display: true)
-        panel.alphaValue = 1
+        let target = NSRect(origin: origin, size: size)
+        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if shown {
+            panel.setFrame(target, display: true)  // already open: only follow the content's size
+        } else {
+            // open: fade in and settle 6 pt down, like a menu bar popover; reduced motion: fade only
+            shown = true
+            panel.setFrame(reduce ? target : target.offsetBy(dx: 0, dy: 6), display: true)
+            panel.alphaValue = 0
+            NSAnimationContext.runAnimationGroup { c in
+                c.duration = reduce ? 0.12 : 0.18
+                c.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+                panel.animator().alphaValue = 1
+                if !reduce { panel.animator().setFrame(target, display: true) }
+            }
+        }
         panel.ignoresMouseEvents = false
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
         if monitor == nil {
-            monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.js("spotterNative.close()") }
+            monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                guard let self else { return }
+                // a click on one of Spotter's own items is handled by that item (it toggles), not as a click outside
+                let at = NSEvent.mouseLocation
+                if ([self.logo] + Array(self.items.values)).contains(where: { $0?.button?.window?.frame.contains(at) == true }) { return }
+                self.js("spotterNative.close()")
+            }
         }
     }
 
     /// Hidden, the window stays on screen at 2×2 and fully transparent, so the page keeps running at full speed.
-    func hidePanel() {
+    func hidePanel(animated: Bool = true) {
         if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
+        shown = false
         panel.ignoresMouseEvents = true
-        panel.alphaValue = 0
-        let f = NSScreen.main?.frame ?? .zero
-        panel.setFrame(NSRect(x: f.minX, y: f.minY, width: 2, height: 2), display: false)
-        panel.orderFrontRegardless()
+        let park = { [weak self] in
+            guard let self, !self.shown else { return }  // reopened while fading: leave it
+            self.panel.alphaValue = 0
+            let f = NSScreen.main?.frame ?? .zero
+            self.panel.setFrame(NSRect(x: f.minX, y: f.minY, width: 2, height: 2), display: false)
+            self.panel.orderFrontRegardless()
+        }
+        guard animated, panel.alphaValue > 0 else { return park() }
+        NSAnimationContext.runAnimationGroup({ c in
+            c.duration = 0.14
+            c.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0
+        }, completionHandler: park)
     }
 
     // MARK: global keys: the switcher, ⌥1–9 by bar order, and each spotter's own hotkey

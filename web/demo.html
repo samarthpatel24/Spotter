@@ -678,9 +678,9 @@ function place(){const b=$('#bi-'+ui.id);if(!b)return;const r=b.getBoundingClien
  float.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}
 function show(id){if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign(ui,{id,edit:false,ed:null,allFields:false});
  const b=$('#bi-'+id);b?.setAttribute('aria-expanded','true');b?.classList.add('open');float.hidden=false;
- popEl.children[1].replaceChildren();renderPop();place();replay(popEl,'opening');nativeSize()}
+ popEl.children[1].replaceChildren();renderPop();place();if(!NATIVE.on)replay(popEl,'opening');nativeSize()}
 function hide(focusBack=true){if(!ui.id)return;const b=$('#bi-'+ui.id);b?.setAttribute('aria-expanded','false');b?.classList.remove('open');if(focusBack)b?.focus();
- Object.assign(ui,{id:null,edit:false,ed:null});float.hidden=true;NATIVE.post({type:'closed'})}
+ Object.assign(ui,{id:null,edit:false,ed:null});NATIVE.on?setTimeout(()=>{if(!ui.id)float.hidden=true},180):float.hidden=true;NATIVE.post({type:'closed'})}
 function create(t){let id=t,k=1;while(byId(id))id=`${t}-${++k}`;const p=mk(t,id);PANELS.push(p);order();writeFile(p);syncItems();renderList();
  hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(id)}`)}
 
@@ -801,8 +801,8 @@ function drawSwitcher(){if(!SW.open)return;const L=swItems();SW.sel=Math.max(0,M
  swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span><span class="state ${st.cls}">${esc(st.text)}</span><kbd>${k?keyLabel(k):i<9?'⌥'+(i+1):''}</kbd></li>`}).join('')
   :`<li class="switch-empty" role="option" aria-disabled="true">No spotter matches “${esc(swQ.value)}”</li>`;
  swQ.setAttribute('aria-activedescendant',L.length?'sw-'+SW.sel:'');swL.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
-function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();replay(SW.el.querySelector('.switch'),'opening');swQ.focus();nativeSize()}
-function closeSwitcher(){if(!SW.open)return;SW.open=false;SW.el.hidden=true;NATIVE.post({type:'closed'})}
+function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();if(!NATIVE.on)replay(SW.el.querySelector('.switch'),'opening');swQ.focus();nativeSize()}
+function closeSwitcher(){if(!SW.open)return;SW.open=false;NATIVE.on?setTimeout(()=>{if(!SW.open)SW.el.hidden=true},180):SW.el.hidden=true;NATIVE.post({type:'closed'})}
 function swPick(j,edit){const it=swItems()[j];if(!it)return;closeSwitcher();show(it.p.id);if(edit&&!it.p._ph){ui.edit=true;renderPop()}}
 swQ.addEventListener('input',()=>{SW.sel=0;drawSwitcher()});
 swQ.addEventListener('keydown',e=>{const n=swItems().length;
@@ -860,11 +860,13 @@ const plain=h=>h.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<span class="sliver
 function nativeSync(){if(!NATIVE.on)return;
  NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,icon:p.icon||'dot',text:plain(b.h.replace(/<span class="badge">\d+<\/span>/,'')),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
  NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:i<9?i+1:null}))})}
-function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):!float.hidden?popEl:null;
+function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):ui.id&&!float.hidden?popEl:null;
  if(el)NATIVE.post({type:'size',what:SW.open?'switch':'pop',id:ui.id||'',w:Math.ceil(el.offsetWidth),h:Math.ceil(el.offsetHeight)})}
 if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.setProperty('--maxh',(+Q.get('maxh')||700)+'px');
  const ro=new ResizeObserver(nativeSize);ro.observe(popEl);ro.observe(SW.el.querySelector('.switch'));
- window.spotterNative={open:id=>{closeSwitcher();ui.id===id?hide(false):show(id)},close:()=>{closeSwitcher();hide(false)},
+ /* a click outside closes; a click on the same item right after must not reopen it */
+ window.spotterNative={open:id=>{const c=NATIVE.closed;if(!ui.id&&c&&c.id===id&&Date.now()-c.at<400)return;closeSwitcher();ui.id===id?hide(false):show(id)},
+  close:()=>{NATIVE.closed={id:ui.id,at:Date.now()};closeSwitcher();hide(false)},
   key:id=>id==='switcher'?(SW.open?closeSwitcher():openSwitcher()):window.spotterNative.open(id)};
  /* links open in the browser, not inside the popover */
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(a){e.preventDefault();NATIVE.post({type:'url',url:a.href})}},true)}
