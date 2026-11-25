@@ -8,11 +8,18 @@ Requests a mirrored page makes for its own absolute paths (e.g. fetch("/data")) 
 forwarded to the same port, found via the Referer header.
 Pages are only mirrored from 127.0.0.1 / localhost: a mirrored page runs with the demo's origin,
 so online pages are never mirrored (they are shown in ordinary cross-origin iframes instead).
-The server binds 127.0.0.1 only.
+/api/spotters                               -> GET: every spotter file {dir, fresh, files: [{id, text, mtime}]}
+/api/spotters/<id>                          -> PUT: write <id>.json (a JSON object), DELETE: move it to .trash/
+Spotter files live in ~/.config/spotter/spotters (or $SPOTTER_DIR), the folder the Mac app will watch.
+The server binds 127.0.0.1 only, and the spotter API answers only this page (Host and Origin checked),
+so other websites cannot read or change the files.
 """
-import http.server, json, os, re, sys, urllib.parse, urllib.request
+import http.server, json, os, re, sys, time, urllib.parse, urllib.request
 
 LOCAL = {"127.0.0.1", "localhost", "::1"}
+DIR = os.path.abspath(os.path.expanduser(os.environ.get("SPOTTER_DIR", "~/.config/spotter/spotters")))
+ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+MAX = 256 * 1024
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh) Spotter/0.1"}
 
 
@@ -40,8 +47,81 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_json(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def same_page(self, write=False):
+        """Only this page may use the spotter API: Host blocks DNS rebinding, Origin blocks other sites."""
+        port = self.server.server_address[1]
+        ok = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") not in ok or (origin or write) and origin not in {f"http://{h}" for h in ok}:
+            self.send_json(403, {"error": "only the Spotter page may do this"})
+            return False
+        return True
+
+    def spotters(self):
+        fresh = not os.path.isdir(DIR)
+        os.makedirs(DIR, exist_ok=True)
+        files = []
+        for name in sorted(os.listdir(DIR)):
+            id_, ext = os.path.splitext(name)
+            if ext != ".json" or not ID.match(id_):
+                continue
+            path = os.path.join(DIR, name)
+            with open(path, encoding="utf-8", errors="replace") as f:
+                files.append({"id": id_, "text": f.read(MAX + 1)[:MAX], "mtime": os.path.getmtime(path)})
+        self.send_json(200, {"dir": DIR.replace(os.path.expanduser("~"), "~", 1), "fresh": fresh, "files": files})
+
+    def file_id(self):
+        m = re.match(r"^/api/spotters/([^/]+)$", urllib.parse.urlsplit(self.path).path)
+        id_ = urllib.parse.unquote(m[1]) if m else ""
+        if not ID.match(id_):
+            self.send_json(400, {"error": "a spotter id is lowercase letters, digits, - and _"})
+            return None
+        return id_
+
+    def do_PUT(self):
+        if not self.same_page(write=True) or not (id_ := self.file_id()):
+            return
+        if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            return self.send_json(415, {"error": "send JSON"})
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX:
+            return self.send_json(413, {"error": "a spotter file is at most 256 KB"})
+        text = self.rfile.read(n).decode("utf-8")
+        try:
+            if not isinstance(json.loads(text), dict):
+                raise ValueError
+        except ValueError:
+            return self.send_json(400, {"error": "the file must hold one JSON object"})
+        os.makedirs(DIR, exist_ok=True)
+        path, tmp = os.path.join(DIR, id_ + ".json"), os.path.join(DIR, f".{id_}.json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)  # atomic: a watcher never sees half a file
+        self.send_json(200, {"id": id_, "mtime": os.path.getmtime(path)})
+
+    def do_DELETE(self):
+        if not self.same_page(write=True) or not (id_ := self.file_id()):
+            return
+        path = os.path.join(DIR, id_ + ".json")
+        if not os.path.exists(path):
+            return self.send_json(404, {"error": "no such spotter"})
+        trash = os.path.join(DIR, ".trash")
+        os.makedirs(trash, exist_ok=True)
+        os.replace(path, os.path.join(trash, f"{id_}-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+        self.send_json(200, {"id": id_, "trashed": True})
+
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
+        if u.path == "/api/spotters":
+            return self.same_page() and self.spotters()
         q = f"?{u.query}" if u.query else ""
         m = re.match(r"^/mirror/(\d+)(/.*)?$", u.path)
         if m:

@@ -14,13 +14,16 @@ cd web && python3 serve.py
 
 Open http://127.0.0.1:8791/demo.html, click an item in the mock menu bar, then press **Edit**.
 
-`serve.py` is only needed by the browser prototype. It binds to `127.0.0.1` and does three jobs:
+Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). The first run adds Training run, Claude Code and WhatsApp. Edit a file by hand or ask Claude Code to change it: the prototype checks the folder every second, applies the change and flashes what moved. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
+
+`serve.py` is only needed by the browser prototype. It binds to `127.0.0.1` and does these jobs:
 
 | Route | What it does |
 |---|---|
 | `/demo.html` | The prototype |
 | `/api/proxy?url=…` | Fetches a JSON source, local or online, without CORS |
 | `/api/frameable?url=…` | Checks whether a page allows being embedded |
+| `/api/spotters` | Lists the spotter files. `PUT` or `DELETE /api/spotters/<id>` writes one (atomically) or moves it to `.trash/`. Only the Spotter page itself may call it: the Host and Origin headers are checked |
 | `/mirror/<port>/` | Serves a **local** page from the same origin as the demo, so its elements can be clipped. Online pages are never mirrored. |
 
 ## Spotter file

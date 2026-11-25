@@ -29,7 +29,8 @@ body{background:var(--desk);overflow:hidden}
 .sw3{display:inline-flex;gap:2px;background:none}.sw3 i{width:9px;height:9px;border-radius:3px;box-shadow:inset 0 0 0 .5px var(--line-2)}
 .list{display:grid;margin:0;padding:0;list-style:none}
 .list button.lrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.lnk{margin-top:10px;padding:0;border:0;background:none;color:var(--fg-3);font-size:var(--t-sec);text-decoration:underline;cursor:pointer}
+.files-note{margin:8px 0 0;font-size:var(--t-sec);color:var(--fg-3)}.files-note code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}
+.lnk{margin-top:6px;padding:0;border:0;background:none;color:var(--fg-3);font-size:var(--t-sec);text-decoration:underline;cursor:pointer}
 /* popover */
 #float{position:fixed;top:32px;z-index:6}
 #float[hidden]{display:none}
@@ -96,7 +97,8 @@ body{background:var(--desk);overflow:hidden}
   <div class="sec-h">Default look</div><div class="chips" id="looks"></div>
   <div class="sec-h">Appearance</div><div class="seg" role="group" aria-label="Appearance" id="appear"><button type="button" data-a="light">Light</button><button type="button" data-a="dark">Dark</button><button type="button" data-a="auto">Auto</button></div>
   <div class="sec-h">Spotters</div><ul class="list" id="plist"></ul>
-  <button class="lnk" id="reset" type="button">Reset demo</button>
+  <p class="files-note" id="fnote"></p>
+  <button class="lnk" id="reset" type="button" title="Timers, counters, look and order. Spotter files are never touched.">Reset demo state</button>
  </div>
 </main>
 
@@ -306,12 +308,41 @@ const LOOKS=[['system','System'],['pitwall','Pit wall'],['paper','Paper'],['nigh
 
 /* ---------------- state ---------------- */
 const mk=(t,id)=>({id,template:t,...clone(TPL[t].cfg)});
-let PANELS=store.get('spotter-demo-spotters',null)||[mk('training','training'),mk('claude','claude'),mk('whatsapp','whatsapp')];
+const STARTERS=['training','claude','whatsapp'];
+let PANELS=[];
 const LOC=store.get('spotter-demo-local',{});
 const save=()=>store.set('spotter-demo-spotters',PANELS),saveLoc=()=>store.set('spotter-demo-local',LOC);
 const RT={};const R=id=>RT[id]||(RT[id]={data:{},err:{},at:{},due:{},busy:{}});
 const byId=id=>PANELS.find(p=>p.id===id);
-const strip=({id,template,...rest})=>rest;
+const strip=({id,template,_err,_ph,...rest})=>rest;
+/* ---------------- spotter files: serve.py keeps them in ~/.config/spotter/spotters. The demo reads, writes and reloads them,
+   so a file Claude edits shows up here within a second. Without the server it falls back to browser storage ---------------- */
+const FILES={on:false,dir:'spotters',text:{},gen:0,busy:false};
+const fileOf=id=>`${FILES.dir}/${id}.json`;
+const toText=p=>JSON.stringify(strip(p),null,2)+'\n';
+const tplOf=id=>{const t=id.replace(/-\d+$/,'');return TPL[t]?t:undefined};
+let ORDER=store.get('spotter-demo-order',[]);
+function order(){const at=id=>{const i=ORDER.indexOf(id);return i<0?1e6:i};PANELS.sort((a,b)=>at(a.id)-at(b.id)||a.id.localeCompare(b.id));ORDER=PANELS.map(p=>p.id);store.set('spotter-demo-order',ORDER)}
+async function api(method,id,body){const r=await fetch('/api/spotters'+(id?'/'+encodeURIComponent(id):''),{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
+function writeFile(p){if(!FILES.on)return save();const t=toText(p);FILES.text[p.id]=t;FILES.gen++;api('PUT',p.id,t).catch(e=>toast(`Could not save ${p.id}.json: ${e.message}`))}
+function removeFile(id){if(!FILES.on)return save();delete FILES.text[id];FILES.gen++;api('DELETE',id).then(()=>toast(`Moved ${id}.json to .trash`)).catch(e=>toast(`Could not remove ${id}.json: ${e.message}`))}
+async function loadFiles(){try{const j=await api('GET');FILES.on=true;FILES.dir=j.dir;
+  if(j.fresh&&!j.files.length){ORDER=[...STARTERS];for(const t of STARTERS)await api('PUT',t,toText(mk(t,t)));return loadFiles()}
+  syncFiles(j.files,true)}
+ catch{FILES.on=false;PANELS=store.get('spotter-demo-spotters',null)||STARTERS.map(t=>mk(t,t))}
+ $('#fnote').innerHTML=FILES.on?`Files in <code>${esc(FILES.dir)}</code>. Edit one, or ask Claude to, and the bar updates.`:'Saved in this browser. Run <code>python3 serve.py</code> to use real files.'}
+/* apply what is on disk: new, changed, broken and removed files */
+function syncFiles(files,first){const seen=new Set();let changed=false;
+ for(const f of files){seen.add(f.id);if(FILES.text[f.id]===f.text)continue;FILES.text[f.id]=f.text;changed=true;
+  let j,err='';try{j=JSON.parse(f.text);if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('the file must hold one JSON object')}catch(e){err=e.message}
+  const old=byId(f.id),np=j&&{id:f.id,template:tplOf(f.id),...j};if(!err)err=check(np);
+  if(err){if(old)old._err=err;else PANELS.push({id:f.id,name:f.id,icon:'file',blocks:[],_err:err,_ph:1});if(!first)toast(`${f.id}.json has an error`);continue}
+  if(old){const ds=diffPaths(strip(old),strip(np));PANELS[PANELS.indexOf(old)]=np;if(!first&&ds.length)markChange(np,ds,'Changed on disk:')}else PANELS.push(np)}
+ for(const p of[...PANELS])if(!seen.has(p.id)){PANELS.splice(PANELS.indexOf(p),1);delete FILES.text[p.id];if(ui.id===p.id)hide(false);changed=true}
+ if(changed){order();syncItems();renderList()}}
+function watchFiles(){if(!FILES.on||FILES.busy)return;FILES.busy=true;const g=FILES.gen;
+ api('GET').then(j=>{if(g===FILES.gen)syncFiles(j.files)}).catch(()=>{}).finally(()=>FILES.busy=false)}
 const firstSrc=p=>Object.keys(p.sources||{})[0];
 const srcOf=(p,b)=>b?.from||firstSrc(p);
 const dataOf=(p,b)=>{const s=srcOf(p,b);return s?R(p.id).data[s]:undefined};
@@ -425,7 +456,7 @@ const MINI={
  table:(p,b,d)=>n((ev(b.rows,d)||[]).length)};
 
 /* ---------------- spotter state, bar item, popover ---------------- */
-function stateOf(p){const s0=firstSrc(p),r=R(p.id),d=s0&&r.data[s0];
+function stateOf(p){if(p._err)return{text:'File error',cls:'bad'};const s0=firstSrc(p),r=R(p.id),d=s0&&r.data[s0];
  if(s0){if(!d)return r.err[s0]?{text:'Offline',cls:'bad'}:{text:'Connecting',cls:'idle',loading:1};
   const s=p.status||{};if(s.alive&&ev(s.alive,d)===false)return{text:'Stopped',cls:'bad'};
   if(s.age&&ev(s.age,d)>parseDur(s.stale_after||'10m'))return{text:'Stale',cls:'warn'}}
@@ -447,7 +478,7 @@ function watch(p,bi,{st,badge,peek,best,has}){const o=LAST[p.id];LAST[p.id]={cls
  if(st.cls!==o.cls&&(st.cls==='warn'||st.cls==='bad'))return callBar(bi,{tone:st.cls,peek:st.text});
  if(peek&&peek!==o.peek||badge>o.badge)return callBar(bi,{tone:st.cls==='warn'||st.cls==='bad'?st.cls:'run',peek,badge:badge||undefined});
  if(best&&o.best!==undefined&&best!==o.best)callBar(bi,{tone:'good',hop:false,peek:best})}
-const subOf=p=>{const d=dataOf(p),s=p.subtitle&&d?ev(p.subtitle,d):null;if(s!=null)return String(s);
+const subOf=p=>{if(p._ph)return'Not loaded yet';const d=dataOf(p),s=p.subtitle&&d?ev(p.subtitle,d):null;if(s!=null)return String(s);
  const s0=firstSrc(p);return s0?p.sources[s0].url.replace(/^\w+:\/\//,''):'Saved on this Mac'};
 const lookOf=p=>{const L={theme:DEF_LOOK,figures:'plain',...p?.look};if(!LOOKS.some(l=>l[0]===L.theme))L.theme=DEF_LOOK;return L};
 const FRAME={};function frameable(url){if(url in FRAME)return FRAME[url];FRAME[url]=null;
@@ -465,7 +496,8 @@ function tools(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${
   <button class="ib" type="button" data-act="bedit" ${B} aria-label="Edit ${esc(b.id)}">${I.pen}</button>
   <button class="ib" type="button" data-act="del" ${B} aria-label="Remove ${esc(b.id)}">${I.x}</button></div>`}
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
- if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>spotters/${esc(p.id)}.json</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)]);
+ if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
+ if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)]);
  if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
  p.blocks.forEach((b,i)=>{let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
@@ -475,7 +507,7 @@ function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
   h.push(['pal',`<section class="blk"><div class="blk-h"><span class="cap">Add a block</span></div><div class="pal">${PAL.map(([t,ic,ds])=>`<button type="button" data-act="add" data-arg="${t}">${I[ic]}<span><b>${t}</b><small>${ds}</small></span></button>`).join('')}</div>
   <div class="row-btns"><button class="btn" type="button" data-act="add-src">Add a source</button><button class="btn ghost" type="button" data-act="panel-del">Remove spotter</button></div></section>`])}
  return h}
-function footHTML(p){const now=Date.now(),r=R(p.id);let upd;
+function footHTML(p){if(p._ph)return`<span class="pop-meta">${esc(p.id)}.json</span>`;const now=Date.now(),r=R(p.id);let upd;
  if(now<toastUntil)upd=`<span class="pop-meta t">${esc(toastMsg)}</span>`;
  else{const ss=Object.entries(p.sources||{});upd=`<span class="pop-meta">${ss.length?ss.map(([k,s])=>{const ok=r.at[k],e=r.err[k]&&!r.data[k];
   return`<i class="sd ${e?'bad':ok?'':'wait'}"></i>${esc(k)} ${e?'offline':ok?Math.round((now-ok)/1000)+' s ago':'…'} · every ${esc(s.every||'5s')}`}).join('  '):'<i class="sd"></i>Saved on this Mac'}</span>`}
@@ -511,22 +543,22 @@ function edInfo(){const e=ui.ed,p=byId(e.pid),c=candidate(),acts=ok=>`<div class
  return`<p class="ed-msg ok">Valid · ${ds.length} change${ds.length>1?'s':''}</p><ul class="chg">${ds.slice(0,6).map(([k,o,n])=>`<li>${esc(k)}: <span class="o">${show(o)}</span> → <span class="n">${show(n)}</span></li>`).join('')}${ds.length>6?`<li>and ${ds.length-6} more</li>`:''}</ul>
   <p class="fx">Apply updates <b>${esc(effects(ds,p,c.np).join(', '))}</b>.</p>`+acts(1)}
 function edHTML(p){const e=ui.ed,f=fieldsOf(dataOf(p)),tries=e.scope==='panel'?TRIES[p.template]||TRIES._:[];
- return`<div class="ed"><div class="fn">${I.file}spotters/${esc(p.id)}.json${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(p.blocks[e.idx].id)}`}</div>
-  <textarea id="edt" spellcheck="false" aria-label="spotters/${esc(p.id)}.json">${esc(e.text)}</textarea><div id="edinfo" style="display:grid;gap:6px">${edInfo()}</div>
+ return`<div class="ed"><div class="fn">${I.file}${esc(fileOf(p.id))}${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(p.blocks[e.idx].id)}`}</div>
+  <textarea id="edt" spellcheck="false" aria-label="${esc(fileOf(p.id))}">${esc(e.text)}</textarea><div id="edinfo" style="display:grid;gap:6px">${edInfo()}</div>
   ${tries.length?`<div class="sec-h" style="margin:6px 0 0">Ask for a change, as you would ask Claude</div><div class="chips">${tries.map((t,i)=>`<button class="chip" type="button" data-act="try" data-arg="${i}">${esc(t[0])}</button>`).join('')}</div>`:''}
   ${f.length?`<div class="sec-h" style="margin:6px 0 0">Fields in “${esc(firstSrc(p))}” · click to insert the path</div><div class="fcards">${f.slice(0,12).map(x=>fcardHTML(x,'field')).join('')}</div>`:''}</div>`}
-function openEd(p,scope,idx,draft){const obj=scope==='panel'?strip(p):draft||p.blocks[idx],text=JSON.stringify(obj,null,2);
+function openEd(p,scope,idx,draft){const obj=scope==='panel'?strip(p):draft||p.blocks[idx],text=scope==='panel'&&p._err&&FILES.text[p.id]?FILES.text[p.id].trimEnd():JSON.stringify(obj,null,2);
  ui.ed={pid:p.id,scope,idx,isNew:!!draft,orig:text,text};renderPop();$('#edt')?.focus()}
 const setEdText=t=>{ui.ed.text=t;$('#edt').value=t;$('#edinfo').innerHTML=edInfo()};
 function newBlock(p,type,draft){let id=type,k=1;while(p.blocks.some(x=>x.id===id))id=`${type}${++k}`;return openEd(p,'block',p.blocks.length,{id,...draft})}
-function commit(np,ds){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;save();
- const ids=new Set();let bar=false;
+function commit(np,ds){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;writeFile(np);markChange(np,ds,'Saved')}
+function markChange(np,ds,verb){const ids=new Set();let bar=false;
  for(const[k]of ds){const m=/^blocks\[(\d+)\]/.exec(k);if(m&&np.blocks[+m[1]])ids.add(np.blocks[+m[1]].id);if(/^(bar|status|icon)/.test(k))bar=true}
  if([...ids].some(id=>np.bar?.blocks?.includes(id)))bar=true;flash={pid:np.id,ids,until:Date.now()+3000};
  if(ds.some(([k])=>k.startsWith('sources'))){RT[np.id]=undefined;delete LAST[np.id]}
- toast(`Saved ${np.id}.json · ${ds.map(d=>d[0]).slice(0,2).join(', ')}${ds.length>2?' …':''}`);renderList();second(true);
+ toast(`${verb} ${np.id}.json · ${ds.map(d=>d[0]).slice(0,2).join(', ')}${ds.length>2?' …':''}`);renderList();second(true);
  if(bar)callBar($('#bi-'+np.id),{tone:'run',hop:false});popEl.querySelector('.blk.flash')?.scrollIntoView({block:'nearest'})}
-function mutate(p,fn){const old=clone(p);fn(p);const ds=diffPaths(strip(old),strip(p));if(ds.length)commit(p,ds)}
+function mutate(p,fn){if(p._err)return toast(`Fix ${p.id}.json first, so this change does not overwrite it`);const old=clone(p);fn(p);const ds=diffPaths(strip(old),strip(p));if(ds.length)commit(p,ds)}
 
 /* ---------------- shell ---------------- */
 const items=$('#items'),popEl=$('#pop'),float=$('#float'),plist=$('#plist');
@@ -544,7 +576,7 @@ function syncItems(){items.innerHTML=PANELS.map(p=>`<button class="bi" type="but
 function renderBars(){for(const p of PANELS){const bi=$('#bi-'+p.id);if(!bi)continue;const parts=barParts(p);setHTML(bi.firstElementChild,parts.h);
  bi.classList.toggle('warn',parts.st.cls==='warn');bi.classList.toggle('bad',parts.st.cls==='bad');bi.classList.toggle('loading',!!parts.st.loading);
  bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`);watch(p,bi,parts)}}
-function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · spotters/${esc(p.id)}.json</small></div>${i<9?`<kbd>${i+1}</kbd>`:''}</button></li>`).join('')+
+function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · ${esc(p.id)}.json</small></div>${i<9?`<kbd>${i+1}</kbd>`:''}</button></li>`).join('')+
  `<li><button class="lrow" type="button" data-open="new">${sym('plus',28)}<div><b>New spotter</b><small>Templates</small></div><kbd>N</kbd></button></li>`}
 const head=(icon,name,sub,st)=>`${sym(icon in I?icon:'dot',32)}<div><h3 class="pop-t">${esc(name)}</h3><p class="pop-s">${esc(sub)}</p></div>${st?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}`;
 function setHTML(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
@@ -578,8 +610,8 @@ function show(id){if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign
  popEl.children[1].replaceChildren();renderPop();place();replay(popEl,'opening')}
 function hide(focusBack=true){if(!ui.id)return;const b=$('#bi-'+ui.id);b?.setAttribute('aria-expanded','false');b?.classList.remove('open');if(focusBack)b?.focus();
  Object.assign(ui,{id:null,edit:false,ed:null});float.hidden=true}
-function create(t){let id=t,k=1;while(byId(id))id=`${t}-${++k}`;const p=mk(t,id);PANELS.push(p);save();syncItems();renderList();
- hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created spotters/${id}.json`)}
+function create(t){let id=t,k=1;while(byId(id))id=`${t}-${++k}`;const p=mk(t,id);PANELS.push(p);order();writeFile(p);syncItems();renderList();
+ hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(id)}`)}
 
 /* ---------------- data ---------------- */
 function poll(p){const r=R(p.id),now=Date.now();
@@ -593,7 +625,7 @@ function tickLocal(p){let ch=false;for(const b of p.blocks){if(b.type!=='timer')
 const clock=$('#clock');
 function second(manual){if(!manual){const d=new Date();clock.textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+'  '+hhmm(d);
   for(const s of Object.values(SIM))s.tick();for(const p of PANELS)tickLocal(p)}
- for(const p of PANELS)poll(p);renderBars();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
+ if(!manual)watchFiles();for(const p of PANELS)poll(p);renderBars();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
 /* a row action on a source: the demo sources answer, real ones would get a POST */
 function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
  if(src.url.startsWith('demo://')){simOf(src.url)?.call(name,row);R(p.id).due={};toast(`POST ${src.url.split('?')[0]}/${name}${row?.project?' · '+row.project:''}`)}
@@ -602,7 +634,7 @@ function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
 /* ---------------- events ---------------- */
 items.addEventListener('click',e=>{const b=e.target.closest('.bi');if(b)show(b.dataset.id)});
 plist.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b&&ui.id!==b.dataset.open)show(b.dataset.open)});
-$('#reset').addEventListener('click',()=>{try{['spotter-demo-spotters','spotter-demo-local','spotter-look'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()});
+$('#reset').addEventListener('click',()=>{try{['spotter-demo-spotters','spotter-demo-local','spotter-look','spotter-demo-order'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()});
 popEl.addEventListener('pointerdown',()=>busy=true);addEventListener('pointerup',()=>setTimeout(()=>busy=false));
 popEl.addEventListener('input',e=>{if(e.target.id==='edt'){ui.ed.text=e.target.value;$('#edinfo').innerHTML=edInfo()}});
 popEl.addEventListener('click',e=>{const p=byId(ui.id);
@@ -636,7 +668,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'fadd':{const f=fieldsOf(dataOf(p)).find(x=>x.path===arg);return f&&newBlock(p,f.kind==='status'?'value':f.kind,fdraft(f))}
   case'fall':ui.allFields=!ui.allFields;break;
   case'add-src':{openEd(p,'panel');const j=strip(clone(p));j.sources={...j.sources,src:{url:'http://127.0.0.1:8790/data',every:'5s'}};return setEdText(JSON.stringify(j,null,2))}
-  case'panel-del':if(confirm(`Remove spotters/${p.id}.json?`)){PANELS=PANELS.filter(x=>x!==p);save();hide(false);syncItems();renderList()}return;
+  case'panel-del':if(confirm(`Remove ${fileOf(p.id)}? It moves to .trash in the same folder.`)){PANELS=PANELS.filter(x=>x!==p);removeFile(p.id);order();hide(false);syncItems();renderList()}return;
   case'timer':{const s=loc(p,b,tinit(b));if(arg==='toggle')s.run=!s.run;
    if(arg==='skip'){s.mode=s.mode==='focus'?'break':'focus';s.rem=parseDur(s.mode==='focus'?b.focus||'25m':b.break||'5m')}
    if(arg==='reset'){s.rem=parseDur(s.mode==='focus'?b.focus||'25m':b.break||'5m');s.run=false}saveLoc();break}
@@ -647,7 +679,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'try':{const e0=ui.ed;let j;try{j=JSON.parse(e0.text)}catch{j=JSON.parse(e0.orig)}
    try{(TRIES[p.template]||TRIES._)[+arg][1](j)}catch{toast('That change does not fit this file any more');return}return setEdText(JSON.stringify(j,null,2))}
   case'field':{const ta=$('#edt'),s=ta.selectionStart,x=`"${arg}"`;setEdText(ta.value.slice(0,s)+x+ta.value.slice(ta.selectionEnd));ta.focus();ta.setSelectionRange(s+x.length,s+x.length);return}
-  case'apply':{const c=candidate();if(c.err)return;const ds=diffPaths(strip(p),strip(c.np));ui.ed=null;commit(c.np,ds);return}
+  case'apply':{const c=candidate();if(c.err)return;if(p._err&&ui.ed.scope!=='panel')return toast(`Fix ${p.id}.json first`);const ds=diffPaths(strip(p),strip(c.np));ui.ed=null;commit(c.np,ds);return}
   case'revert':return setEdText(ui.ed.orig);
   case'close':ui.ed=null;break;
   default:return}
@@ -697,14 +729,14 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
  const draft={type:'clip',title,page:PK.url.value.trim(),selector:PK.selector,width:PK.f.clientWidth};
  closePicker();if(ui.id!==p.id)show(p.id);ui.edit=true;newBlock(p,'clip',draft)};
 
-CI.init();syncItems();renderList();second();setInterval(second,1000);
+CI.init();loadFiles().then(()=>{syncItems();renderList();second();setInterval(second,1000);deepLinks()});
 /* deep links for screenshots: ?open=<id>&edit=1 | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
-setTimeout(()=>{if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;
+function deepLinks(){if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;
  if(Q.get('pick')!=null){openPicker(p);const sel=Q.get('pick');if(sel)PK.f.addEventListener('load',()=>setTimeout(()=>{PK.sel=PK.f.contentDocument.querySelector(sel);pkUpdate();if(Q.get('apply')){$('#pk-add').click();setTimeout(()=>popEl.querySelector('[data-act=apply]')?.click(),100)}},800),{once:true});return}
  if(Q.get('chat')){const w=p.blocks.find(x=>x.type==='webapp');if(w)ui.wa[p.id+'/'+w.id]=Q.get('chat')}
  if(Q.get('edit'))ui.edit=true;if(Q.get('cfg')||Q.get('try'))openEd(p,'panel');
  if(Q.get('try')){const j=strip(clone(p));(TRIES[p.template]||TRIES._)[+Q.get('try')][1](j);setEdText(JSON.stringify(j,null,2))}
- if(Q.get('add'))newBlock(p,Q.get('add'),DRAFT[Q.get('add')](fieldsOf(dataOf(p))));if(Q.get('apply'))popEl.querySelector('[data-act=apply]')?.click();renderPop()},1500);
+ if(Q.get('add'))newBlock(p,Q.get('add'),DRAFT[Q.get('add')](fieldsOf(dataOf(p))));if(Q.get('apply'))popEl.querySelector('[data-act=apply]')?.click();renderPop()}
 </script>
 </body>
 </html>
