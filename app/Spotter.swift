@@ -77,6 +77,20 @@ final class Server: NSObject, WKURLSchemeHandler {
             }
             return json(405, ["error": "not allowed"])
         }
+        if path == "/api/webapp/whatsapp" { return json(200, App.shared.whatsapp.snapshot) }
+        if path == "/api/webapp/claude" { return json(200, Claude.snapshot()) }
+        if path == "/api/claude/answer" && method == "PUT" {
+            let body = task.request.httpBody ?? task.request.httpBodyStream.map(readStream) ?? Data()
+            guard let o = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let rid = o["rid"] as? String, let d = o["decision"] as? String,
+                  rid.range(of: #"^[0-9]{1,12}-[0-9]{1,10}$"#, options: .regularExpression) != nil, ["allow", "deny"].contains(d) else {
+                return json(400, ["error": "send {rid, decision: allow | deny}"])
+            }
+            Claude.answer(rid: rid, decision: d)
+            return json(200, ["ok": true])
+        }
+        if path == "/api/claude/install" && method == "PUT" {
+            do { try Claude.install(); return json(200, ["installed": true]) } catch { return json(500, ["error": error.localizedDescription]) }
+        }
         if path == "/api/proxy" || path == "/api/frameable" {
             guard let s = query.first(where: { $0.name == "url" })?.value, let target = URL(string: s), ["http", "https"].contains(target.scheme ?? "") else {
                 return json(400, ["error": "url must be http(s)"])
@@ -178,6 +192,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var hotkeyTargets: [UInt32: String] = [:]
     var monitor: Any?
     var shown = false
+    lazy var whatsapp = WhatsApp()
     var activity: NSObjectProtocol?
     let pad: CGFloat = 16
 
@@ -244,6 +259,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "closed": hidePanel()
         case "call": call(id: m["id"] as? String ?? "", tone: m["tone"] as? String ?? "run", peek: m["peek"] as? String ?? "")
         case "notify": notify(id: m["id"] as? String ?? "", title: m["title"] as? String ?? "Spotter", body: m["body"] as? String ?? "")
+        case "webapp": whatsapp.show(chat: m["chat"] as? String ?? "")
         case "url": if let s = m["url"] as? String, let u = URL(string: s), ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) }
         default: break
         }
@@ -443,6 +459,188 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         decisionHandler(.allow)
     }
+}
+
+// MARK: - Claude Code: hooks append every session event to ~/.config/spotter/claude/events.jsonl; the page turns them into
+// sessions. For a PermissionRequest the hook waits (20 s by default, the number in claude/wait) for Allow or Deny from
+// the menu bar, then Claude Code asks in the terminal as usual. Installed only when the user clicks Connect Claude Code.
+
+enum Claude {
+    static let dir = spotDir.deletingLastPathComponent().appendingPathComponent("claude")
+    static let events = dir.appendingPathComponent("events.jsonl")
+    static let hook = dir.appendingPathComponent("hook.sh")
+    static let settings = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
+    static let command = "/bin/sh \"$HOME/.config/spotter/claude/hook.sh\""
+    static let script = #"""
+#!/bin/sh
+# Spotter hook for Claude Code. Appends each event to events.jsonl. For a PermissionRequest it waits up to the seconds
+# in ./wait (default 20) for Allow or Deny from the Spotter menu bar, then exits so Claude Code asks as usual.
+D="$HOME/.config/spotter/claude"
+mkdir -p "$D/answers"
+IN=$(tr '\n' ' ')
+RID="$(date +%s)-$$"
+printf '{"ts":%s,"rid":"%s","e":%s}\n' "$(date +%s)" "$RID" "$IN" >> "$D/events.jsonl"
+case "$IN" in *'"hook_event_name":"PermissionRequest"'*|*'"hook_event_name": "PermissionRequest"'*) ;; *) exit 0 ;; esac
+W=$(cat "$D/wait" 2>/dev/null || echo 20)
+i=0
+while [ "$i" -lt $((W * 2)) ]; do
+  if [ -f "$D/answers/$RID" ]; then
+    A=$(cat "$D/answers/$RID"); rm -f "$D/answers/$RID"
+    if [ "$A" = allow ]; then printf '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}\n'
+    else printf '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Spotter menu bar"}}}\n'; fi
+    exit 0
+  fi
+  sleep 0.5; i=$((i + 1))
+done
+exit 0
+"""#
+    static let quietEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd"]
+
+    static var installed: Bool {
+        guard let d = try? Data(contentsOf: settings), let s = String(data: d, encoding: .utf8) else { return false }
+        return s.contains("spotter/claude/hook.sh") && FileManager.default.fileExists(atPath: hook.path)
+    }
+
+    /// The last events (at most 256 KB); the log is trimmed to its newest half once it passes 2 MB.
+    static func snapshot() -> [String: Any] {
+        var lines: [String] = []
+        if let h = try? FileHandle(forReadingFrom: events) {
+            let size = (try? h.seekToEnd()) ?? 0
+            try? h.seek(toOffset: size > 262_144 ? size - 262_144 : 0)
+            let data = (try? h.readToEnd()) ?? Data()
+            try? h.close()
+            lines = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+            if size > 262_144 { lines.removeFirst() }  // probably cut mid-line
+            if size > 2_000_000 { try? (lines.suffix(800).joined(separator: "\n") + "\n").write(to: events, atomically: true, encoding: .utf8) }
+        }
+        return ["installed": installed, "lines": lines.suffix(800).map { $0 }, "now": Int(Date().timeIntervalSince1970)]
+    }
+
+    static func answer(rid: String, decision: String) {
+        let d = dir.appendingPathComponent("answers")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        try? decision.write(to: d.appendingPathComponent(rid), atomically: true, encoding: .utf8)
+    }
+
+    /// Writes hook.sh and adds Spotter's hooks to ~/.claude/settings.json, after a backup next to it. Other hooks stay.
+    static func install() throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir.appendingPathComponent("answers"), withIntermediateDirectories: true)
+        try script.write(to: hook, atomically: true, encoding: .utf8)
+        if !fm.fileExists(atPath: dir.appendingPathComponent("wait").path) { try "20".write(to: dir.appendingPathComponent("wait"), atomically: true, encoding: .utf8) }
+        var root: [String: Any] = [:]
+        if let d = try? Data(contentsOf: settings) {
+            guard let o = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw NSError(domain: "Spotter", code: 1, userInfo: [NSLocalizedDescriptionKey: "~/.claude/settings.json is not a JSON object; left it alone"]) }
+            root = o
+            let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
+            try d.write(to: settings.deletingLastPathComponent().appendingPathComponent("settings.json.spotter-backup-\(f.string(from: Date()))"))
+        }
+        var hooks = root["hooks"] as? [String: Any] ?? [:]
+        func add(_ event: String, _ handler: [String: Any]) {
+            var list = hooks[event] as? [[String: Any]] ?? []
+            let mine = list.contains { (($0["hooks"] as? [[String: Any]]) ?? []).contains { ($0["command"] as? String ?? "").contains("spotter/claude/hook.sh") } }
+            if !mine { list.append(["hooks": [handler]]) }
+            hooks[event] = list
+        }
+        for e in quietEvents { add(e, ["type": "command", "command": command, "async": true]) }
+        add("PermissionRequest", ["type": "command", "command": command, "timeout": 60])
+        root["hooks"] = hooks
+        try fm.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys]).write(to: settings, options: .atomic)
+    }
+}
+
+// MARK: - WhatsApp Web, hosted in its own window. Spotter only reads: the unread count from the page title, and each sender,
+// preview and photo from the notifications WhatsApp Web raises itself. It never sends and never marks anything read.
+
+/// Runs inside WhatsApp Web before its own code: a Notification that reports to Spotter, and the page state every 1.5 s.
+let waShim = #"""
+(() => {
+  const post = m => { try { window.webkit.messageHandlers.wa.postMessage(m) } catch {} };
+  const toData = async u => { try { if (!u) return ''; const b = await (await fetch(u)).blob(); if (b.size > 150000) return '';
+    return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b) }) } catch { return '' } };
+  class SpotterNotification extends EventTarget {
+    constructor(title, o = {}) { super(); this.title = String(title || ''); this.body = String(o.body || ''); this.onclick = null;
+      toData(o.icon).then(pic => post({ type: 'note', title: this.title, body: this.body, pic })) }
+    close() {}
+    static requestPermission(cb) { cb && cb('granted'); return Promise.resolve('granted') }
+  }
+  SpotterNotification.permission = 'granted';
+  Object.defineProperty(window, 'Notification', { value: SpotterNotification, configurable: true, writable: true });
+  let last = '';
+  setInterval(() => {
+    const state = document.querySelector('#pane-side') ? 'linked' : document.querySelector('canvas') ? 'not_linked' : 'loading';
+    const m = { type: 'title', title: document.title, state }, j = JSON.stringify(m);
+    if (j !== last) { last = j; post(m) }
+  }, 1500);
+})();
+"""#
+
+final class WhatsApp: NSObject, WKScriptMessageHandler, NSWindowDelegate {
+    var window: NSWindow!
+    var web: WKWebView!
+    var state = "loading", unread = 0, lastFrom = ""
+    var chats: [[String: Any]] = []  // newest first, only what notifications told us since the chats were last read
+
+    override init() {
+        super.init()
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()  // the linked-device login survives restarts
+        config.userContentController.add(self, name: "wa")
+        config.userContentController.addUserScript(WKUserScript(source: waShim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1100, height: 760), configuration: config)
+        // WhatsApp Web only serves browsers it supports; this is Safari's own user agent
+        web.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        window.title = "WhatsApp"
+        window.isReleasedWhenClosed = false
+        window.contentView = web
+        window.center()
+        window.setFrameAutosaveName("SpotterWhatsApp")
+        window.delegate = self
+        web.load(URLRequest(url: URL(string: "https://web.whatsapp.com")!))
+    }
+
+    var snapshot: [String: Any] { ["state": state, "unread": unread, "last_from": lastFrom, "chats": chats] }
+
+    /// Bring the window up; with a chat name, try to open that chat (best effort: WhatsApp's page may change).
+    func show(chat: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        guard !chat.isEmpty, let q = try? JSONSerialization.data(withJSONObject: [chat]), let arg = String(data: q, encoding: .utf8) else { return }
+        web.evaluateJavaScript("(() => { const n = \(arg)[0]; const el = [...document.querySelectorAll('#pane-side span[title]')].find(s => s.title === n); el?.click() })()")
+    }
+
+    func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let m = message.body as? [String: Any] else { return }
+        if m["type"] as? String == "title" {
+            state = m["state"] as? String ?? state
+            let title = m["title"] as? String ?? ""
+            let n = title.range(of: #"^\((\d+)\)"#, options: .regularExpression).flatMap { Int(title[$0].dropFirst().dropLast()) } ?? 0
+            if n == 0 && unread > 0 { for i in chats.indices { chats[i]["count"] = 0 } }  // read in WhatsApp
+            unread = n
+            return
+        }
+        guard m["type"] as? String == "note", let title = m["title"] as? String, !title.isEmpty else { return }
+        var who = "", text = m["body"] as? String ?? "", group = 0
+        if let r = text.range(of: #"^[^:\n]{1,40}: "#, options: .regularExpression) {  // groups: "Arjun: Deploying at 10"
+            who = String(text[r].dropLast(2)); text = String(text[r.upperBound...]); group = 1
+        }
+        let f = DateFormatter(); f.dateFormat = "HH:mm"
+        let time = f.string(from: Date())
+        var chat = chats.first { $0["name"] as? String == title } ?? ["name": title, "count": 0, "lines": [[Any]](), "group": group, "pic": ""]
+        chats.removeAll { $0["name"] as? String == title }
+        chat["count"] = (chat["count"] as? Int ?? 0) + 1
+        chat["time"] = time
+        chat["group"] = max(chat["group"] as? Int ?? 0, group)
+        chat["lines"] = Array(((chat["lines"] as? [[Any]] ?? []) + [[who, text, "", "", time]]).suffix(6))
+        if let pic = m["pic"] as? String, pic.hasPrefix("data:image/") { chat["pic"] = pic }
+        chats.insert(chat, at: 0)
+        chats = Array(chats.prefix(20))
+        lastFrom = title
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool { sender.orderOut(nil); return false }  // keep running in the background
 }
 
 let app = NSApplication.shared

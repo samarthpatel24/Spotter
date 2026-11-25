@@ -236,9 +236,36 @@ const WAS={t:0,last:'',
  snap(q){const st=q.get('state')||'linked';return{state:st,unread:['linked','no_previews'].includes(st)?this.chats.filter(c=>c.count).length:0,last_from:this.last,
   chats:clone(this.chats).map(c=>({...c,pic:WA_PICS[c.name]||''}))}}};
 const SIM={'claude-code':CC,ci:CI,whatsapp:WAS};
+/* Claude Code from the hook log (Spotter.app serves its last lines): one row per session_id, in the shape the sessions block reads */
+const fname=p=>String(p||'').split('/').filter(Boolean).pop()||'';
+const TOOL_DO={Bash:i=>'Running '+(i.command||'a command'),Edit:i=>'Editing '+fname(i.file_path),MultiEdit:i=>'Editing '+fname(i.file_path),Write:i=>'Writing '+fname(i.file_path),
+ Read:i=>'Reading '+fname(i.file_path),Grep:i=>'Searching for '+(i.pattern||''),Glob:i=>'Finding '+(i.pattern||''),Task:i=>'Subagent: '+(i.description||''),Agent:i=>'Subagent: '+(i.description||''),
+ WebFetch:i=>'Reading '+(i.url||'the web'),WebSearch:i=>'Searching the web: '+(i.query||''),TodoWrite:()=>'Updating the plan'};
+function claudeState(j){const now=j.now||Date.now()/1000,S={},log=[];
+ for(const line of j.lines||[]){let o;try{o=JSON.parse(line)}catch{continue}const e=o.e||{},id=e.session_id;if(!id)continue;const t=o.ts||now,i=e.tool_input||{},n=e.tool_name;
+  const s=S[id]??={project:fname(e.cwd)||'session',model:'',status:'idle',started:t,ended:t,files:{},todo:null,tasks_done:0};s.last=t;if(e.cwd)s.project=fname(e.cwd);
+  switch(e.hook_event_name){
+   case'SessionStart':{const m=e.model;s.model=typeof m==='string'?m:m?.display_name||m?.id||'';Object.assign(s,{status:'idle',summary:'Waiting for a prompt',ended:t});break}
+   case'UserPromptSubmit':Object.assign(s,{status:'working',started:t,tool:'Task',action:'Thinking',say:String(e.prompt||'').slice(0,240),files:{},todo:null,tasks_done:0});log.push([t,`${s.project}: new prompt`,'']);break;
+   case'PreToolUse':Object.assign(s,{status:'working',tool:n,action:(TOOL_DO[n]||(()=>'Using '+n))(i)});
+    if(n==='TodoWrite'&&Array.isArray(i.todos)){s.todo=i.todos.map(x=>x.content||x.activeForm||'');s.tasks_done=i.todos.filter(x=>x.status==='completed').length}break;
+   case'PostToolUse':if(s.status==='needs_you')s.status='working';if(/^(Edit|MultiEdit|Write)$/.test(n)&&i.file_path)s.files[i.file_path]=(s.files[i.file_path]||0)+1;break;
+   case'PermissionRequest':Object.assign(s,{status:'needs_you',rid:o.rid,asked:t,ask_tool:n,ask:n==='Bash'?'Wants to run a command':/Edit|Write/.test(n||'')?'Wants to edit a file':`Wants to use ${n}`,
+    cmd:i.command||i.file_path||i.url||JSON.stringify(i).slice(0,160)});log.push([t,`${s.project} asks: ${s.ask.replace('Wants to ','')}`,'warn']);break;
+   case'Notification':if(e.notification_type==='permission_prompt'&&s.status!=='needs_you')Object.assign(s,{status:'needs_you',rid:null,asked:t,ask:e.message||'Needs your permission',cmd:''});break;
+   case'Stop':Object.assign(s,{status:'done',ended:t,summary:String(e.last_assistant_message||'Finished').split('\n')[0].slice(0,90)});log.push([t,`${s.project} finished`,'good']);break;
+   case'SessionEnd':delete S[id]}}
+ const seen={},sessions=Object.values(S).filter(s=>now-s.last<(s.status==='working'||s.status==='needs_you'?6:2)*3600).sort((a,b)=>b.last-a.last).map(s=>{
+  let k=s.project;seen[k]=(seen[k]||0)+1;if(seen[k]>1)k+=` (${seen[k]})`;
+  /* the hook stops waiting after about 20 s; then the terminal asks and Allow here cannot reach it */
+  const rid=s.status==='needs_you'&&s.rid&&now-s.asked<20?s.rid:null;
+  return{project:k,branch:'',model:s.model,status:s.status,tool:s.tool,action:s.action,ask:s.ask,cmd:s.cmd,rid,waiting_s:now-(s.asked||now),elapsed_s:now-s.started,ended_s:now-s.ended,
+   todo:s.todo,tasks_done:s.tasks_done,say:s.say,summary:s.summary,files:Object.entries(s.files).map(([f,c])=>[fname(f),c,null]),added:0,removed:0}});
+ return{installed:j.installed,sessions,events:log.slice(-20).map(([t,text,cls])=>({t:hhmm(new Date(t*1000)),text,cls}))}}
 const simOf=url=>SIM[url.slice(7).split(/[/?]/)[0]];
 
 /* ---------------- templates: starting points, each just a spotter file ---------------- */
+const IN_APP=new URLSearchParams(location.search).get('app')==='1';
 const TPL={
  training:{label:'Training run',desc:'Live metrics from a local JSON endpoint',cfg:{name:'Training run',icon:'chart',link:'http://127.0.0.1:8790/',
   sources:{run:{url:'http://127.0.0.1:8790/data',every:'5s'}},
@@ -255,8 +282,8 @@ const TPL={
    {id:'trace',type:'chart',title:'Loss',x:'losses[*][0]',y:'losses[*][1]',markers:'evals[*][0]',better:'lower'},
    {id:'log',type:'log',title:'Log',value:'tail',last:6,colors:{'best':'best','error|nan|fail|oom':'bad','valid':'good'}}]}},
  claude:{label:'Claude Code',desc:'Sessions that need you, with Allow and Deny',cfg:{name:'Claude Code',icon:'agent',
-  sources:{cc:{url:'demo://claude-code',every:'1s'}},
-  subtitle:"= d.sessions.length + ' sessions · ' + d.sessions.filter(s => s.status == 'needs_you').length + ' needs you · ' + Math.round(d.tokens_today / 1000) + 'k tokens today'",
+  sources:{cc:{url:IN_APP?'app://claude':'demo://claude-code',every:'1s'}},
+  subtitle:"= d.sessions.length + ' sessions · ' + d.sessions.filter(s => s.status == 'needs_you').length + ' needs you'",
   bar:{blocks:['working'],alert:"= d.sessions.some(s => s.status == 'needs_you')"},
   alerts:[{when:"= d.sessions.filter(s => s.status == 'needs_you').map(s => s.project).join(', ')",changes:true,tone:'warn',say:'{value} needs you'}],
   blocks:[
@@ -264,7 +291,7 @@ const TPL={
    {id:'working',type:'value',title:'Working now',value:"= d.sessions.filter(s => s.status == 'working').length"},
    {id:'events',type:'log',title:'Events',value:'events',last:5}]}},
  whatsapp:{label:'WhatsApp',desc:'Unread chats and previews. Mac app only; sample data here',cfg:{name:'WhatsApp',icon:'chat',link:'https://web.whatsapp.com',
-  sources:{wa:{url:'demo://whatsapp',every:'1s'}},
+  sources:{wa:{url:IN_APP?'app://whatsapp':'demo://whatsapp',every:IN_APP?'2s':'1s'}},
   subtitle:"= ({not_linked: 'Not linked yet', logged_out: 'Logged out'})[d.state] || d.unread + ' unread chats · linked device'",
   status:{word:"= ({linked: d.unread ? d.unread + ' unread' : 'No new', no_previews: d.unread + ' unread', not_linked: 'Not linked', logged_out: 'Logged out'})[d.state]",
    tone:"= ({linked: 'run', no_previews: 'run', not_linked: 'idle', logged_out: 'bad'})[d.state]"},
@@ -435,20 +462,22 @@ const BR={
    return`<li class="${o.t?'':'nt'}">${o.t?`<time>${esc(o.t)}</time>`:''}<span class="${is(TONE[c]||'')}">${esc(o.text)}</span></li>`}).join('')}</ul>`}},
  /* Claude Code (or any agent): rows with project, branch, model, status (working | needs_you | done | stopped | failed),
     tool, action, ask, cmd, waiting_s, elapsed_s, ended_s, context_pct, todo, tasks_done, added, removed, say, files, summary */
- sessions(p,b,d){const rows=ev(b.rows||'sessions',d);if(!Array.isArray(rows))return{inner:none('No sessions yet')};
+ sessions(p,b,d){if(d&&d.installed===false)return{raw:1,inner:`<div class="notice" style="margin:8px">${I.agent}<div><b>Connect Claude Code</b> to see your real sessions here. Spotter adds hooks to <b>~/.claude/settings.json</b> (a backup is saved next to it). They log each session event to ~/.config/spotter/claude, and for a permission request they wait up to 20 s for Allow or Deny from here before Claude Code asks in the terminal.<div class="acts"><button class="btn pri" type="button" data-act="claude-install" data-b="${esc(b.id)}">Connect Claude Code</button></div></div></div>`};
+  const rows=ev(b.rows||'sessions',d);if(!Array.isArray(rows))return{inner:none('No sessions yet')};
+  if(!rows.length)return{raw:1,inner:`<div class="empty">${I.agent}<b>No sessions right now</b><span>Start Claude Code in a terminal and it shows up here.</span></div>`};
   const need=rows.filter(r=>r.status==='needs_you'),work=rows.filter(r=>r.status==='working'),rest=rows.filter(r=>r.status!=='needs_you'&&r.status!=='working');
   const ok=ui.open[p.id+'/'+b.id],openK=ok!==undefined?ok:work[0]?.project;
-  const row=r=>{const s=E(r),dn=r.tasks_done||0;return{...s,k:s.project,time:mins(r.elapsed_s||0),act:[TOOL_IC[r.tool]||'agent',s.action||''],tasks:[dn,r.todo?.length||0],ctx:r.context_pct||0,add:r.added||0,del:r.removed||0,
-   todo:r.todo?.map((t,i)=>[esc(t),i<dn?1:i===dn?2:0]),files:(r.files||[]).map(([f,a,x])=>[esc(f),'+'+a,'−'+x]),say:s.say||'…'}};
+  const row=r=>{const s=E(r),dn=r.tasks_done||0;return{...s,k:s.project,time:mins(r.elapsed_s||0),act:[TOOL_IC[r.tool]||'agent',s.action||''],tasks:[dn,r.todo?.length||0],ctx:r.context_pct??null,add:r.added||0,del:r.removed||0,
+   todo:r.todo?.map((t,i)=>[esc(t),i<dn?1:i===dn?2:0]),files:(r.files||[]).map(([f,a,x])=>x==null?[esc(f),`${a} edit${a>1?'s':''}`,'']:[esc(f),'+'+a,'−'+x]),say:s.say||'…'}};
   let h='';
   if(need.length)h+=blk(`Needs you <span class="cnt">${need.length}</span>`,'',need.map(r=>sessNeed({...E(r),k:esc(r.project),wait:mins(r.waiting_s||0)})).join(''));
   h+=blk(`Working <span class="cnt">${work.length}</span>`,'',work.length?work.map(r=>sessRow(row(r),r.project===openK)).join(''):none('Nothing running'));
-  if(rest.length)h+=blk('Recent','',rest.map(r=>sessRecent({k:esc(r.project),st:r.status==='done'?'done':'fail',time:mins(r.ended_s||0)+' ago',what:esc(r.summary||r.status),add:r.added||0,del:r.removed||0})).join(''));
+  if(rest.length)h+=blk('Recent','',rest.map(r=>sessRecent({k:esc(r.project),st:r.status==='done'?'done':r.status==='idle'?'idle':'fail',time:mins(r.ended_s||0)+' ago',what:esc(r.summary||r.status),add:r.added||0,del:r.removed||0})).join(''));
   return{raw:1,inner:h}},
  /* a web app hosted by the Mac app (WhatsApp Web). The demo reads its stand-in source */
  webapp(p,b,d){if(!d)return{inner:none('Waiting for the web app')};
-  const chat=c=>({n:esc(c.name),pic:/^data:image\/svg\+xml,|^https:\/\//.test(c.pic||'')?esc(c.pic):'',grp:c.group,t:esc(c.time),c:c.count,lines:c.lines.map(([w,t,ic,l,tm])=>[esc(w||''),esc(t||''),ic,esc(l||''),esc(tm||'')])});
-  if(d.state==='not_linked')return{raw:1,inner:waLinkBody()};
+  const chat=c=>({n:esc(c.name),pic:/^(data:image\/svg\+xml,|data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/)/.test(c.pic||'')?esc(c.pic):'',grp:c.group,t:esc(c.time),c:c.count,lines:c.lines.map(([w,t,ic,l,tm])=>[esc(w||''),esc(t||''),ic,esc(l||''),esc(tm||'')])});
+  if(d.state==='not_linked'||d.state==='loading')return{raw:1,inner:(d.state==='loading'?`<div class="notice">${I.refresh}<div>Loading WhatsApp Web…</div></div>`:waLinkBody())+(NATIVE.on?`<div class="row-btns" style="padding:0 16px 12px;justify-content:center"><button class="btn pri" type="button" data-wa-open>Open WhatsApp</button></div>`:'')};
   if(d.state==='no_previews')return{raw:1,inner:waNoPrevBody(d.unread)};
   if(d.state==='logged_out')return{raw:1,inner:waOutBody(d.chats?.[0]&&chat(d.chats[0]))};
   const key=p.id+'/'+b.id,C=d.chats||[],open=C.find(c=>c.name===ui.wa[key]);
@@ -560,7 +589,7 @@ function tools(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
  if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)],['hk',hotkeyHTML(p)],['alerts',alertsHTML(p)]);
- if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
+ if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='app'?'This source lives in <b>Spotter.app</b>, the Mac app. Open the app to see it live.':r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
  p.blocks.forEach((b,i)=>{let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
   h.push(['b:'+b.id,`<section class="blk${o.bare?' v':''}${o.raw?' raw':''}${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}">${ui.edit?tools(p,b,i):''}${o.bare||o.raw?'':`<div class="blk-h"><span class="cap">${esc(b.title||b.id)}</span><span>${o.aside!=null?esc(o.aside):''}</span></div>`}${o.inner}</section>`])});
@@ -584,7 +613,7 @@ function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Ar
   if(b.type==='page'&&!/^https?:\/\//.test(b.url||''))return`page "${b.id}" needs a "url" starting with http:// or https://`;
   if(b.type==='links'&&(b.items||[]).some(x=>!/^https?:\/\//.test(x?.url||'')))return`every link in "${b.id}" needs a url starting with http:// or https://`}
  for(const id of p.bar?.blocks||[])if(!ids.has(id))return`bar.blocks names "${id}", which is not a block here`;
- for(const[k,s]of Object.entries(p.sources||{}))if(!/^(https?:\/\/|demo:\/\/)/.test(s?.url||''))return`source "${k}" needs a url starting with http:// or https://`;
+ for(const[k,s]of Object.entries(p.sources||{}))if(!/^(https?:\/\/|demo:\/\/|app:\/\/)/.test(s?.url||''))return`source "${k}" needs a url starting with http:// or https://`;
  const L=p.look||{};if(L.theme&&!LOOKS.some(t=>t[0]===L.theme))return`look.theme "${L.theme}" is not a look (use ${LOOKS.map(t=>t[0]).join(', ')})`;
  if(L.figures&&!['flap','plain'].includes(L.figures))return'look.figures must be "flap" or "plain"';
  if(L.accent&&!/^#[0-9a-f]{3,8}$/i.test(L.accent))return'look.accent must be a colour like #38bdf8';
@@ -687,6 +716,7 @@ function create(t){let id=t,k=1;while(byId(id))id=`${t}-${++k}`;const p=mk(t,id)
 /* ---------------- data ---------------- */
 function poll(p){const r=R(p.id),now=Date.now();
  for(const[k,s]of Object.entries(p.sources||{})){if(r.busy[k]||(r.due[k]||0)>now)continue;r.due[k]=now+(parseDur(s.every)||5)*1000;
+  if(s.url.startsWith('app://')){r.busy[k]=1;fetch('/api/webapp/'+s.url.slice(6).split(/[/?]/)[0],{cache:'no-store'}).then(x=>x.json().then(j=>{if(!x.ok)throw 0;r.data[k]=s.url.startsWith('app://claude')?claudeState(j):j;r.at[k]=Date.now();delete r.err[k]})).catch(()=>{r.err[k]='app'}).finally(()=>{r.busy[k]=0;renderBars();if(ui.id===p.id&&!ui.ed)renderPop()});continue}
   if(s.url.startsWith('demo://')){const sim=simOf(s.url);if(sim){r.data[k]=sim.snap(new URL(s.url).searchParams);r.at[k]=now;delete r.err[k]}else r.err[k]='unknown';continue}
   if(location.protocol==='file:'){r.err[k]='file';continue}
   r.busy[k]=1;fetch('/api/proxy?url='+encodeURIComponent(s.url),{cache:'no-store'}).then(x=>x.json().then(j=>{if(!x.ok||j.error)throw 0;r.data[k]=j;r.at[k]=Date.now();delete r.err[k]}))
@@ -699,6 +729,9 @@ function second(manual){if(!manual){const d=new Date();clock.textContent=d.toLoc
  if(!manual)watchFiles();for(const p of PANELS)poll(p);renderBars();if(!manual)checkAlerts();drawSwitcher();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
 /* a row action on a source: the demo sources answer, real ones would get a POST */
 function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
+ if(src.url.startsWith('app://claude')){R(p.id).due={};if(!row?.rid)return toast('That request is no longer waiting here. Answer it in the terminal.');
+  return fetch('/api/claude/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rid:row.rid,decision:name==='deny'?'deny':'allow'})})
+   .then(r=>toast(r.ok?`${name==='deny'?'Denied':'Allowed'} · ${row.project}`:'Could not answer; use the terminal')).catch(()=>toast('Could not answer; use the terminal'))}
  if(src.url.startsWith('demo://')){simOf(src.url)?.call(name,row);R(p.id).due={};toast(`POST ${src.url.split('?')[0]}/${name}${row?.project?' · '+row.project:''}`)}
  else toast(`Would POST ${src.url.replace(/\/[^/]*$/,'')}/${name}`)}
 
@@ -722,7 +755,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   if(wt.dataset.watab)ui.waTab[key]=wt.dataset.watab;
   else if(wt.dataset.chat!=null)ui.wa[key]=wt.querySelector('.wa-l1 b').textContent;
   else if(wt.hasAttribute('data-wa-back'))delete ui.wa[key];
-  else toast(`Opens the WhatsApp window on ${ui.wa[key]}`);
+  else if(NATIVE.on)NATIVE.post({type:'webapp',app:'whatsapp',chat:ui.wa[key]||''});else toast(`Opens the WhatsApp window on ${ui.wa[key]}`);
   second(true);if(wt.dataset.chat!=null||wt.hasAttribute('data-wa-back'))popEl.querySelector(wt.dataset.chat!=null?'[data-wa-back]':'.wa-chat')?.focus();return}
  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,arg=t.dataset.arg,b=p?.blocks.find(x=>x.id===t.dataset.b);
  switch(a){
@@ -747,6 +780,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'check':{const s=loc(p,b,()=>({done:{}}));s.done[arg]?delete s.done[arg]:s.done[arg]=hhmm(new Date());saveLoc();break}
   case'call':callSrc(p,b,t.dataset.call,(ev(b.rows,dataOf(p,b))||[])[+arg]);break;
   case'wa-clear':callSrc(p,b,'clear');break;
+  case'claude-install':fetch('/api/claude/install',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json().then(j=>toast(r.ok?'Claude Code connected. New sessions show up here.':j.error||'Could not connect'))).catch(()=>toast('Could not connect: open the Mac app'));R(p.id).due={};break;
   case'alert-test':{const r=p.alerts[+arg],c=condOf(r);fire(p,r,c,ruleNow(p,r,c).v??'—');return}
   case'try':{const e0=ui.ed;let j;try{j=JSON.parse(e0.text)}catch{j=JSON.parse(e0.orig)}
    try{(TRIES[p.template]||TRIES._)[+arg][1](j)}catch{toast('That change does not fit this file any more');return}return setEdText(JSON.stringify(j,null,2))}
@@ -869,7 +903,7 @@ if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.
   close:()=>{NATIVE.closed={id:ui.id,at:Date.now()};closeSwitcher();hide(false)},
   key:id=>id==='switcher'?(SW.open?closeSwitcher():openSwitcher()):window.spotterNative.open(id)};
  /* links open in the browser, not inside the popover */
- document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(a){e.preventDefault();NATIVE.post({type:'url',url:a.href})}},true)}
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();NATIVE.post(/^https:\/\/web\.whatsapp\.com/.test(a.href)?{type:'webapp',app:'whatsapp'}:{type:'url',url:a.href})},true)}
 $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const n=b.closest('.note'),id=n.dataset.id;
  if(b.dataset.note==='open')show(id);else{MUTE[id]=Date.now()+3600e3;toast(`Alerts for ${byId(id)?.name} muted for 1 hour`)}dropNote(n)});
 CI.init();loadFiles().then(()=>{drawKeys();syncItems();renderList();second();setInterval(second,1000);deepLinks()});

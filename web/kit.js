@@ -116,7 +116,7 @@ function sessNeed(s){return`<div class="sess-need" data-sess="${s.k}"><div class
 function sessRow(s,open){return`<div class="sess${open?' open':''}" data-sess="${s.k}" role="button" tabindex="0" aria-expanded="${!!open}">
  <span class="sess-st work"></span><div class="sess-main"><div class="sess-l1"><b>${s.k}</b>${tag(s.branch,'branch')}${tag(s.model)}<time>${s.time}</time></div>
  <div class="sess-l2">${I[s.act[0]]}<span>${s.act[1]}</span></div>
- <div class="sess-l3"><span class="meter task"><i><b style="width:${s.tasks[0]/s.tasks[1]*100}%"></b></i>${s.tasks[0]} of ${s.tasks[1]} tasks</span>${meter(s.ctx,'context')}${diff(s.add,s.del)}</div>
+ <div class="sess-l3">${s.tasks[1]?`<span class="meter task"><i><b style="width:${s.tasks[0]/s.tasks[1]*100}%"></b></i>${s.tasks[0]} of ${s.tasks[1]} tasks</span>`:''}${s.ctx!=null?meter(s.ctx,'context'):''}${diff(s.add,s.del)}</div>
  ${s.todo?`<div class="sess-more"><p class="say">${s.say}</p><ul class="todo">${s.todo.map(([t,d])=>`<li class="${['','done','now'][d]}">${d===1?I.ok:d===2?'<span class="sess-st work"></span>':'<span class="ring"></span>'}${t}</li>`).join('')}</ul>
   <div class="files">${s.files.map(([f,a,d])=>`<span>${I.file}<code>${f}</code><span class="diff"><span class="add">${a}</span> <span class="del">${d}</span></span></span>`).join('')}</div>
   <div class="acts">${'<button class="btn" type="button">Open in terminal</button><button class="btn ghost" type="button">Show diff</button>'}</div></div>`:''}</div></div>`}
