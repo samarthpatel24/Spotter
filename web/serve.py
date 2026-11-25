@@ -10,7 +10,9 @@ Pages are only mirrored from 127.0.0.1 / localhost: a mirrored page runs with th
 so online pages are never mirrored (they are shown in ordinary cross-origin iframes instead).
 /api/spotters                               -> GET: every spotter file {dir, fresh, files: [{id, text, mtime}]}
 /api/spotters/<id>                          -> PUT: write <id>.json (a JSON object), DELETE: move it to .trash/
-Spotter files live in ~/.config/spotter/spotters (or $SPOTTER_DIR), the folder the Mac app will watch.
+/api/settings                               -> PUT: write settings.json (bar order, switcher shortcut, quiet hours)
+Spotter files live in ~/.config/spotter/spotters (or $SPOTTER_DIR), the folder the Mac app will watch;
+settings.json sits next to that folder.
 The server binds 127.0.0.1 only, and the spotter API answers only this page (Host and Origin checked),
 so other websites cannot read or change the files.
 """
@@ -18,6 +20,7 @@ import http.server, json, os, re, sys, time, urllib.parse, urllib.request
 
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 DIR = os.path.abspath(os.path.expanduser(os.environ.get("SPOTTER_DIR", "~/.config/spotter/spotters")))
+SETTINGS = os.path.join(os.path.dirname(DIR), "settings.json")
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 MAX = 256 * 1024
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh) Spotter/0.1"}
@@ -76,19 +79,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             path = os.path.join(DIR, name)
             with open(path, encoding="utf-8", errors="replace") as f:
                 files.append({"id": id_, "text": f.read(MAX + 1)[:MAX], "mtime": os.path.getmtime(path)})
-        self.send_json(200, {"dir": DIR.replace(os.path.expanduser("~"), "~", 1), "fresh": fresh, "files": files})
+        settings = open(SETTINGS, encoding="utf-8").read(MAX) if os.path.exists(SETTINGS) else ""
+        self.send_json(200, {"dir": DIR.replace(os.path.expanduser("~"), "~", 1), "fresh": fresh, "files": files, "settings": settings})
 
-    def file_id(self):
-        m = re.match(r"^/api/spotters/([^/]+)$", urllib.parse.urlsplit(self.path).path)
-        id_ = urllib.parse.unquote(m[1]) if m else ""
-        if not ID.match(id_):
-            self.send_json(400, {"error": "a spotter id is lowercase letters, digits, - and _"})
-            return None
-        return id_
-
-    def do_PUT(self):
-        if not self.same_page(write=True) or not (id_ := self.file_id()):
-            return
+    def write_json(self, path):
+        """Write the request body to path, atomically, if it is one JSON object of at most 256 KB."""
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
             return self.send_json(415, {"error": "send JSON"})
         n = int(self.headers.get("Content-Length") or 0)
@@ -100,12 +95,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 raise ValueError
         except ValueError:
             return self.send_json(400, {"error": "the file must hold one JSON object"})
-        os.makedirs(DIR, exist_ok=True)
-        path, tmp = os.path.join(DIR, id_ + ".json"), os.path.join(DIR, f".{id_}.json.tmp")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = os.path.join(os.path.dirname(path), "." + os.path.basename(path) + ".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(text)
         os.replace(tmp, path)  # atomic: a watcher never sees half a file
-        self.send_json(200, {"id": id_, "mtime": os.path.getmtime(path)})
+        self.send_json(200, {"path": os.path.basename(path), "mtime": os.path.getmtime(path)})
+
+    def file_id(self):
+        m = re.match(r"^/api/spotters/([^/]+)$", urllib.parse.urlsplit(self.path).path)
+        id_ = urllib.parse.unquote(m[1]) if m else ""
+        if not ID.match(id_):
+            self.send_json(400, {"error": "a spotter id is lowercase letters, digits, - and _"})
+            return None
+        return id_
+
+    def do_PUT(self):
+        if not self.same_page(write=True):
+            return
+        if urllib.parse.urlsplit(self.path).path == "/api/settings":
+            return self.write_json(SETTINGS)
+        if id_ := self.file_id():
+            self.write_json(os.path.join(DIR, id_ + ".json"))
 
     def do_DELETE(self):
         if not self.same_page(write=True) or not (id_ := self.file_id()):

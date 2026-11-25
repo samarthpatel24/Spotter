@@ -14,7 +14,7 @@ cd web && python3 serve.py
 
 Open http://127.0.0.1:8791/demo.html, click an item in the mock menu bar, then press **Edit**.
 
-Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). The first run adds Training run, Claude Code and WhatsApp. Edit a file by hand or ask Claude Code to change it: the prototype checks the folder every second, applies the change and flashes what moved. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
+Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). The first run adds Training run, Claude Code and WhatsApp. Edit a file by hand or ask Claude Code to change it: the prototype checks the folder every second, applies the change and flashes what moved. `settings.json`, next to the spotters folder, holds the bar order (which also decides `⌥1`–`⌥9`), the switcher shortcut and quiet hours: `{"order": ["training", "claude"], "switcher": "option+space", "quiet_hours": "22:00-07:00"}`. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
 
 `serve.py` is only needed by the browser prototype. It binds to `127.0.0.1` and does these jobs:
 
@@ -43,6 +43,7 @@ Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_D
 }
 ```
 
+- **hotkey**: an optional shortcut that opens this spotter from anywhere, written like `"option+shift+t"` (`cmd`, `option`, `control`, `shift`, then one key). Every spotter also opens with `⌥1`–`⌥9` by its place in the bar, and `⌥Space` opens the quick switcher.
 - **look**: the theme, figure style (`flap` or `plain`) and accent colour for this spotter only. When it's left out, the default look applies.
 - **sources**: URLs polled on an interval. They can be local (`http://127.0.0.1:…`) or online (`https://…`).
 - **status**: decides the status word (Live, Stale, Stopped, Offline) and the dot on the bar item.

@@ -19,7 +19,7 @@ body{background:var(--desk);overflow:hidden}
 #bar .apps{display:flex;gap:18px;padding:0 6px;font-weight:500}#bar .apps b{font-weight:700}
 #bar .clock{flex:none;padding:0 6px 0 8px;font-weight:500;font-variant-numeric:tabular-nums}
 .items{display:flex;align-items:center;gap:2px;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:none}
-.desk{position:absolute;inset:28px 0 0;overflow:auto;display:grid;align-content:end;justify-items:start;padding:24px}
+.desk{position:absolute;inset:28px 0 0;overflow:auto;display:grid;align-content:safe end;justify-items:start;padding:24px}
 .intro{width:min(520px,100%);padding:18px 20px;border-radius:var(--r-pop);background:var(--bg);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.6);backdrop-filter:blur(var(--blur)) saturate(1.6);box-shadow:var(--shadow)}
 .intro h1{margin:0 0 6px;font-size:var(--t-fig);font-weight:700;letter-spacing:-.01em}
 .intro p{margin:0;color:var(--fg-2);max-width:62ch}
@@ -30,6 +30,10 @@ body{background:var(--desk);overflow:hidden}
 .list{display:grid;margin:0;padding:0;list-style:none}
 .list button.lrow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .files-note{margin:8px 0 0;font-size:var(--t-sec);color:var(--fg-3)}.files-note code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}
+.hk-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:var(--t-sec);color:var(--fg-3)}.hk-row b{font-weight:600}
+.list kbd+kbd{margin-left:4px}
+#sw{position:fixed;inset:28px 0 0;z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 0}#sw[hidden]{display:none}
+.sw-dim{position:absolute;inset:0;background:color-mix(in srgb,#000 18%,transparent)}#sw .switch{position:relative}.switch-q input:focus-visible{outline:none}
 .lnk{margin-top:6px;padding:0;border:0;background:none;color:var(--fg-3);font-size:var(--t-sec);text-decoration:underline;cursor:pointer}
 /* popover */
 #float{position:fixed;top:32px;z-index:6}
@@ -96,12 +100,14 @@ body{background:var(--desk);overflow:hidden}
   <p>A training run, a dev server, Claude Code, WhatsApp, a status page, a checklist. Each spotter is one small file that you or Claude can edit, with its own look. Open one and press <b>Edit</b>, or click the Spotter icon for a new one.</p>
   <div class="sec-h">Default look</div><div class="chips" id="looks"></div>
   <div class="sec-h">Appearance</div><div class="seg" role="group" aria-label="Appearance" id="appear"><button type="button" data-a="light">Light</button><button type="button" data-a="dark">Dark</button><button type="button" data-a="auto">Auto</button></div>
+  <div class="sec-h">Shortcuts</div><div id="keys"></div>
   <div class="sec-h">Spotters</div><ul class="list" id="plist"></ul>
   <p class="files-note" id="fnote"></p>
-  <button class="lnk" id="reset" type="button" title="Timers, counters, look and order. Spotter files are never touched.">Reset demo state</button>
+  <button class="lnk" id="reset" type="button" title="Timers, counters and the default look. Spotter files and settings.json are never touched.">Reset demo state</button>
  </div>
 </main>
 
+<div id="sw" hidden></div>
 <div id="float" hidden><div class="pop sp" id="pop" role="dialog"><div class="pop-h"></div><div class="pop-b"></div><div class="pop-f"></div></div></div>
 <div class="window sp" id="picker" data-look="system" role="dialog" aria-label="Pick an element to clip" hidden>
  <div class="titlebar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>Clip from a page</div>
@@ -321,28 +327,34 @@ const FILES={on:false,dir:'spotters',text:{},gen:0,busy:false};
 const fileOf=id=>`${FILES.dir}/${id}.json`;
 const toText=p=>JSON.stringify(strip(p),null,2)+'\n';
 const tplOf=id=>{const t=id.replace(/-\d+$/,'');return TPL[t]?t:undefined};
-let ORDER=store.get('spotter-demo-order',[]);
-function order(){const at=id=>{const i=ORDER.indexOf(id);return i<0?1e6:i};PANELS.sort((a,b)=>at(a.id)-at(b.id)||a.id.localeCompare(b.id));ORDER=PANELS.map(p=>p.id);store.set('spotter-demo-order',ORDER)}
+/* settings.json, next to the spotters folder: bar order (also ⌥1–9), the switcher shortcut, quiet hours for alerts */
+const SET_DEF={order:[],switcher:'option+space',quiet_hours:''};
+let SETTINGS={...SET_DEF,...store.get('spotter-demo-settings',{})};
+function saveSettings(){if(!FILES.on)return store.set('spotter-demo-settings',SETTINGS);const t=JSON.stringify(SETTINGS,null,2)+'\n';FILES.settings=t;FILES.gen++;
+ fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:t}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast('Could not save settings.json'))}
+function order(){const O=SETTINGS.order,at=id=>{const i=O.indexOf(id);return i<0?1e6:i};PANELS.sort((a,b)=>at(a.id)-at(b.id)||a.id.localeCompare(b.id));
+ const ids=PANELS.filter(p=>!p._ph).map(p=>p.id);if(ids.join()!==O.filter(id=>ids.includes(id)).join()||ids.some(id=>!O.includes(id))){SETTINGS.order=ids;saveSettings()}}
 async function api(method,id,body){const r=await fetch('/api/spotters'+(id?'/'+encodeURIComponent(id):''),{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
 function writeFile(p){if(!FILES.on)return save();const t=toText(p);FILES.text[p.id]=t;FILES.gen++;api('PUT',p.id,t).catch(e=>toast(`Could not save ${p.id}.json: ${e.message}`))}
 function removeFile(id){if(!FILES.on)return save();delete FILES.text[id];FILES.gen++;api('DELETE',id).then(()=>toast(`Moved ${id}.json to .trash`)).catch(e=>toast(`Could not remove ${id}.json: ${e.message}`))}
 async function loadFiles(){try{const j=await api('GET');FILES.on=true;FILES.dir=j.dir;
-  if(j.fresh&&!j.files.length){ORDER=[...STARTERS];for(const t of STARTERS)await api('PUT',t,toText(mk(t,t)));return loadFiles()}
-  syncFiles(j.files,true)}
+  if(j.fresh&&!j.files.length){SETTINGS.order=[...STARTERS];saveSettings();for(const t of STARTERS)await api('PUT',t,toText(mk(t,t)));return loadFiles()}
+  syncFiles(j.files,true,j.settings)}
  catch{FILES.on=false;PANELS=store.get('spotter-demo-spotters',null)||STARTERS.map(t=>mk(t,t))}
  $('#fnote').innerHTML=FILES.on?`Files in <code>${esc(FILES.dir)}</code>. Edit one, or ask Claude to, and the bar updates.`:'Saved in this browser. Run <code>python3 serve.py</code> to use real files.'}
 /* apply what is on disk: new, changed, broken and removed files */
-function syncFiles(files,first){const seen=new Set();let changed=false;
+function syncFiles(files,first,settings=''){const seen=new Set();let changed=false;
+ if(settings!==FILES.settings){FILES.settings=settings;try{SETTINGS={...SET_DEF,...(settings?JSON.parse(settings):{})};changed=true}catch{toast('settings.json has an error; keeping the last good settings')}}
  for(const f of files){seen.add(f.id);if(FILES.text[f.id]===f.text)continue;FILES.text[f.id]=f.text;changed=true;
   let j,err='';try{j=JSON.parse(f.text);if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('the file must hold one JSON object')}catch(e){err=e.message}
   const old=byId(f.id),np=j&&{id:f.id,template:tplOf(f.id),...j};if(!err)err=check(np);
   if(err){if(old)old._err=err;else PANELS.push({id:f.id,name:f.id,icon:'file',blocks:[],_err:err,_ph:1});if(!first)toast(`${f.id}.json has an error`);continue}
   if(old){const ds=diffPaths(strip(old),strip(np));PANELS[PANELS.indexOf(old)]=np;if(!first&&ds.length)markChange(np,ds,'Changed on disk:')}else PANELS.push(np)}
  for(const p of[...PANELS])if(!seen.has(p.id)){PANELS.splice(PANELS.indexOf(p),1);delete FILES.text[p.id];if(ui.id===p.id)hide(false);changed=true}
- if(changed){order();syncItems();renderList()}}
+ if(changed){order();syncItems();renderList();if(typeof drawKeys==='function'&&$('#keys').childElementCount)drawKeys()}}
 function watchFiles(){if(!FILES.on||FILES.busy)return;FILES.busy=true;const g=FILES.gen;
- api('GET').then(j=>{if(g===FILES.gen)syncFiles(j.files)}).catch(()=>{}).finally(()=>FILES.busy=false)}
+ api('GET').then(j=>{if(g===FILES.gen)syncFiles(j.files,false,j.settings)}).catch(()=>{}).finally(()=>FILES.busy=false)}
 const firstSrc=p=>Object.keys(p.sources||{})[0];
 const srcOf=(p,b)=>b?.from||firstSrc(p);
 const dataOf=(p,b)=>{const s=srcOf(p,b);return s?R(p.id).data[s]:undefined};
@@ -497,7 +509,7 @@ function tools(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${
   <button class="ib" type="button" data-act="del" ${B} aria-label="Remove ${esc(b.id)}">${I.x}</button></div>`}
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
- if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)]);
+ if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)],['hk',hotkeyHTML(p)]);
  if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
  p.blocks.forEach((b,i)=>{let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
@@ -526,6 +538,7 @@ function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Ar
  const L=p.look||{};if(L.theme&&!LOOKS.some(t=>t[0]===L.theme))return`look.theme "${L.theme}" is not a look (use ${LOOKS.map(t=>t[0]).join(', ')})`;
  if(L.figures&&!['flap','plain'].includes(L.figures))return'look.figures must be "flap" or "plain"';
  if(L.accent&&!/^#[0-9a-f]{3,8}$/i.test(L.accent))return'look.accent must be a colour like #38bdf8';
+ if(p.hotkey!=null&&!parseKey(p.hotkey))return`hotkey "${p.hotkey}" needs cmd, option or control and one key, like "option+shift+t"`;
  return''}
 function candidate(){const e=ui.ed,p=byId(e.pid);let j;try{j=JSON.parse(e.text)}catch(x){return{err:'Not valid JSON: '+x.message}}
  let np;if(e.scope==='panel')np={id:p.id,template:p.template,...j};else{np=clone(p);if(e.isNew)np.blocks.push(j);else np.blocks[e.idx]=j}
@@ -576,7 +589,7 @@ function syncItems(){items.innerHTML=PANELS.map(p=>`<button class="bi" type="but
 function renderBars(){for(const p of PANELS){const bi=$('#bi-'+p.id);if(!bi)continue;const parts=barParts(p);setHTML(bi.firstElementChild,parts.h);
  bi.classList.toggle('warn',parts.st.cls==='warn');bi.classList.toggle('bad',parts.st.cls==='bad');bi.classList.toggle('loading',!!parts.st.loading);
  bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`);watch(p,bi,parts)}}
-function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · ${esc(p.id)}.json</small></div>${i<9?`<kbd>${i+1}</kbd>`:''}</button></li>`).join('')+
+function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · ${esc(p.id)}.json</small></div>${keysOf(p,i)}</button></li>`).join('')+
  `<li><button class="lrow" type="button" data-open="new">${sym('plus',28)}<div><b>New spotter</b><small>Templates</small></div><kbd>N</kbd></button></li>`}
 const head=(icon,name,sub,st)=>`${sym(icon in I?icon:'dot',32)}<div><h3 class="pop-t">${esc(name)}</h3><p class="pop-s">${esc(sub)}</p></div>${st?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}`;
 function setHTML(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
@@ -625,7 +638,7 @@ function tickLocal(p){let ch=false;for(const b of p.blocks){if(b.type!=='timer')
 const clock=$('#clock');
 function second(manual){if(!manual){const d=new Date();clock.textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+'  '+hhmm(d);
   for(const s of Object.values(SIM))s.tick();for(const p of PANELS)tickLocal(p)}
- if(!manual)watchFiles();for(const p of PANELS)poll(p);renderBars();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
+ if(!manual)watchFiles();for(const p of PANELS)poll(p);renderBars();drawSwitcher();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
 /* a row action on a source: the demo sources answer, real ones would get a POST */
 function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
  if(src.url.startsWith('demo://')){simOf(src.url)?.call(name,row);R(p.id).due={};toast(`POST ${src.url.split('?')[0]}/${name}${row?.project?' · '+row.project:''}`)}
@@ -634,7 +647,7 @@ function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
 /* ---------------- events ---------------- */
 items.addEventListener('click',e=>{const b=e.target.closest('.bi');if(b)show(b.dataset.id)});
 plist.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b&&ui.id!==b.dataset.open)show(b.dataset.open)});
-$('#reset').addEventListener('click',()=>{try{['spotter-demo-spotters','spotter-demo-local','spotter-look','spotter-demo-order'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()});
+$('#reset').addEventListener('click',()=>{try{['spotter-demo-spotters','spotter-demo-local','spotter-look','spotter-demo-settings'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()});
 popEl.addEventListener('pointerdown',()=>busy=true);addEventListener('pointerup',()=>setTimeout(()=>busy=false));
 popEl.addEventListener('input',e=>{if(e.target.id==='edt'){ui.ed.text=e.target.value;$('#edinfo').innerHTML=edInfo()}});
 popEl.addEventListener('click',e=>{const p=byId(ui.id);
@@ -685,12 +698,61 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   default:return}
  second(true)});
 document.addEventListener('click',e=>{if(ui.id&&!float.contains(e.target)&&!e.target.closest('.bi,[data-open],#picker')&&document.contains(e.target))hide(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!PK.el.hidden)return closePicker();if(!PK.el.hidden)return;if(e.key==='Escape'){if(ui.ed){ui.ed=null;return renderPop()}return hide()}
+document.addEventListener('keydown',e=>{if(SW.open||recording)return;if(e.key==='Escape'&&!PK.el.hidden)return closePicker();if(!PK.el.hidden)return;if(e.key==='Escape'){if(ui.ed){ui.ed=null;return renderPop()}return hide()}
  if(e.target.matches('input:not([type=checkbox]),textarea,[role=button]')||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='n'||e.key==='N')return show('new');
  if((e.key==='e'||e.key==='E')&&ui.id&&ui.id!=='new'&&!ui.ed){ui.edit=!ui.edit;return renderPop()}
  const k=+e.key;if(k>=1&&k<=PANELS.length)show(PANELS[k-1].id)});
 addEventListener('resize',()=>ui.id&&place());
+
+/* ---------------- shortcuts: the switcher, ⌥1–9 by bar order, and a "hotkey" per spotter file ----------------
+   Written like "option+shift+t" (cmd, option, control, shift, then one key). The Mac app registers the same keys globally */
+const MODS={cmd:'⌘',command:'⌘',option:'⌥',opt:'⌥',alt:'⌥',ctrl:'⌃',control:'⌃',shift:'⇧'},MOD_WORD={'⌃':'control','⌥':'option','⇧':'shift','⌘':'cmd'};
+function parseKey(s){if(typeof s!=='string')return null;const parts=s.toLowerCase().split('+').map(x=>x.trim()),key=parts.pop(),mods=new Set(parts.map(m=>MODS[m]));
+ if(!key||!/^([a-z0-9]|space|f\d{1,2}|[-=[\];',./`])$/.test(key)||parts.some(m=>!MODS[m])||![...mods].some(m=>m!=='⇧'))return null;return{mods,key}}
+const keyLabel=k=>['⌃','⌥','⇧','⌘'].filter(m=>k.mods.has(m)).join('')+(k.key==='space'?'Space':k.key.toUpperCase());
+const keyMatch=(k,e)=>!!k&&e.ctrlKey===k.mods.has('⌃')&&e.altKey===k.mods.has('⌥')&&e.shiftKey===k.mods.has('⇧')&&e.metaKey===k.mods.has('⌘')&&KEYN(e).toLowerCase()===k.key;
+/* kit's key recorder shows "⌥⇧T"; the file stores "option+shift+t" */
+const fromLabel=t=>{const m=/^([⌃⌥⇧⌘]+)(.+)$/.exec(t);return m?[...m[1]].map(c=>MOD_WORD[c]).concat(m[2].toLowerCase()).join('+'):null};
+const keysOf=(p,i)=>{const k=parseKey(p.hotkey);return(i<9?`<kbd>⌥${i+1}</kbd>`:'')+(k?` <kbd>${keyLabel(k)}</kbd>`:'')};
+function hotkeyHTML(p){const k=parseKey(p.hotkey),i=PANELS.indexOf(p),clash=k&&PANELS.find(x=>x!==p&&parseKey(x.hotkey)&&keyLabel(parseKey(x.hotkey))===keyLabel(k));
+ return`<section class="blk"><div class="blk-h"><span class="cap">Shortcut</span><span>hotkey</span></div><div class="hk-row"><button type="button" class="field rec" data-hk="${esc(p.id)}" aria-label="Shortcut for ${esc(p.name)}">${k?keyLabel(k):'Not set'}</button>
+  <span>${i<9?`Also <kbd>⌥${i+1}</kbd> by its place in the bar. `:''}${clash?`<b class="is-warn">${esc(clash.name)} uses it too.</b>`:'Click, then press keys. Delete clears it.'}</span></div></section>`}
+const HK={el:null};
+document.addEventListener('click',e=>{const r=e.target.closest('.rec[data-hk]');if(r)HK.el=r});
+/* runs after kit's recorder (same capture phase, added later): turn what it recorded into the file's form */
+document.addEventListener('keydown',e=>{const r=HK.el;if(!r)return;HK.ev=e;if(r.classList.contains('listening'))return;HK.el=null;const t=r.textContent;if(t.startsWith('Add '))return;
+ const v=t==='Not set'?null:fromLabel(t);if(v===undefined)return;
+ if(r.dataset.hk==='switcher'){SETTINGS.switcher=v||SET_DEF.switcher;saveSettings();drawKeys();return}
+ const p=byId(r.dataset.hk);if(p)mutate(p,q=>{if(v)q.hotkey=v;else delete q.hotkey})},true);
+/* global keys: in the Mac app these are system-wide; here they work while the page has focus */
+document.addEventListener('keydown',e=>{if(recording||e.repeat||HK.ev===e)return;
+ if(keyMatch(parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switcher),e)){e.preventDefault();return SW.open?closeSwitcher():openSwitcher()}
+ const toggle=p=>{e.preventDefault();closeSwitcher();if(!PK.el.hidden)closePicker();ui.id===p.id?hide():show(p.id)};
+ const own=PANELS.find(p=>keyMatch(parseKey(p.hotkey),e));if(own)return toggle(own);
+ if(e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&/^Digit[1-9]$/.test(e.code)){const p=PANELS[+e.code.slice(5)-1];if(p)toggle(p)}},true);
+
+/* quick switcher (⌥Space): type to filter, ↑↓ to move, ↩ to open, ⌘↩ to edit */
+const SW={open:false,sel:0,el:$('#sw')};
+SW.el.innerHTML=`<div class="sw-dim"></div><div class="switch sp" data-look="system" role="dialog" aria-label="Quick switcher"><div class="switch-q">${I.search}<input id="sw-q" placeholder="Open a spotter" aria-label="Search spotters" role="combobox" aria-expanded="true" aria-controls="sw-l" autocomplete="off" spellcheck="false"></div><ul class="switch-l" id="sw-l" role="listbox" aria-label="Spotters"></ul>
+ <div class="switch-f"><span><kbd>↑</kbd> <kbd>↓</kbd> Move</span><span><kbd>↩</kbd> Open</span><span><kbd>⌘</kbd> <kbd>↩</kbd> Edit</span><span><kbd>esc</kbd> Close</span></div></div>`;
+const swQ=$('#sw-q'),swL=$('#sw-l');
+const swItems=()=>{const q=swQ.value.trim().toLowerCase();return PANELS.map((p,i)=>({p,i})).filter(({p})=>!q||p.name.toLowerCase().includes(q)||p.id.includes(q))};
+function drawSwitcher(){if(!SW.open)return;const L=swItems();SW.sel=Math.max(0,Math.min(SW.sel,L.length-1));
+ swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span><span class="state ${st.cls}">${esc(st.text)}</span><kbd>${k?keyLabel(k):i<9?'⌥'+(i+1):''}</kbd></li>`}).join('')
+  :`<li class="switch-empty" role="option" aria-disabled="true">No spotter matches “${esc(swQ.value)}”</li>`;
+ swQ.setAttribute('aria-activedescendant',L.length?'sw-'+SW.sel:'');swL.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
+function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();replay(SW.el.querySelector('.switch'),'opening');swQ.focus()}
+function closeSwitcher(){if(!SW.open)return;SW.open=false;SW.el.hidden=true}
+function swPick(j,edit){const it=swItems()[j];if(!it)return;closeSwitcher();show(it.p.id);if(edit&&!it.p._ph){ui.edit=true;renderPop()}}
+swQ.addEventListener('input',()=>{SW.sel=0;drawSwitcher()});
+swQ.addEventListener('keydown',e=>{const n=swItems().length;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();SW.sel=(SW.sel+(e.key==='ArrowDown'?1:-1)+n)%Math.max(n,1);drawSwitcher()}
+ else if(e.key==='Enter'){e.preventDefault();swPick(SW.sel,e.metaKey)}else if(e.key==='Escape'){e.preventDefault();closeSwitcher()}});
+SW.el.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)return swPick([...swL.children].indexOf(li),e.metaKey);if(!e.target.closest('.switch'))closeSwitcher()});
+SW.el.addEventListener('mousemove',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const j=[...swL.children].indexOf(li);if(j!==SW.sel){SW.sel=j;drawSwitcher()}});
+/* the desk's shortcut row: the switcher key, recorded into settings.json */
+function drawKeys(){const k=parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switcher);$('#keys').innerHTML=`<div class="hk-row"><span style="min-width:96px">Quick switcher</span><button type="button" class="field rec" data-hk="switcher" aria-label="Shortcut for the quick switcher">${keyLabel(k)}</button><span>Open a spotter: <kbd>⌥1</kbd>–<kbd>⌥9</kbd> by bar order, or its own shortcut.</span></div>`}
 
 /* ---------------- clip picker: hover a local page, click the part to clip ---------------- */
 const PK={el:$('#picker'),f:$('#pk-frame'),url:$('#pk-url'),info:$('#pk-sel'),pid:null,sel:null,selector:''};
@@ -729,7 +791,7 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
  const draft={type:'clip',title,page:PK.url.value.trim(),selector:PK.selector,width:PK.f.clientWidth};
  closePicker();if(ui.id!==p.id)show(p.id);ui.edit=true;newBlock(p,'clip',draft)};
 
-CI.init();loadFiles().then(()=>{syncItems();renderList();second();setInterval(second,1000);deepLinks()});
+CI.init();loadFiles().then(()=>{drawKeys();syncItems();renderList();second();setInterval(second,1000);deepLinks()});
 /* deep links for screenshots: ?open=<id>&edit=1 | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
 function deepLinks(){if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;
  if(Q.get('pick')!=null){openPicker(p);const sel=Q.get('pick');if(sel)PK.f.addEventListener('load',()=>setTimeout(()=>{PK.sel=PK.f.contentDocument.querySelector(sel);pkUpdate();if(Q.get('apply')){$('#pk-add').click();setTimeout(()=>popEl.querySelector('[data-act=apply]')?.click(),100)}},800),{once:true});return}
