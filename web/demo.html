@@ -35,7 +35,7 @@ body{background:var(--desk);overflow:hidden}
 #sw{position:fixed;inset:28px 0 0;z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 0}#sw[hidden]{display:none}
 .sw-dim{position:absolute;inset:0;background:color-mix(in srgb,#000 18%,transparent)}#sw .switch{position:relative}.switch-q input:focus-visible{outline:none}
 body.app{background:transparent!important}body.app #bar,body.app .desk,body.app #notes{display:none}
-body.app #float{top:16px;left:16px!important}body.app #pop{max-height:var(--maxh,700px)}
+body.app #float{top:16px;left:16px!important}body.app #pop{max-width:none;max-height:var(--maxh,700px)}body.app #sw .switch{max-width:none;flex:none}
 body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{display:none}
 #notes{position:fixed;top:36px;right:12px;z-index:7;display:grid;gap:10px;width:min(344px,calc(100vw - 24px))}
 .rule-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:var(--surface)}.rule-row+.rule-row{margin-top:4px}
@@ -91,7 +91,8 @@ body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{di
 .pk-bar .field{flex:1;min-width:180px;height:26px;font-family:var(--font-code);font-size:var(--t-sec)}
 .pk-sel{flex-basis:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--t-cap) var(--font-code);color:var(--fg-3)}.pk-sel b{color:var(--accent);font-weight:500}
 .pk-frame{flex:1;width:100%;border:0;background:#fff}
-@media (max-width:640px){#bar .apps{display:none}#float{left:8px!important;right:8px}#pop{width:auto}.desk{padding:16px}.fcards,.gal .tiles,.pal{grid-template-columns:minmax(0,1fr)}}
+/* small screens; never in the Mac app, whose window is sized to the popover */
+@media (max-width:640px){body:not(.app) #bar .apps{display:none}body:not(.app) #float{left:8px!important;right:8px}body:not(.app) #pop{width:auto}.desk{padding:16px}body:not(.app) :is(.fcards,.gal .tiles,.pal){grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body class="sp" data-look="system" data-appearance="auto">
