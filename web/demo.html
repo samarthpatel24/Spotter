@@ -34,6 +34,10 @@ body{background:var(--desk);overflow:hidden}
 .list kbd+kbd{margin-left:4px}
 #sw{position:fixed;inset:28px 0 0;z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 0}#sw[hidden]{display:none}
 .sw-dim{position:absolute;inset:0;background:color-mix(in srgb,#000 18%,transparent)}#sw .switch{position:relative}.switch-q input:focus-visible{outline:none}
+#notes{position:fixed;top:36px;right:12px;z-index:7;display:grid;gap:10px;width:min(344px,calc(100vw - 24px))}
+.rule-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:var(--surface)}.rule-row+.rule-row{margin-top:4px}
+.rule-row>div{flex:1;min-width:0}.rule-row code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}.rule-row small{display:block;font-size:var(--t-cap);color:var(--fg-3)}
+.hint{font-size:var(--t-cap);color:var(--fg-3)}
 .lnk{margin-top:6px;padding:0;border:0;background:none;color:var(--fg-3);font-size:var(--t-sec);text-decoration:underline;cursor:pointer}
 /* popover */
 #float{position:fixed;top:32px;z-index:6}
@@ -107,6 +111,7 @@ body{background:var(--desk);overflow:hidden}
  </div>
 </main>
 
+<div id="notes" class="sp" data-look="system" aria-live="polite"></div>
 <div id="sw" hidden></div>
 <div id="float" hidden><div class="pop sp" id="pop" role="dialog"><div class="pop-h"></div><div class="pop-b"></div><div class="pop-f"></div></div></div>
 <div class="window sp" id="picker" data-look="system" role="dialog" aria-label="Pick an element to clip" hidden>
@@ -236,6 +241,7 @@ const TPL={
   status:{alive:'alive',age:'log_age_s',stale_after:'10m'},
   subtitle:"= 'step ' + d.losses.at(-1)[0] + ' of ' + Math.floor(d.run.epochs * d.run.train_groups)",
   bar:{blocks:['progress','mrr']},
+  alerts:[{when:'losses[-1][1]',above:2,for:'2m',say:'Loss {value}'},{when:'evals[-1][2]',changes:true,tone:'good',say:'MRR {value}',digits:3},{offline:true,for:'1m',show:'banner',say:'{name} stopped'}],
   blocks:[
    {id:'progress',type:'progress',title:'Progress',value:'losses[-1][0]',total:'= d.run.epochs * d.run.train_groups',eta_min:'losses[-1][3]',ticks:'evals[*][0]'},
    {id:'mrr',type:'value',title:'MRR',history:'evals[*][2]',better:'higher',baseline:'evals[0][2]',digits:3},
@@ -247,7 +253,8 @@ const TPL={
  claude:{label:'Claude Code',desc:'Sessions that need you, with Allow and Deny',cfg:{name:'Claude Code',icon:'agent',
   sources:{cc:{url:'demo://claude-code',every:'1s'}},
   subtitle:"= d.sessions.length + ' sessions · ' + d.sessions.filter(s => s.status == 'needs_you').length + ' needs you · ' + Math.round(d.tokens_today / 1000) + 'k tokens today'",
-  bar:{blocks:['working'],alert:"= d.sessions.some(s => s.status == 'needs_you')",peek:"= d.sessions.filter(s => s.status == 'needs_you').map(s => s.project).join(', ')"},
+  bar:{blocks:['working'],alert:"= d.sessions.some(s => s.status == 'needs_you')"},
+  alerts:[{when:"= d.sessions.filter(s => s.status == 'needs_you').map(s => s.project).join(', ')",changes:true,tone:'warn',say:'{value} needs you'}],
   blocks:[
    {id:'sessions',type:'sessions',rows:'sessions'},
    {id:'working',type:'value',title:'Working now',value:"= d.sessions.filter(s => s.status == 'working').length"},
@@ -257,11 +264,13 @@ const TPL={
   subtitle:"= ({not_linked: 'Not linked yet', logged_out: 'Logged out'})[d.state] || d.unread + ' unread chats · linked device'",
   status:{word:"= ({linked: d.unread ? d.unread + ' unread' : 'No new', no_previews: d.unread + ' unread', not_linked: 'Not linked', logged_out: 'Logged out'})[d.state]",
    tone:"= ({linked: 'run', no_previews: 'run', not_linked: 'idle', logged_out: 'bad'})[d.state]"},
-  bar:{blocks:[],badge:'unread',peek:'last_from'},
+  bar:{blocks:[],badge:'unread'},
+  alerts:[{when:'last_from',changes:true,say:'{value}'}],
   blocks:[{id:'chats',type:'webapp',title:'Since you last looked',app:'whatsapp',url:'https://web.whatsapp.com'}]}},
  ci:{label:'CI pipeline',desc:'Stage times against last and best',cfg:{name:'CI · api main',icon:'branch',
   sources:{ci:{url:'demo://ci',every:'1s'}},status:{word:'status'},subtitle:"= 'build #' + d.build + ' · ' + d.commit",
   bar:{blocks:['time'],label:'CI'},
+  alerts:[{when:'status',is:'failed',tone:'bad',show:'banner',say:'Build failed on main'}],
   blocks:[
    {id:'time',type:'value',title:'Build time',value:'total_s',fmt:'mmss'},
    {id:'stages',type:'table',title:'Stages',rows:'stages',columns:[{label:'Stage',value:'name'},{label:'Now',value:'now_s',fmt:'mmss',fig:true,cls:'state',align:'right'},{label:'Last',value:'last_s',fmt:'mmss',align:'right'},{label:'Best',value:'best_s',fmt:'mmss',align:'right',cls:"= 'best'"}]},
@@ -286,6 +295,7 @@ const TPL={
 const TRIES={
  training:[['Show Top-1 in the menu bar',j=>{j.bar.blocks=['progress','top1']}],
   ['Call it stale after 2 min',j=>{j.status.stale_after='2m'}],
+  ['Banner when loss is above 1',j=>{j.alerts=[...(j.alerts||[]),{when:'losses[-1][1]',above:1,show:'banner',say:'Loss {value}'}]}],
   ['Check every 2 s',j=>{j.sources.run.every='2s'}],
   ['Add an MRR chart',j=>{j.blocks.splice(3,0,{id:'mrr_trace',type:'chart',title:'MRR by eval',x:'evals[*][0]',y:'evals[*][2]',better:'higher',digits:3})}]],
  claude:[['Tokens in the menu bar too',j=>{if(!j.blocks.some(b=>b.id==='tokens'))j.blocks.push({id:'tokens',type:'value',title:'Tokens today',value:'tokens_today',fmt:'k'});j.bar.blocks=['working','tokens']}],
@@ -476,20 +486,56 @@ function stateOf(p){if(p._err)return{text:'File error',cls:'bad'};const s0=first
  if(p.status?.word&&d){const w=String(ev(p.status.word,d)??''),t=p.status.tone?String(ev(p.status.tone,d)??''):w;return{text:w.replace(/_/g,' '),cls:TONE[t.toLowerCase()]||''}}
  return s0?{text:'Live',cls:'live'}:{text:'On this Mac',cls:'idle'}}
 function barParts(p){const st=stateOf(p),d=dataOf(p),bl=(p.bar?.blocks||[]).map(id=>p.blocks.find(b=>b.id===id)).filter(b=>b&&MINI[b.type]);
- let h=I[p.icon]||I.dot,best=d?'':undefined;
- for(const b of bl){try{h+=MINI[b.type](p,b,dataOf(p,b));if(b.type==='value'&&best===''){const v=vcalc(b,dataOf(p,b));if(v.cls==='best')best=`${b.title} ${fmt(v.now,b)}`}}catch{}}
- const badge=p.bar?.badge&&d?+ev(p.bar.badge,d)||0:0,peek=p.bar?.peek&&d?String(ev(p.bar.peek,d)??''):'';
+ let h=I[p.icon]||I.dot;for(const b of bl){try{h+=MINI[b.type](p,b,dataOf(p,b))}catch{}}
+ const badge=p.bar?.badge&&d?+ev(p.bar.badge,d)||0:0;
  if(badge)h+=`<span class="badge">${badge}</span>`;
  if(p.bar?.label||(!bl.length&&!p.bar?.badge))h+=`<span class="l">${esc(p.bar?.label||p.name)}</span>`;
  if(st.cls==='warn'||st.cls==='bad')h+='<span class="dot"></span>';
- return{h,st,badge,peek,best,has:!!d}}
-/* bar call: when a spotter turns warn or bad, a web app gets a new message, or a pinned figure sets a new best.
-   ponytail: built-in triggers; the alerts list (next step) replaces them with user rules */
-const LAST={};
-function watch(p,bi,{st,badge,peek,best,has}){const o=LAST[p.id];LAST[p.id]={cls:st.cls,badge,peek,best,has};if(!o?.has)return;
- if(st.cls!==o.cls&&(st.cls==='warn'||st.cls==='bad'))return callBar(bi,{tone:st.cls,peek:st.text});
- if(peek&&peek!==o.peek||badge>o.badge)return callBar(bi,{tone:st.cls==='warn'||st.cls==='bad'?st.cls:'run',peek,badge:badge||undefined});
- if(best&&o.best!==undefined&&best!==o.best)callBar(bi,{tone:'good',hop:false,peek:best})}
+ return{h,st,badge}}
+
+/* ---------------- alerts: each spotter's "alerts" list. A rule watches one value and fires on a change:
+   above / below / is (a value), changes, offline, needs_you. "for" is how long it must hold, "quiet" the gap before it can fire again.
+   show: "peek" (hop, tint, a word in the bar; the default), "quiet" (tint only) or "banner" (peek plus a notification).
+   Something already true when Spotter starts does not fire: alerts are about changes ---------------- */
+const CONDS=['above','below','is','changes','offline','needs_you'];
+const condOf=r=>CONDS.find(c=>r[c]!==undefined);
+const AL={},MUTE={};
+function ruleNow(p,r,c){const st=stateOf(p);
+ if(c==='offline')return{on:st.text==='Offline'||st.text==='Stopped',v:st.text};
+ if(c==='needs_you')return{on:st.text==='Needs you',v:st.text};
+ const d=dataOf(p);if(!d)return{on:false,v:undefined,none:1};const v=ev(r.when,d);
+ if(c==='above')return{on:typeof v==='number'&&v>r.above,v};
+ if(c==='below')return{on:typeof v==='number'&&v<r.below,v};
+ if(c==='is')return{on:v===r.is,v};
+ return{v}}
+function inQuiet(now=new Date()){const m=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(SETTINGS.quiet_hours||'');if(!m)return false;
+ const t=now.getHours()*60+now.getMinutes(),a=+m[1]*60+ +m[2],b=+m[3]*60+ +m[4];return a<=b?t>=a&&t<b:t>=a||t<b}
+const sayOf=(p,r,c,v)=>(r.say||({above:'{value}',below:'{value}',is:'{value}',changes:'{value}',offline:'{name} is offline',needs_you:'Needs you'})[c]).replace(/\{value\}/g,typeof v==='number'?fmt(v,{digits:r.digits??(Number.isInteger(v)?null:2)}):String(v??'')).replace(/\{name\}/g,p.name);
+function checkAlerts(){const now=Date.now();
+ for(const p of PANELS){if(p._err||!Array.isArray(p.alerts))continue;const S=AL[p.id]??=[];
+  p.alerts.forEach((r,i)=>{const c=condOf(r);if(!c)return;const st=S[i]??={},x=ruleNow(p,r,c);if(x.none)return;
+   if(c==='changes'){const v=JSON.stringify(x.v??null);const was=st.v;st.v=v;if(was===undefined||v===was||x.v==null||x.v==='')return;
+    if(now-(st.last||0)<parseDur(r.quiet||'0s')*1000)return;st.last=now;return fire(p,r,c,x.v)}
+   if(!x.on){st.since=null;st.fired=false;st.seen=true;return}
+   if(!st.seen){st.seen=true;st.fired=true;return}  /* already true at start: no alert */
+   st.since??=now;if(st.fired||now-st.since<(parseDur(r.for||'0s')||0)*1000)return;
+   if(now-(st.last||0)<parseDur(r.quiet||'10m')*1000)return;st.fired=true;st.last=now;fire(p,r,c,x.v)})}}
+const DEF_TONE={above:'warn',below:'warn',is:'warn',changes:'run',offline:'bad',needs_you:'warn'};
+function fire(p,r,c,v){const say=sayOf(p,r,c,v),tone=r.tone||DEF_TONE[c],calm=inQuiet()||MUTE[p.id]>Date.now(),show=calm?'quiet':r.show||'peek';
+ const bi=$('#bi-'+p.id),badge=barParts(p).badge;
+ callBar(bi,{tone,hop:show!=='quiet',peek:show==='quiet'?'':say,badge:badge||undefined});
+ if(show==='banner')banner(p,say);
+ (AL._log??=[]).unshift({t:hhmm(new Date()),id:p.id,say,show});AL._log.length=Math.min(AL._log.length,20)}
+/* a banner, as the Mac app will show it through Notification Center. Only for rules with show: "banner" */
+function banner(p,say){const n=document.createElement('div');n.className='note in';n.setAttribute('role','status');n.dataset.id=p.id;
+ n.innerHTML=`${sym(p.icon in I?p.icon:'dot',36).replace('class="sym','class="ic sym')}<div class="top"><span>${esc(p.name)}</span><time>now</time></div><div class="body">${esc(say)}</div><div class="acts"><button class="btn" type="button" data-note="open">Open</button><button class="btn ghost" type="button" data-note="mute">Mute for 1 hour</button></div>`;
+ $('#notes').prepend(n);while($('#notes').children.length>3)$('#notes').lastElementChild.remove();n._t=setTimeout(()=>dropNote(n),8000)}
+function dropNote(n){clearTimeout(n._t);n.classList.remove('in');n.classList.add('out');n.addEventListener('animationend',()=>n.remove(),{once:true});setTimeout(()=>n.remove(),400)}
+const ruleText=r=>{const c=condOf(r),w=esc(r.when||''),f=r.for?` for ${esc(r.for)}`:'';
+ return({above:`<code>${w}</code> above ${esc(r.above)}${f}`,below:`<code>${w}</code> below ${esc(r.below)}${f}`,is:`<code>${w}</code> is ${esc(JSON.stringify(r.is))}${f}`,changes:`<code>${w}</code> changes`,offline:`Goes offline${f}`,needs_you:`Needs you${f}`})[c]||'Not a rule'};
+function alertsHTML(p){const A=Array.isArray(p.alerts)?p.alerts:[],q=SETTINGS.quiet_hours;
+ return`<section class="blk"><div class="blk-h"><span class="cap">Alerts</span><span>alerts</span></div>${A.length?A.map((r,i)=>`<div class="rule-row"><div>${ruleText(r)}<small>${esc(({peek:'Peek in the bar',quiet:'Tint only',banner:'Peek and banner'})[r.show||'peek'])} · “${esc(sayOf(p,r,condOf(r),'…'))}”${r.quiet?` · then quiet for ${esc(r.quiet)}`:''}</small></div><button class="btn ghost" type="button" data-act="alert-test" data-arg="${i}">Test</button></div>`).join(''):none('No alerts. Add one to the file, or ask Claude.')}
+ <div class="row-btns"><button class="btn" type="button" data-act="cfg">Edit alerts in the file</button><span class="hint">${q?`Quiet hours ${esc(q)}: tint only.`:'No quiet hours set.'}</span></div></section>`}
 const subOf=p=>{if(p._ph)return'Not loaded yet';const d=dataOf(p),s=p.subtitle&&d?ev(p.subtitle,d):null;if(s!=null)return String(s);
  const s0=firstSrc(p);return s0?p.sources[s0].url.replace(/^\w+:\/\//,''):'Saved on this Mac'};
 const lookOf=p=>{const L={theme:DEF_LOOK,figures:'plain',...p?.look};if(!LOOKS.some(l=>l[0]===L.theme))L.theme=DEF_LOOK;return L};
@@ -509,7 +555,7 @@ function tools(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${
   <button class="ib" type="button" data-act="del" ${B} aria-label="Remove ${esc(b.id)}">${I.x}</button></div>`}
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
- if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)],['hk',hotkeyHTML(p)]);
+ if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)],['hk',hotkeyHTML(p)],['alerts',alertsHTML(p)]);
  if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
  p.blocks.forEach((b,i)=>{let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
@@ -538,6 +584,14 @@ function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Ar
  const L=p.look||{};if(L.theme&&!LOOKS.some(t=>t[0]===L.theme))return`look.theme "${L.theme}" is not a look (use ${LOOKS.map(t=>t[0]).join(', ')})`;
  if(L.figures&&!['flap','plain'].includes(L.figures))return'look.figures must be "flap" or "plain"';
  if(L.accent&&!/^#[0-9a-f]{3,8}$/i.test(L.accent))return'look.accent must be a colour like #38bdf8';
+ if(p.alerts!=null){if(!Array.isArray(p.alerts))return'"alerts" must be a list';
+  for(const[i,r]of p.alerts.entries()){const at=`alerts[${i}]`;if(!r||typeof r!=='object')return`${at} must be an object`;const cs=CONDS.filter(c=>r[c]!==undefined);
+   if(cs.length!==1)return`${at} needs one of ${CONDS.join(', ')}`;const c=cs[0];
+   if(['above','below','is','changes'].includes(c)&&!r.when)return`${at} needs "when": the value to watch`;
+   if((c==='above'||c==='below')&&typeof r[c]!=='number')return`${at}.${c} must be a number`;
+   for(const k of['for','quiet'])if(r[k]!=null&&!Number.isFinite(parseDur(r[k])))return`${at}.${k} must be a time like "2m"`;
+   if(r.show&&!['peek','quiet','banner'].includes(r.show))return`${at}.show must be "peek", "quiet" or "banner"`;
+   if(r.tone&&!['good','warn','bad','run'].includes(r.tone))return`${at}.tone must be good, warn, bad or run`}}
  if(p.hotkey!=null&&!parseKey(p.hotkey))return`hotkey "${p.hotkey}" needs cmd, option or control and one key, like "option+shift+t"`;
  return''}
 function candidate(){const e=ui.ed,p=byId(e.pid);let j;try{j=JSON.parse(e.text)}catch(x){return{err:'Not valid JSON: '+x.message}}
@@ -568,7 +622,7 @@ function commit(np,ds){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;wr
 function markChange(np,ds,verb){const ids=new Set();let bar=false;
  for(const[k]of ds){const m=/^blocks\[(\d+)\]/.exec(k);if(m&&np.blocks[+m[1]])ids.add(np.blocks[+m[1]].id);if(/^(bar|status|icon)/.test(k))bar=true}
  if([...ids].some(id=>np.bar?.blocks?.includes(id)))bar=true;flash={pid:np.id,ids,until:Date.now()+3000};
- if(ds.some(([k])=>k.startsWith('sources'))){RT[np.id]=undefined;delete LAST[np.id]}
+ if(ds.some(([k])=>k.startsWith('sources'))){RT[np.id]=undefined;delete AL[np.id]}if(ds.some(([k])=>k.startsWith('alerts')))delete AL[np.id];
  toast(`${verb} ${np.id}.json · ${ds.map(d=>d[0]).slice(0,2).join(', ')}${ds.length>2?' …':''}`);renderList();second(true);
  if(bar)callBar($('#bi-'+np.id),{tone:'run',hop:false});popEl.querySelector('.blk.flash')?.scrollIntoView({block:'nearest'})}
 function mutate(p,fn){if(p._err)return toast(`Fix ${p.id}.json first, so this change does not overwrite it`);const old=clone(p);fn(p);const ds=diffPaths(strip(old),strip(p));if(ds.length)commit(p,ds)}
@@ -585,10 +639,10 @@ if(Q.get('look')&&LOOKS.some(l=>l[0]===Q.get('look')))DEF_LOOK=Q.get('look');dra
 
 function syncItems(){items.innerHTML=PANELS.map(p=>`<button class="bi" type="button" id="bi-${p.id}" data-id="${p.id}" aria-haspopup="dialog" aria-expanded="false"><span style="display:contents"></span></button>`).join('')+
  `<button class="bi" type="button" id="bi-new" data-id="new" aria-haspopup="dialog" aria-expanded="false" aria-label="New spotter">${I.logo}</button>`;
- for(const k in LAST)delete LAST[k];renderBars();if(ui.id)$('#bi-'+ui.id)?.classList.add('open')}
+ renderBars();if(ui.id)$('#bi-'+ui.id)?.classList.add('open')}
 function renderBars(){for(const p of PANELS){const bi=$('#bi-'+p.id);if(!bi)continue;const parts=barParts(p);setHTML(bi.firstElementChild,parts.h);
  bi.classList.toggle('warn',parts.st.cls==='warn');bi.classList.toggle('bad',parts.st.cls==='bad');bi.classList.toggle('loading',!!parts.st.loading);
- bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`);watch(p,bi,parts)}}
+ bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`)}}
 function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · ${esc(p.id)}.json</small></div>${keysOf(p,i)}</button></li>`).join('')+
  `<li><button class="lrow" type="button" data-open="new">${sym('plus',28)}<div><b>New spotter</b><small>Templates</small></div><kbd>N</kbd></button></li>`}
 const head=(icon,name,sub,st)=>`${sym(icon in I?icon:'dot',32)}<div><h3 class="pop-t">${esc(name)}</h3><p class="pop-s">${esc(sub)}</p></div>${st?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}`;
@@ -638,7 +692,7 @@ function tickLocal(p){let ch=false;for(const b of p.blocks){if(b.type!=='timer')
 const clock=$('#clock');
 function second(manual){if(!manual){const d=new Date();clock.textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+'  '+hhmm(d);
   for(const s of Object.values(SIM))s.tick();for(const p of PANELS)tickLocal(p)}
- if(!manual)watchFiles();for(const p of PANELS)poll(p);renderBars();drawSwitcher();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
+ if(!manual)watchFiles();for(const p of PANELS)poll(p);renderBars();if(!manual)checkAlerts();drawSwitcher();if(ui.id&&!ui.ed&&(manual||!busy))renderPop()}
 /* a row action on a source: the demo sources answer, real ones would get a POST */
 function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
  if(src.url.startsWith('demo://')){simOf(src.url)?.call(name,row);R(p.id).due={};toast(`POST ${src.url.split('?')[0]}/${name}${row?.project?' · '+row.project:''}`)}
@@ -689,6 +743,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'check':{const s=loc(p,b,()=>({done:{}}));s.done[arg]?delete s.done[arg]:s.done[arg]=hhmm(new Date());saveLoc();break}
   case'call':callSrc(p,b,t.dataset.call,(ev(b.rows,dataOf(p,b))||[])[+arg]);break;
   case'wa-clear':callSrc(p,b,'clear');break;
+  case'alert-test':{const r=p.alerts[+arg],c=condOf(r);fire(p,r,c,ruleNow(p,r,c).v??'—');return}
   case'try':{const e0=ui.ed;let j;try{j=JSON.parse(e0.text)}catch{j=JSON.parse(e0.orig)}
    try{(TRIES[p.template]||TRIES._)[+arg][1](j)}catch{toast('That change does not fit this file any more');return}return setEdText(JSON.stringify(j,null,2))}
   case'field':{const ta=$('#edt'),s=ta.selectionStart,x=`"${arg}"`;setEdText(ta.value.slice(0,s)+x+ta.value.slice(ta.selectionEnd));ta.focus();ta.setSelectionRange(s+x.length,s+x.length);return}
@@ -791,6 +846,8 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
  const draft={type:'clip',title,page:PK.url.value.trim(),selector:PK.selector,width:PK.f.clientWidth};
  closePicker();if(ui.id!==p.id)show(p.id);ui.edit=true;newBlock(p,'clip',draft)};
 
+$('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const n=b.closest('.note'),id=n.dataset.id;
+ if(b.dataset.note==='open')show(id);else{MUTE[id]=Date.now()+3600e3;toast(`Alerts for ${byId(id)?.name} muted for 1 hour`)}dropNote(n)});
 CI.init();loadFiles().then(()=>{drawKeys();syncItems();renderList();second();setInterval(second,1000);deepLinks()});
 /* deep links for screenshots: ?open=<id>&edit=1 | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
 function deepLinks(){if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;

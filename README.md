@@ -47,7 +47,9 @@ Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_D
 - **look**: the theme, figure style (`flap` or `plain`) and accent colour for this spotter only. When it's left out, the default look applies.
 - **sources**: URLs polled on an interval. They can be local (`http://127.0.0.1:…`) or online (`https://…`).
 - **status**: decides the status word (Live, Stale, Stopped, Offline) and the dot on the bar item.
-- **bar**: which blocks show in the menu bar, an optional `label`, an `alert` expression that raises "Needs you", a `badge` (a count, like unread chats) and a `peek` (a short word). The item calls (a hop, a tint and the peek word) when it turns warn or bad, when its badge rises or its peek word changes, or when a pinned figure sets a new best.
+- **bar**: which blocks show in the menu bar, an optional `label`, an `alert` expression that raises "Needs you", and a `badge` (a count, like unread chats).
+- **alerts**: rules that make the bar item call (a small hop, a tint, a short word) and, if you ask, show a banner. Each rule watches one value and fires when it changes, never for something already true at start:
+  `{"when": "losses[-1][1]", "above": 2, "for": "2m", "say": "Loss {value}"}`. Conditions: `above`, `below`, `is`, `changes`, `offline`, `needs_you`. Optional: `for` (how long it must hold), `quiet` (gap before it can fire again, 10 min by default), `show` (`peek`, `quiet` for a tint only, or `banner`), `tone` (`good`, `warn`, `bad`, `run`). During `quiet_hours` in settings.json alerts only tint.
 - **Values** are paths such as `evals[-1][2]` or `sessions[*].status`, or JavaScript expressions starting with `=`. In an expression, `d` is the source data and `r` is a table row.
 
 ### Block types
