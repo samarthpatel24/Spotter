@@ -6,6 +6,18 @@ Each menu bar item is a **spotter**: one small JSON file of blocks bound to your
 
 > Status: web prototype. The native macOS app (`app/`) is not built yet.
 
+## Run the Mac app
+
+```
+app/build.sh && open app/build/Spotter.app
+```
+
+This builds `Spotter.app` from source with Apple's free Command Line Tools (`xcode-select --install`). An app built on your own Mac opens without the "unverified developer" warning, so no paid Apple account is needed. Each spotter in `~/.config/spotter/spotters` becomes a real menu bar item; the Spotter icon at the right has New Spotter, Quick Switcher and Open Spotters Folder. `⌥Space` opens the switcher and `⌥1`–`⌥9` open spotters from any app. Banners from alert rules go through Notification Center.
+
+The app reuses the prototype page (`web/demo.html?app=1`) as its engine and popover, and serves the same `/api` routes itself, so there is no Python and no server. Set `SPOTTER_DEBUG=1` and run `app/build/Spotter.app/Contents/MacOS/Spotter` to print what the page sends the app.
+
+Not in the app yet: hosting WhatsApp Web (the WhatsApp spotter shows sample data), live Claude Code sessions (sample data), clipping local pages, a settings window, launch at login and an app icon.
+
 ## Run the prototype
 
 ```

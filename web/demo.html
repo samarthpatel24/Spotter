@@ -34,6 +34,9 @@ body{background:var(--desk);overflow:hidden}
 .list kbd+kbd{margin-left:4px}
 #sw{position:fixed;inset:28px 0 0;z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 0}#sw[hidden]{display:none}
 .sw-dim{position:absolute;inset:0;background:color-mix(in srgb,#000 18%,transparent)}#sw .switch{position:relative}.switch-q input:focus-visible{outline:none}
+body.app{background:transparent!important}body.app #bar,body.app .desk,body.app #notes{display:none}
+body.app #float{top:16px;left:16px!important}body.app #pop{max-height:var(--maxh,700px)}
+body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{display:none}
 #notes{position:fixed;top:36px;right:12px;z-index:7;display:grid;gap:10px;width:min(344px,calc(100vw - 24px))}
 .rule-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:var(--surface)}.rule-row+.rule-row{margin-top:4px}
 .rule-row>div{flex:1;min-width:0}.rule-row code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}.rule-row small{display:block;font-size:var(--t-cap);color:var(--fg-3)}
@@ -523,11 +526,11 @@ function checkAlerts(){const now=Date.now();
 const DEF_TONE={above:'warn',below:'warn',is:'warn',changes:'run',offline:'bad',needs_you:'warn'};
 function fire(p,r,c,v){const say=sayOf(p,r,c,v),tone=r.tone||DEF_TONE[c],calm=inQuiet()||MUTE[p.id]>Date.now(),show=calm?'quiet':r.show||'peek';
  const bi=$('#bi-'+p.id),badge=barParts(p).badge;
- callBar(bi,{tone,hop:show!=='quiet',peek:show==='quiet'?'':say,badge:badge||undefined});
+ callBar(bi,{tone,hop:show!=='quiet',peek:show==='quiet'?'':say,badge:badge||undefined});NATIVE.post({type:'call',id:p.id,tone,peek:show==='quiet'?'':say});
  if(show==='banner')banner(p,say);
  (AL._log??=[]).unshift({t:hhmm(new Date()),id:p.id,say,show});AL._log.length=Math.min(AL._log.length,20)}
 /* a banner, as the Mac app will show it through Notification Center. Only for rules with show: "banner" */
-function banner(p,say){const n=document.createElement('div');n.className='note in';n.setAttribute('role','status');n.dataset.id=p.id;
+function banner(p,say){if(NATIVE.on)return NATIVE.post({type:'notify',id:p.id,title:p.name,body:say});const n=document.createElement('div');n.className='note in';n.setAttribute('role','status');n.dataset.id=p.id;
  n.innerHTML=`${sym(p.icon in I?p.icon:'dot',36).replace('class="sym','class="ic sym')}<div class="top"><span>${esc(p.name)}</span><time>now</time></div><div class="body">${esc(say)}</div><div class="acts"><button class="btn" type="button" data-note="open">Open</button><button class="btn ghost" type="button" data-note="mute">Mute for 1 hour</button></div>`;
  $('#notes').prepend(n);while($('#notes').children.length>3)$('#notes').lastElementChild.remove();n._t=setTimeout(()=>dropNote(n),8000)}
 function dropNote(n){clearTimeout(n._t);n.classList.remove('in');n.classList.add('out');n.addEventListener('animationend',()=>n.remove(),{once:true});setTimeout(()=>n.remove(),400)}
@@ -642,7 +645,7 @@ function syncItems(){items.innerHTML=PANELS.map(p=>`<button class="bi" type="but
  renderBars();if(ui.id)$('#bi-'+ui.id)?.classList.add('open')}
 function renderBars(){for(const p of PANELS){const bi=$('#bi-'+p.id);if(!bi)continue;const parts=barParts(p);setHTML(bi.firstElementChild,parts.h);
  bi.classList.toggle('warn',parts.st.cls==='warn');bi.classList.toggle('bad',parts.st.cls==='bad');bi.classList.toggle('loading',!!parts.st.loading);
- bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`)}}
+ bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`)}nativeSync()}
 function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · ${esc(p.id)}.json</small></div>${keysOf(p,i)}</button></li>`).join('')+
  `<li><button class="lrow" type="button" data-open="new">${sym('plus',28)}<div><b>New spotter</b><small>Templates</small></div><kbd>N</kbd></button></li>`}
 const head=(icon,name,sub,st)=>`${sym(icon in I?icon:'dot',32)}<div><h3 class="pop-t">${esc(name)}</h3><p class="pop-s">${esc(sub)}</p></div>${st?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}`;
@@ -674,9 +677,9 @@ function place(){const b=$('#bi-'+ui.id);if(!b)return;const r=b.getBoundingClien
  float.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}
 function show(id){if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign(ui,{id,edit:false,ed:null,allFields:false});
  const b=$('#bi-'+id);b?.setAttribute('aria-expanded','true');b?.classList.add('open');float.hidden=false;
- popEl.children[1].replaceChildren();renderPop();place();replay(popEl,'opening')}
+ popEl.children[1].replaceChildren();renderPop();place();replay(popEl,'opening');nativeSize()}
 function hide(focusBack=true){if(!ui.id)return;const b=$('#bi-'+ui.id);b?.setAttribute('aria-expanded','false');b?.classList.remove('open');if(focusBack)b?.focus();
- Object.assign(ui,{id:null,edit:false,ed:null});float.hidden=true}
+ Object.assign(ui,{id:null,edit:false,ed:null});float.hidden=true;NATIVE.post({type:'closed'})}
 function create(t){let id=t,k=1;while(byId(id))id=`${t}-${++k}`;const p=mk(t,id);PANELS.push(p);order();writeFile(p);syncItems();renderList();
  hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(id)}`)}
 
@@ -797,8 +800,8 @@ function drawSwitcher(){if(!SW.open)return;const L=swItems();SW.sel=Math.max(0,M
  swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span><span class="state ${st.cls}">${esc(st.text)}</span><kbd>${k?keyLabel(k):i<9?'⌥'+(i+1):''}</kbd></li>`}).join('')
   :`<li class="switch-empty" role="option" aria-disabled="true">No spotter matches “${esc(swQ.value)}”</li>`;
  swQ.setAttribute('aria-activedescendant',L.length?'sw-'+SW.sel:'');swL.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
-function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();replay(SW.el.querySelector('.switch'),'opening');swQ.focus()}
-function closeSwitcher(){if(!SW.open)return;SW.open=false;SW.el.hidden=true}
+function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();replay(SW.el.querySelector('.switch'),'opening');swQ.focus();nativeSize()}
+function closeSwitcher(){if(!SW.open)return;SW.open=false;SW.el.hidden=true;NATIVE.post({type:'closed'})}
 function swPick(j,edit){const it=swItems()[j];if(!it)return;closeSwitcher();show(it.p.id);if(edit&&!it.p._ph){ui.edit=true;renderPop()}}
 swQ.addEventListener('input',()=>{SW.sel=0;drawSwitcher()});
 swQ.addEventListener('keydown',e=>{const n=swItems().length;
@@ -846,6 +849,24 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
  const draft={type:'clip',title,page:PK.url.value.trim(),selector:PK.selector,width:PK.f.clientWidth};
  closePicker();if(ui.id!==p.id)show(p.id);ui.edit=true;newBlock(p,'clip',draft)};
 
+/* ---------------- Mac app mode (?app=1 inside Spotter.app): this page is the engine and the popover.
+   Spotter.app draws the real menu bar items, registers the keys system-wide, posts notifications and serves the files ---------------- */
+const NATIVE={on:!!window.webkit?.messageHandlers?.spotter&&Q.get('app')==='1',sent:{},
+ post(m){if(this.on)window.webkit.messageHandlers.spotter.postMessage(m)},
+ once(k,m){const j=JSON.stringify(m);if(this.sent[k]!==j){this.sent[k]=j;this.post(m)}}};
+const plain=h=>h.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<span class="sliver"><i style="width:([\d.]+)%"><\/i><\/span>/g,(_,w)=>` ${Math.round(+w)}% `).replace(/<span class="dot"><\/span>/g,'')
+ .replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+function nativeSync(){if(!NATIVE.on)return;
+ NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,icon:p.icon||'dot',text:plain(b.h.replace(/<span class="badge">\d+<\/span>/,'')),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
+ NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:i<9?i+1:null}))})}
+function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):!float.hidden?popEl:null;
+ if(el)NATIVE.post({type:'size',what:SW.open?'switch':'pop',id:ui.id||'',w:Math.ceil(el.offsetWidth),h:Math.ceil(el.offsetHeight)})}
+if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.setProperty('--maxh',(+Q.get('maxh')||700)+'px');
+ const ro=new ResizeObserver(nativeSize);ro.observe(popEl);ro.observe(SW.el.querySelector('.switch'));
+ window.spotterNative={open:id=>{closeSwitcher();ui.id===id?hide(false):show(id)},close:()=>{closeSwitcher();hide(false)},
+  key:id=>id==='switcher'?(SW.open?closeSwitcher():openSwitcher()):window.spotterNative.open(id)};
+ /* links open in the browser, not inside the popover */
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(a){e.preventDefault();NATIVE.post({type:'url',url:a.href})}},true)}
 $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const n=b.closest('.note'),id=n.dataset.id;
  if(b.dataset.note==='open')show(id);else{MUTE[id]=Date.now()+3600e3;toast(`Alerts for ${byId(id)?.name} muted for 1 hour`)}dropNote(n)});
 CI.init();loadFiles().then(()=>{drawKeys();syncItems();renderList();second();setInterval(second,1000);deepLinks()});
