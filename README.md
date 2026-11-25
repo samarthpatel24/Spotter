@@ -1,0 +1,75 @@
+# Spotter
+
+Spotter pins anything you want to keep an eye on to the macOS menu bar, and speaks up when something needs you. That can be a training run, a dev server, a Claude Code session, a status page, your resume, a website, or a checklist.
+
+Each menu bar item is a **spotter**: one small JSON file of blocks bound to your data, local or online, with its own look. You can edit a spotter by hand, in the built-in editor, or by asking Claude Code to change the file.
+
+> Status: web prototype. The native macOS app (`app/`) is not built yet.
+
+## Run the prototype
+
+```
+cd web && python3 serve.py
+```
+
+Open http://127.0.0.1:8791/demo.html, click an item in the mock menu bar, then press **Edit**.
+
+`serve.py` is only needed by the browser prototype. It binds to `127.0.0.1` and does three jobs:
+
+| Route | What it does |
+|---|---|
+| `/demo.html` | The prototype |
+| `/api/proxy?url=…` | Fetches a JSON source, local or online, without CORS |
+| `/api/frameable?url=…` | Checks whether a page allows being embedded |
+| `/mirror/<port>/` | Serves a **local** page from the same origin as the demo, so its elements can be clipped. Online pages are never mirrored. |
+
+## Spotter file
+
+```json
+{
+  "name": "Training run",
+  "look":    { "theme": "system", "figures": "plain", "accent": "#0a84ff" },
+  "sources": { "run": { "url": "http://127.0.0.1:8790/data", "every": "5s" } },
+  "status":  { "alive": "alive", "age": "log_age_s", "stale_after": "10m" },
+  "bar":     { "blocks": ["progress", "mrr"] },
+  "blocks": [
+    { "id": "progress", "type": "progress", "value": "losses[-1][0]", "total": "= d.run.epochs * d.run.train_groups" },
+    { "id": "mrr", "type": "value", "title": "MRR", "history": "evals[*][2]", "better": "higher", "baseline": "evals[0][2]" },
+    { "id": "tower", "type": "clip", "page": "http://127.0.0.1:8790/", "selector": "#tower" }
+  ]
+}
+```
+
+- **look**: the theme, figure style (`flap` or `plain`) and accent colour for this spotter only. When it's left out, the default look applies.
+- **sources**: URLs polled on an interval. They can be local (`http://127.0.0.1:…`) or online (`https://…`).
+- **status**: decides the status word (Live, Stale, Stopped, Offline) and the dot on the bar item.
+- **bar**: which blocks show in the menu bar, an optional `label`, an `alert` expression that raises "Needs you", a `badge` (a count, like unread chats) and a `peek` (a short word). The item calls (a hop, a tint and the peek word) when it turns warn or bad, when its badge rises or its peek word changes, or when a pinned figure sets a new best.
+- **Values** are paths such as `evals[-1][2]` or `sessions[*].status`, or JavaScript expressions starting with `=`. In an expression, `d` is the source data and `r` is a table row.
+
+### Block types
+
+| Type | Shows |
+|---|---|
+| `value` | One figure, coloured against its own `history` |
+| `progress` | A bar toward a `total`, with optional `eta_min` and `ticks` |
+| `chart` | A line of `y` against `x`, with optional `markers` |
+| `table` | Rows from a list. Columns can use `fmt` (`mmss`, `k`, `badge`), `fig` and `cls`. Optional `actions` |
+| `log` | The latest lines or events. `colors` maps a regex to a state (`best`, `good`, `warn`, `bad`, `run`) |
+| `sessions` | Agent sessions (Claude Code): Needs you with Deny, Always allow and Allow; Working, expandable; Recent. Rows use `project`, `branch`, `model`, `status`, `tool`, `action`, `ask`, `cmd`, `todo`, `tasks_done`, `context_pct`, `added`, `removed` |
+| `webapp` | A web app the Mac app hosts, like WhatsApp Web: unread chats and previews from its own notifications. States: linked, previews off, not linked, logged out |
+| `clip` | A live crop of one element on a local page |
+| `page` | Any web page, live, unless the site blocks embedding (then an Open button) |
+| `links` | Links you open often: resume, docs, dashboards |
+| `timer`, `counter`, `checklist` | Local state, no source needed |
+
+### States
+
+A block can compare a figure with its own `history` and mark it as best, better, worse or failing. How each state looks comes from the spotter's theme.
+
+## Layout
+
+```
+web/          prototype runtime (demo.html) and dev server (serve.py)
+PRODUCT.md    who it is for and the principles behind it
+.impeccable/  design records: direction, mocks, surface brief
+```
