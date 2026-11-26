@@ -29,10 +29,12 @@ code,kbd,pre{font-family:var(--mono);letter-spacing:0}
 /* L1 wordmark: the green live dot is the full stop; amber (.call) when something calls */
 .nav .wm{margin-right:10px;color:var(--ink);font:700 16px/1 var(--display);letter-spacing:-.03em}
 .nav .wm:hover{text-decoration:none}
-.nav .dot{display:inline-block;width:.34em;height:.34em;margin-left:.04em;border-radius:50%;background:var(--live);animation:live 2.4s ease-in-out infinite}
+.nav .dot{position:relative;display:inline-block;width:.34em;height:.34em;margin-left:.04em;border-radius:50%;background:var(--live)}
+/* pulse on a pseudo-element animating only transform/opacity: a box-shadow pulse repaints the blurred nav every frame */
+.nav .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:live 2.4s ease-in-out infinite}
 .nav .dot.call{background:var(--call)}
-@keyframes live{0%,100%{box-shadow:0 0 0 0 rgba(40,200,64,.45)}50%{box-shadow:0 0 0 .24em rgba(40,200,64,0)}}
-@media (prefers-reduced-motion:reduce){.nav .dot{animation:none}}
+@keyframes live{0%,100%{transform:scale(1);opacity:.45}50%{transform:scale(2.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.nav .dot::after{animation:none;opacity:0}}
 .nav a:not(.wm):not(.go){display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:999px;color:var(--ink-2);text-decoration:none;transition:color .2s,background-color .2s}
 .nav a:not(.wm):not(.go):hover{color:var(--ink);background:rgba(0,0,0,.05);text-decoration:none}
 .nav a[aria-current=page]{color:var(--ink);font-weight:500;background:rgba(0,0,0,.06)}

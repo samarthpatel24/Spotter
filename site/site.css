@@ -20,8 +20,10 @@ svg{flex:none}
 .nav a{color:var(--ink2);transition:color .2s}.nav a:hover{color:var(--ink)}
 .wm{display:inline-flex;align-items:baseline;font:700 18px var(--display);letter-spacing:-.03em;color:var(--ink)!important}
 .nav .go{padding:7px 14px;border-radius:999px;background:var(--ink);color:#fff;transition:background-color .2s,scale .15s}.nav .go:hover{background:#000;color:#fff}.nav .go:active{scale:.96}
-.dot{display:inline-block;width:.34em;height:.34em;margin-left:.05em;border-radius:50%;background:#28c840;animation:live 2.4s ease-in-out infinite;transition:background-color .4s}
-@keyframes live{0%,100%{box-shadow:0 0 0 0 rgba(40,200,64,.45)}50%{box-shadow:0 0 0 .22em rgba(40,200,64,0)}}
+.dot{position:relative;display:inline-block;width:.34em;height:.34em;margin-left:.05em;border-radius:50%;background:#28c840;transition:background-color .4s}
+/* pulse animates only transform/opacity: a box-shadow pulse repaints the blurred nav every frame */
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:live 2.4s ease-in-out infinite}
+@keyframes live{0%,100%{transform:scale(1);opacity:.45}50%{transform:scale(2.3);opacity:0}}
 .nav.wait .dot{visibility:hidden}
 .fd{position:fixed;left:0;top:0;z-index:51;border-radius:50%;background:var(--ink);opacity:0;pointer-events:none}
 

@@ -274,7 +274,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    const d=win(q,.66,.78),sq=d>=1?Math.max(0,1-(q-.78)/.03):0;dot.style.opacity=d>0?1:0;dot.style.transform=`translateY(${(1-bounce(d))*-4}em) scale(${1+sq*.35},${1-sq*.3})`;
    swi.forEach((el,j)=>{el.style.transform=`translateY(${(1-ease(clamp((q-.76-j*.008)/.06)))*110}%)`});
    const u=win(q,.82,.94),eu=ease(u);brew.style.opacity=Math.min(1,u*5);brew.style.maxWidth=eu>=.999?'':(44+(fullW-44)*eu)+'px';code.style.opacity=win(q,.88,.95);gh.style.opacity=win(q,.94,.99)});
- sec.addEventListener('pointermove',e=>ps.forEach(p=>{const b=p.getBoundingClientRect(),dd=Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY);p.style.setProperty('--l',Math.max(0,1-dd/200).toFixed(2))}),{passive:true});
+ /* read every box first, then write: reading after each write forced a style pass per box on every move */
+ sec.addEventListener('pointermove',e=>{const ls=ps.map(p=>{const b=p.getBoundingClientRect();return Math.max(0,1-Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY)/200).toFixed(2)});ps.forEach((p,i)=>p.style.setProperty('--l',ls[i]))},{passive:true});
  sec.addEventListener('pointerleave',()=>ps.forEach(p=>p.style.setProperty('--l',0)));
  /* Copy sends a green wave out from the button through the wall */
  $('button',brew).addEventListener('click',()=>{if(reduce)return;const b=brew.getBoundingClientRect();ps.forEach(p=>{const pr=p.getBoundingClientRect(),dd=Math.hypot(pr.left+pr.width/2-b.left-b.width/2,pr.top+pr.height/2-b.top-b.height/2);setTimeout(()=>{p.classList.add('lit');setTimeout(()=>p.classList.remove('lit'),520)},dd*1.1)})})}
