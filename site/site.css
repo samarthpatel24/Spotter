@@ -284,6 +284,7 @@ h1{view-transition-name:title}
 @media (max-width:440px){.nav a:not(.wm):not(.go).hide-xs{display:none}}
 /* L2 looks: a band across the whole page width in each look's tint; one heading above it, the look's name a small row inside */
 .lk{max-width:none;margin:0 calc(-1*max(5vw,24px));border-radius:0;box-shadow:none}
+.lk{height:clamp(320px,calc(100svh - 300px),700px)}   /* the heading and the band fit one screen together, so the section can rest whole */
 .slide{padding:32px max(64px,calc((100vw - 1200px)/2)) 80px}
 .sh{align-items:center}.sh>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .sh h3{font:600 19px/1.2 var(--display);letter-spacing:-.02em}

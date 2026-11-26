@@ -313,8 +313,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 if($('#anatomy')&&!reduce){let last=scrollY,t=0,held=false;
  const top=el=>el.getBoundingClientRect().top+scrollY,
   settle=()=>{if(held)return;const y=scrollY,vh=innerHeight,an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,s0=top(show),cl=$("#close"),c0=top(cl),ag=top($('#agents')),band=$('#looks .lk');
-   /* the looks rest with the whole band in view, just under the nav (or centred, if there's room) */
-   let off=Math.max(72,(vh-band.offsetHeight)/2);if(off+band.offsetHeight>vh)off=(vh-band.offsetHeight)/2;const lk=top(band)-off;
+   /* the looks rest whole: heading just under the nav, band below it; a window too short for both shows the whole band instead */
+   const head=top($('#looks .lk-head')),whole=top(band)+band.offsetHeight-head+88+16<=vh,lk=whole?head-88:top(band)-Math.max(0,(vh-band.offsetHeight)/2);
    const zones=[[s0,s0+1.3*vh],[s0+4.3*vh,ag],[a0-.85*vh,a0],[a1-.6*vh,lk],[Math.max(c0-vh,lk),c0+cl.offsetHeight-vh]],dir=Math.sign(y-last);let to=null;   // the ranges the scroll handlers above animate over; leaving the anatomy lands on the looks
    for(const[a,b]of zones)if(y>a+2&&y<b-2){const p=(y-a)/(b-a);to=dir>=0?(p>.2?b:a):(p<.8?a:b);break}
    if(to===null)for(const s of[ag,lk])if(Math.abs(y-s)<vh*.12){to=s;break}
