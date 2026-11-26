@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spotter</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="spotter.css">
 <style>
 /* the home window: first-run welcome and template picker, then a live list of every spotter.
@@ -20,7 +22,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;overflow:auto
 .hr{display:flex;align-items:center;gap:4px;border-radius:10px}
 .hr+.hr{box-shadow:0 -.5px 0 var(--line)}
 .hr:hover{background:var(--surface)}
-.ho{display:flex;flex:1;align-items:center;gap:12px;min-width:0;height:52px;padding:0 8px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ho{display:flex;flex:1;align-items:center;gap:12px;min-width:0;overflow:hidden;height:52px;padding:0 8px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ho:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ht{flex:1;min-width:0}.ht b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ht small{display:block;font-size:var(--t-sec);color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -124,7 +126,7 @@ const miniPop=id=>`<div class="pop sp" data-look="system" data-theme="${id}"${id
  <section class="blk" data-type="progress"><div class="blk-h"><span class="cap">Progress</span><span>68%</span></div>${track(68)}</section></div></div>`;
 /* the theme on this window, and the window's own titlebar colour in the Mac app */
 function setTheme(t){if(t==='native')delete document.body.dataset.theme;else document.body.dataset.theme=t;
- if(APP){const c=getComputedStyle(document.body).getPropertyValue('--chrome').trim();send({do:'chrome',bg:t==='native'?'':c,dark:['instrument','terminal'].includes(t)})}}
+ if(APP){const p=document.createElement('i');p.style.color='var(--chrome)';document.body.append(p);const c=getComputedStyle(p).color;p.remove();send({do:'chrome',bg:t==='native'?'':c,dark:['instrument','terminal'].includes(t)})}}
 const keys=t=>{const m=/^([⌃⌥⇧⌘]*)(.*)$/.exec(t||'');return[...m[1],m[2]].filter(Boolean).map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')};
 const addLabel=()=>picked.size?`Add ${picked.size} spotter${picked.size>1?'s':''}`:'Skip';
 const summary=()=>{const n=ST.items.length,k=ST.items.filter(x=>['warn','bad'].includes(x.state.cls)).length;return`${n} spotter${n===1?'':'s'}${k?` · ${k} need${k===1?'s':''} a look`:' · all quiet'}`};

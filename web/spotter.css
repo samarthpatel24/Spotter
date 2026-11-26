@@ -611,10 +611,9 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;backgr
 }
 /* the square themes keep every edge square */
 @scope (:is([data-theme=instrument],[data-theme=editorial],[data-theme=terminal],[data-theme=swiss])) to ([data-theme]){
-:scope :is(.blk,.btn,.pill,.sym,.notice,.tile,.field,.seg,.seg button,.lrow,.chip:not(.pill),.switch-l li),
-:is([data-theme=instrument],[data-theme=editorial],[data-theme=terminal],[data-theme=swiss]):is(.pop,.switch),
-:scope .note{border-radius:0!important;corner-shape:round!important}
+:scope :is(.blk,.btn,.pill,.sym,.notice,.tile,.field,.seg,.seg button,.lrow,.chip:not(.pill),.switch-l li,.note){border-radius:0!important;corner-shape:round!important}
 }
+:is([data-theme=instrument],[data-theme=editorial],[data-theme=terminal],[data-theme=swiss]):is(.pop,.switch){border-radius:0!important;corner-shape:round!important}
 /* Instrument */
 .sp[data-theme=instrument][data-look=system]{color-scheme:dark;--bg:#111316;--bg-solid:#111316;--surface:#181b1f;--surface-2:#20242a;--line:#2a2f36;--line-2:#3a4048;--fg:#ece9e2;--fg-2:#b9b5ac;--fg-3:#8f8b82;--accent:#ffb000;--accent-fg:#111316;--best:#ffb000;--good:#7bd88f;--warn:#ffb000;--bad:#ff6a5f;--run:#6cb6ff;--font-fig:'JetBrains Mono',ui-monospace,monospace;--case:uppercase;--track:.1em;--blur:0px;--shadow:0 0 0 1px #2a2f36,0 14px 30px -12px rgba(0,0,0,.6)}
 [data-theme=instrument]:is(.pop,.switch){border-radius:2px!important}

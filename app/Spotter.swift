@@ -338,8 +338,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 540), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             w.title = "Spotter"
             w.titlebarAppearsTransparent = true
-            // the titlebar takes the page's own background (--bg-solid), so the window reads as one surface
-            w.backgroundColor = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 0x28/255, green: 0x28/255, blue: 0x2c/255, alpha: 1) : NSColor(srgbRed: 0xf6/255, green: 0xf6/255, blue: 0xf8/255, alpha: 1) }
+            w.backgroundColor = nativeChrome
             w.minSize = NSSize(width: 520, height: 420)
             w.isReleasedWhenClosed = false
             w.center()
@@ -353,6 +352,19 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         NSApp.activate(ignoringOtherApps: true)
         home?.makeKeyAndOrderFront(nil)
+    }
+
+    /// the titlebar takes the page's own background (--bg-solid), so the window reads as one surface
+    let nativeChrome = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 0x28/255, green: 0x28/255, blue: 0x2c/255, alpha: 1) : NSColor(srgbRed: 0xf6/255, green: 0xf6/255, blue: 0xf8/255, alpha: 1) }
+    /// the app theme's window colour: {bg: "rgb(…)" or "" for Native, dark}
+    func chrome(_ m: [String: Any]) {
+        guard let w = home else { return }
+        // "rgb(r, g, b)" as the page computed it
+        let n = (m["bg"] as? String ?? "").split(whereSeparator: { !"0123456789.".contains($0) }).compactMap { Double($0) }
+        if n.count >= 3 {
+            w.backgroundColor = NSColor(srgbRed: n[0] / 255, green: n[1] / 255, blue: n[2] / 255, alpha: 1)
+            w.appearance = NSAppearance(named: m["dark"] as? Bool == true ? .darkAqua : .aqua)
+        } else { w.backgroundColor = nativeChrome; w.appearance = nil }
     }
 
     func pushHome() { if homeReady, !homeState.isEmpty { homeWeb?.evaluateJavaScript("homeState(\(homeState))", completionHandler: nil); snap(homeWeb, as: "home", after: 1.5) } }
@@ -373,6 +385,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             switch what {
             case "ready": homeReady = true; pushHome()
             case "folder": openFolder()
+            case "chrome": chrome(m)
             default: if let d = try? JSONSerialization.data(withJSONObject: m) { js("spotterNative.home(\(String(decoding: d, as: UTF8.self)))") }
             }
             return
