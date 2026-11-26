@@ -325,7 +325,7 @@ A look can also be made in the look builder (`system.html#builder`). It outputs 
 - After that: a live list of every spotter (symbol, name, sub-line, the bar item's value, state word, shortcut; Edit on hover), the folder and the switcher key in the footer. No spotters: an empty state with Pick templates.
 - It only draws; the engine page sends it the state and runs what its buttons ask.
 
-**App themes** (`[data-theme]` in `spotter.css`, previews on `directions.html`): the whole app's style, one of `native` (default), `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Picked in the Spotter window (Theme) and saved as `"theme"` in `settings.json`.
+**App themes** (`[data-theme]` in `spotter.css`, previews on `directions.html`): the whole app's style, one of `native` (default), `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Picked in Settings › Appearance and saved as `"theme"` in `settings.json`.
 - Applies to the popover, quick switcher, banners and the Spotter window. **Never the menu bar**, which macOS draws.
 - Unlike looks, a theme may change shape, type, layout and motion: Instrument and Glass/Soft lay value blocks out two to a row, the square themes square every edge, Quiet turns motion off and shows state by shape.
 - Rules are wrapped in `@scope ([data-theme=x]) to ([data-theme])`, so a themed preview inside another theme keeps its own. Token rules sit on the surface itself: `.sp[data-theme=x][data-look=system]`, so a spotter with its own look keeps that look's colours inside the theme's shapes.
@@ -334,7 +334,7 @@ A look can also be made in the look builder (`system.html#builder`). It outputs 
 **Tip** (`.tip`, `.tip-on`): a short note pointing at one control, with an arrow, inside the popover. The first-run tour (state word, Edit, File, shortcuts; "1 of 4", Skip tour, Next) and one tip the first time Edit or the file editor opens. The control gets a 2px accent outline. Each shows once.
 
 **Settings window** (`.win`)
-- Sidebar with eight panes: General, Appearance, Spotters, Shortcuts, Notifications, Accounts, Advanced, About. Rows are `.row`: label and sub-line on the left, control on the right. Settings always uses the sidebar; the spotter editor uses toolbar tabs.
+- Sidebar with eight panes: General, Appearance, Spotters, Shortcuts, Notifications, Accounts, Advanced, About. Rows are `.row`: label and sub-line on the left, control on the right. Settings always uses the sidebar; the spotter editor uses toolbar tabs. In the app the panes live in the Spotter window (`home.html`); the spotter editor stays in the popover. General holds the Spotter icon toggle and the global check rate (`every`).
 - Key recorder (`.rec`, `.listening`): needs a modifier. Esc cancels, Delete clears.
 
 **States** (`.notice`, `.empty`, `.skel`, `.code`)

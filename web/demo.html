@@ -107,9 +107,7 @@ body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{di
  <div class="intro">
   <h1>Prototype</h1>
   <p>The menu bar and the Spotter window run the same pages as the Mac app. These settings are for this page only.</p>
-  <div class="sec-h">Default look</div><div class="chips" id="looks"></div>
   <div class="sec-h">Appearance</div><div class="seg" role="group" aria-label="Appearance" id="appear"><button type="button" data-a="light">Light</button><button type="button" data-a="dark">Dark</button><button type="button" data-a="auto">Auto</button></div>
-  <div class="sec-h">Shortcuts</div><div id="keys"></div>
   <p class="files-note" id="fnote"></p>
   <button class="lnk" id="reset" type="button" title="Timers, counters, the default look, the welcome and the tips. Spotter files and settings.json are never touched.">Reset demo state</button>
  </div>
@@ -368,7 +366,7 @@ const fileOf=id=>`${FILES.dir}/${id}.json`;
 const toText=p=>JSON.stringify(strip(p),null,2)+'\n';
 const tplOf=id=>{const t=id.replace(/-\d+$/,'');return TPL[t]?t:undefined};
 /* settings.json, next to the spotters folder: bar order (also ⌥1–9), the switcher shortcut, quiet hours for alerts */
-const SET_DEF={order:[],switcher:'option+space',quiet_hours:'',theme:'native'};
+const SET_DEF={order:[],switcher:'option+space',quiet_hours:'',theme:'native',every:'5s',show_icon:true};
 let SETTINGS={...SET_DEF,...store.get('spotter-demo-settings',{})};
 function saveSettings(){if(!FILES.on)return store.set('spotter-demo-settings',SETTINGS);const t=JSON.stringify(SETTINGS,null,2)+'\n';FILES.settings=t;FILES.gen++;
  fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:t}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast('Could not save settings.json'))}
@@ -392,7 +390,7 @@ function syncFiles(files,first,settings=''){const seen=new Set();let changed=fal
   if(err){if(old)old._err=err;else PANELS.push({id:f.id,name:f.id,icon:'file',blocks:[],_err:err,_ph:1});if(!first)toast(`${f.id}.json has an error`);continue}
   if(old){const ds=diffPaths(strip(old),strip(np));PANELS[PANELS.indexOf(old)]=np;if(!first&&ds.length)markChange(np,ds,'Changed on disk:')}else PANELS.push(np)}
  for(const p of[...PANELS])if(!seen.has(p.id)){PANELS.splice(PANELS.indexOf(p),1);delete FILES.text[p.id];if(ui.id===p.id)hide(false);changed=true}
- if(changed){order();applyTheme();syncItems();if(typeof drawKeys==='function'&&$('#keys').childElementCount)drawKeys()}}
+ if(changed){order();applyTheme();syncItems()}}
 function watchFiles(){if(!FILES.on||FILES.busy)return;FILES.busy=true;const g=FILES.gen;
  api('GET').then(j=>{if(g===FILES.gen)syncFiles(j.files,false,j.settings)}).catch(()=>{}).finally(()=>FILES.busy=false)}
 const firstSrc=p=>Object.keys(p.sources||{})[0];
@@ -612,7 +610,7 @@ function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
 function footHTML(p){if(p._ph)return`<span class="pop-meta">${esc(p.id)}.json</span>`;const now=Date.now(),r=R(p.id);let upd;
  if(now<toastUntil)upd=`<span class="pop-meta t">${esc(toastMsg)}</span>`;
  else{const ss=Object.entries(p.sources||{});upd=`<span class="pop-meta">${ss.length?ss.map(([k,s])=>{const ok=r.at[k],e=r.err[k]&&!r.data[k];
-  return`<i class="sd ${e?'bad':ok?'':'wait'}"></i>${esc(k)} ${e?'offline':ok?Math.round((now-ok)/1000)+' s ago':'…'} · every ${esc(s.every||'5s')}`}).join('  '):''}</span>`}
+  return`<i class="sd ${e?'bad':ok?'':'wait'}"></i>${esc(k)} ${e?'offline':ok?Math.round((now-ok)/1000)+' s ago':'…'} · every ${esc(s.every||SETTINGS.every)}`}).join('  '):''}</span>`}
  return`<button class="btn${ui.edit?' pri':''}" type="button" data-act="edit">${ui.edit?'Done':'Edit'}</button><button class="btn ghost" type="button" data-act="cfg">File</button>${p.link?`<a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">Open</a>`:''}${upd}`}
 
 /* ---------------- the spotter file editor ---------------- */
@@ -677,13 +675,11 @@ window.onAppear=()=>{$('#bar').classList.toggle('dark',isDark());store.set('spot
 const Q=new URLSearchParams(location.search);
 setAppear(Q.get('appearance')||store.get('spotter-appearance','auto'));setMotion(Q.get('motion')==='reduce');
 $('#appear').onclick=e=>{const b=e.target.closest('button');if(b)setAppear(b.dataset.a)};
-function drawLooks(){$('#looks').innerHTML=LOOKS.map(([id,name])=>`<button class="chip look" type="button" data-look-pick="${id}" aria-pressed="${DEF_LOOK===id}">${swatch(id)}${name}</button>`).join('')}
-$('#looks').onclick=e=>{const b=e.target.closest('[data-look-pick]');if(!b)return;DEF_LOOK=b.dataset.lookPick;store.set('spotter-look',DEF_LOOK);drawLooks();renderPop()};
-if(Q.get('look')&&LOOKS.some(l=>l[0]===Q.get('look')))DEF_LOOK=Q.get('look');drawLooks();
+if(Q.get('look')&&LOOKS.some(l=>l[0]===Q.get('look')))DEF_LOOK=Q.get('look');
 
 const BI_SEEN=new Set();
 function syncItems(){items.innerHTML=PANELS.map(p=>`<button class="bi" type="button" id="bi-${p.id}" data-id="${p.id}" aria-haspopup="dialog" aria-expanded="false"><span style="display:contents"></span></button>`).join('')+
- `<button class="bi" type="button" id="bi-new" data-id="new" aria-haspopup="dialog" aria-expanded="false" aria-label="New spotter">${I.logo}</button>`;
+ `<button class="bi" type="button" id="bi-new" data-id="new" aria-haspopup="dialog" aria-expanded="false" aria-label="New spotter"${SETTINGS.show_icon===false?' hidden':''}>${I.logo}</button>`;
  let n=0;for(const bi of items.children){if(BI_SEEN.has(bi.dataset.id))continue;BI_SEEN.add(bi.dataset.id);bi.classList.add('arrive');bi.style.animationDelay=n++*60+'ms';
   bi.addEventListener('animationend',()=>{bi.classList.remove('arrive');bi.style.animationDelay=''},{once:true})}
  renderBars();if(ui.id)$('#bi-'+ui.id)?.classList.add('open')}
@@ -731,7 +727,7 @@ function create(t){const id=newPanel(t),p=byId(id);order();syncItems();
 
 /* ---------------- data ---------------- */
 function poll(p){const r=R(p.id),now=Date.now();
- for(const[k,s]of Object.entries(p.sources||{})){if(r.busy[k]||(r.due[k]||0)>now)continue;r.due[k]=now+(parseDur(s.every)||5)*1000;
+ for(const[k,s]of Object.entries(p.sources||{})){if(r.busy[k]||(r.due[k]||0)>now)continue;r.due[k]=now+(parseDur(s.every||SETTINGS.every)||5)*1000;
   if(s.url.startsWith('app://')){r.busy[k]=1;fetch('/api/webapp/'+s.url.slice(6).split(/[/?]/)[0],{cache:'no-store'}).then(x=>x.json().then(j=>{if(!x.ok)throw 0;r.data[k]=s.url.startsWith('app://claude')?claudeState(j):j;r.at[k]=Date.now();delete r.err[k]})).catch(()=>{r.err[k]='app'}).finally(()=>{r.busy[k]=0;renderBars();if(ui.id===p.id&&!ui.ed)renderPop()});continue}
   if(s.url.startsWith('demo://')){const sim=simOf(s.url);if(sim){r.data[k]=sim.snap(new URL(s.url).searchParams);r.at[k]=now;delete r.err[k]}else r.err[k]='unknown';continue}
   if(location.protocol==='file:'){r.err[k]='file';continue}
@@ -832,7 +828,6 @@ document.addEventListener('click',e=>{const r=e.target.closest('.rec[data-hk]');
 /* runs after kit's recorder (same capture phase, added later): turn what it recorded into the file's form */
 document.addEventListener('keydown',e=>{const r=HK.el;if(!r)return;HK.ev=e;if(r.classList.contains('listening'))return;HK.el=null;const t=r.textContent;if(t.startsWith('Add '))return;
  const v=t==='Not set'?null:fromLabel(t);if(v===undefined)return;
- if(r.dataset.hk==='switcher'){SETTINGS.switcher=v||SET_DEF.switcher;saveSettings();drawKeys();return}
  const p=byId(r.dataset.hk);if(p)mutate(p,q=>{if(v)q.hotkey=v;else delete q.hotkey})},true);
 /* global keys: in the Mac app these are system-wide; here they work while the page has focus */
 document.addEventListener('keydown',e=>{if(recording||e.repeat||HK.ev===e)return;
@@ -860,8 +855,6 @@ swQ.addEventListener('keydown',e=>{const n=swItems().length;
  else if(e.key==='Enter'){e.preventDefault();swPick(SW.sel,e.metaKey)}else if(e.key==='Escape'){e.preventDefault();closeSwitcher()}});
 SW.el.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)return swPick([...swL.children].indexOf(li),e.metaKey);if(!e.target.closest('.switch'))closeSwitcher()});
 SW.el.addEventListener('mousemove',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const j=[...swL.children].indexOf(li);if(j!==SW.sel){SW.sel=j;drawSwitcher()}});
-/* the desk's shortcut row: the switcher key, recorded into settings.json */
-function drawKeys(){const k=parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switcher);$('#keys').innerHTML=`<div class="hk-row"><span style="min-width:96px">Quick switcher</span><button type="button" class="field rec" data-hk="switcher" aria-label="Shortcut for the quick switcher">${keyLabel(k)}</button><span>Open a spotter: <kbd>⌥1</kbd>–<kbd>⌥9</kbd> by bar order, or its own shortcut.</span></div>`}
 
 /* ---------------- clip picker: hover a local page, click the part to clip ---------------- */
 const PK={el:$('#picker'),f:$('#pk-frame'),url:$('#pk-url'),info:$('#pk-sel'),pid:null,sel:null,selector:''};
@@ -910,8 +903,12 @@ const swLabel=()=>keyLabel(parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switche
 const THEMES=['native','instrument','editorial','glass','terminal','swiss','soft','quiet'];
 const themeOf=()=>THEMES.includes(SETTINGS.theme)?SETTINGS.theme:'native';
 function applyTheme(){const t=themeOf();for(const el of[popEl,SW.el.querySelector('.switch'),$('#notes')])t==='native'?delete el.dataset.theme:el.dataset.theme=t}
-function homeSnap(){return{first:FIRST,theme:themeOf(),dir:FILES.on?FILES.dir:'browser storage',switcher:swLabel(),app:NATIVE.on,appearance:NATIVE.on?undefined:document.body.dataset.appearance,
- items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey);return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):i<9?'⌥'+(i+1):''}}),
+/* the data of the first app:// or demo:// source of a kind (whatsapp, claude), or undefined when no spotter reads it */
+const acctOf=kind=>{for(const p of PANELS)for(const[k,s]of Object.entries(p.sources||{}))if(/^(app|demo):\/\//.test(s.url||'')&&s.url.replace(/^\w+:\/\//,'').startsWith(kind))return R(p.id).data[k]||{}};
+function homeSnap(){const wa=acctOf('whatsapp'),cc=acctOf('claude');return{first:FIRST,theme:themeOf(),dir:FILES.on?FILES.dir:'browser storage',switcher:swLabel(),app:NATIVE.on,appearance:NATIVE.on?undefined:document.body.dataset.appearance,
+ every:SETTINGS.every,show_icon:SETTINGS.show_icon!==false,quiet:SETTINGS.quiet_hours||'',look:DEF_LOOK,looks:LOOKS,
+ accounts:{whatsapp:wa?{state:wa.state||'loading'}:null,claude:cc?{installed:cc.installed}:null},
+ items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey),slot=i<9?'⌥'+(i+1):'';return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):slot,hotkey:k?keyLabel(k):'',slot}}),
  templates:HOME_TPL.map(id=>({id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon}))}}
 function homeSync(){if(FIRST===null)return;const s=homeSnap(),j=JSON.stringify(s);if(j===HOME_SENT)return;HOME_SENT=j;
  if(NATIVE.on)NATIVE.post({type:'home',state:s});else $('#home')?.contentWindow?.postMessage({spotterState:s},location.origin)}
@@ -924,7 +921,17 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'welcomed':welcome();return homeSync();
  case'tour':{TIP_SEEN={};store.set('spotter-tips',{});const p=PANELS.find(x=>!x._ph);if(!p)return;closeSwitcher();if(ui.id===p.id)tipStart('tour');else show(p.id);return}
  case'switcher':return openSwitcher();
- case'theme':if(!THEMES.includes(id))return;SETTINGS.theme=id;saveSettings();applyTheme();homeSync();return renderPop()}}
+ case'theme':if(!THEMES.includes(id))return;SETTINGS.theme=id;saveSettings();applyTheme();homeSync();return renderPop();
+ case'set':{const k=m.key,v=m.value;
+  if(k==='every'?!(parseDur(v)>0):k==='show_icon'?typeof v!=='boolean':k==='quiet_hours'?!(v===''||/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(v)):true)return;
+  SETTINGS[k]=v;saveSettings();if(k==='every')for(const p of PANELS)R(p.id).due={};return syncItems()}
+ case'look':if(!LOOKS.some(l=>l[0]===m.value))return;DEF_LOOK=m.value;store.set('spotter-look',DEF_LOOK);renderPop();return homeSync();
+ case'move':{const ids=PANELS.filter(p=>!p._ph).map(p=>p.id),i=ids.indexOf(id),j=i+m.dir;if(i<0||j<0||j>=ids.length)return;
+  [ids[i],ids[j]]=[ids[j],ids[i]];SETTINGS.order=ids;saveSettings();order();return syncItems()}
+ case'hotkey':{const p=byId(id);if(!p||m.key&&!parseKey(m.key))return;return mutate(p,q=>{if(m.key)q.hotkey=m.key;else delete q.hotkey})}
+ case'switcherKey':if(m.key&&!parseKey(m.key))return;SETTINGS.switcher=m.key||SET_DEF.switcher;saveSettings();return renderBars();
+ case'url':if(!/^https:\/\//.test(m.url||''))return;return NATIVE.on?NATIVE.post({type:'url',url:m.url}):window.open(m.url,'_blank','noopener');
+ case'reload':return location.reload()}}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterHome)homeCmd(e.data.spotterHome)});
 /* a click in the home frame is a click outside the popover */
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===$('#home'))hide(false)}));
@@ -966,6 +973,7 @@ const unesc=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"'
 const barSeg=h=>[...h.matchAll(/<span class="(n|l|sliver)">(?:<i style="width:([\d.]+)%"><\/i>|([^<]*))<\/span>/g)].map(m=>m[1]==='sliver'?{sliver:+m[2]/100}:{[m[1]]:unesc(m[3])});
 function nativeSync(){if(!NATIVE.on)return;
  NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,svg:I[p.icon]||I.dot,parts:barSeg(b.h),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
+ NATIVE.once('prefs',{type:'prefs',show_icon:SETTINGS.show_icon!==false});
  NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:i<9?i+1:null}))})}
 function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):ui.id&&!float.hidden?popEl:null;
  if(el)NATIVE.post({type:'size',what:SW.open?'switch':'pop',id:ui.id||'',w:Math.ceil(el.offsetWidth),h:Math.ceil(el.offsetHeight)})}
@@ -980,7 +988,7 @@ if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();NATIVE.post(/^https:\/\/web\.whatsapp\.com/.test(a.href)?{type:'webapp',app:'whatsapp'}:{type:'url',url:a.href})},true)}
 $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const n=b.closest('.note'),id=n.dataset.id;
  if(b.dataset.note==='open')show(id);else{MUTE[id]=Date.now()+3600e3;toast(`Alerts for ${byId(id)?.name} muted for 1 hour`)}dropNote(n)});
-CI.init();loadFiles().then(()=>{applyTheme();drawKeys();syncItems();second();setInterval(second,1000);deepLinks()});
+CI.init();loadFiles().then(()=>{applyTheme();syncItems();second();setInterval(second,1000);deepLinks()});
 /* deep links for screenshots: ?open=<id>&edit=1[&tab=alerts|look|shortcut] | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
 function deepLinks(){if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;
  if(Q.get('pick')!=null){openPicker(p);const sel=Q.get('pick');if(sel)PK.f.addEventListener('load',()=>setTimeout(()=>{PK.sel=PK.f.contentDocument.querySelector(sel);pkUpdate();if(Q.get('apply')){$('#pk-add').click();setTimeout(()=>popEl.querySelector('[data-act=apply]')?.click(),100)}},800),{once:true});return}

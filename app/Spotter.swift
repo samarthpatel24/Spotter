@@ -252,6 +252,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var bars: [String: [String: Any]] = [:]
     var hotkeys: [EventHotKeyRef] = []
     var hotkeyTargets: [UInt32: String] = [:]
+    var lastKeys: [String: Any] = [:]
+    var recording = false
     var monitor: Any?
     var localMonitor: Any?
     var shown = false
@@ -329,6 +331,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         NSApp.mainMenu = main
     }
 
+    /// opening the app again (Finder, Spotlight) shows the window, so a hidden Spotter icon is never a dead end
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showHome(); return true }
+
     /// The home window: a live list of every spotter, and the welcome with the template picker on first launch.
     @objc func showHome() {
         if home == nil {
@@ -386,6 +391,15 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             case "ready": homeReady = true; pushHome()
             case "folder": openFolder()
             case "chrome": chrome(m)
+            case "reload": reload()
+            case "notifprefs": if let u = URL(string: "x-apple.systempreferences:com.apple.preference.notifications") { NSWorkspace.shared.open(u) }
+            case "whatsapp":
+                if m["on"] as? Bool == true { UserDefaults.standard.set(true, forKey: "whatsapp"); whatsapp.show(chat: "") }
+                else { if whatsappOn { whatsapp.window.orderOut(nil); whatsapp.web.load(URLRequest(url: URL(string: "about:blank")!)) }; UserDefaults.standard.set(false, forKey: "whatsapp") }
+            case "recording":
+                // the key recorder needs the keys itself: global hotkeys pause while it listens
+                recording = m["on"] as? Bool == true
+                if recording { hotkeys.forEach { UnregisterEventHotKey($0) }; hotkeys = []; hotkeyTargets = [:] } else { registerKeys(lastKeys) }
             default: if let d = try? JSONSerialization.data(withJSONObject: m) { js("spotterNative.home(\(String(decoding: d, as: UTF8.self)))") }
             }
             return
@@ -396,6 +410,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "bars": updateBars(m["items"] as? [[String: Any]] ?? [])
         case "home": if let st = m["state"], let d = try? JSONSerialization.data(withJSONObject: st) { homeState = String(decoding: d, as: UTF8.self); pushHome() }
         case "keys": registerKeys(m)
+        case "prefs": logo.isVisible = m["show_icon"] as? Bool ?? true
         case "size": showPanel(what: m["what"] as? String ?? "pop", id: m["id"] as? String ?? "", w: m["w"] as? CGFloat ?? 440, h: m["h"] as? CGFloat ?? 300)
         case "closed": hidePanel()
         case "call": call(id: m["id"] as? String ?? "", tone: m["tone"] as? String ?? "run", peek: m["peek"] as? String ?? "")
@@ -597,6 +612,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     }
 
     func registerKeys(_ m: [String: Any]) {
+        lastKeys = m
+        if recording { return }
         hotkeys.forEach { UnregisterEventHotKey($0) }
         hotkeys = []
         hotkeyTargets = [:]
@@ -798,6 +815,7 @@ final class WhatsApp: NSObject, WKScriptMessageHandler, NSWindowDelegate {
     func show(chat: String) {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+        if web.url?.host != "web.whatsapp.com" { web.load(URLRequest(url: URL(string: "https://web.whatsapp.com")!)) }
         guard !chat.isEmpty, let q = try? JSONSerialization.data(withJSONObject: [chat]), let arg = String(data: q, encoding: .utf8) else { return }
         web.evaluateJavaScript("(() => { const n = \(arg)[0]; const el = [...document.querySelectorAll('#pane-side span[title]')].find(s => s.title === n); el?.click() })()")
     }
