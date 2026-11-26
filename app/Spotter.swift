@@ -230,6 +230,17 @@ func shoot(_ v: NSView, to dir: String, as id: String) {
     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(id + ".png"))
 }
 
+/// SPOTTER_SHOTS: the home window and the popover too (as <name>.png), a moment after they change
+func snap(_ v: WKWebView?, as name: String, after: Double = 0.8) {
+    guard let dir = ProcessInfo.processInfo.environment["SPOTTER_SHOTS"], let v else { return }
+    DispatchQueue.main.asyncAfter(deadline: .now() + after) {
+        v.takeSnapshot(with: nil) { img, _ in
+            guard let img, let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t) else { return }
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+        }
+    }
+}
+
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, UNUserNotificationCenterDelegate {
     static var shared: App!
     var panel: Panel!
@@ -242,7 +253,15 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var hotkeys: [EventHotKeyRef] = []
     var hotkeyTargets: [UInt32: String] = [:]
     var monitor: Any?
+    var localMonitor: Any?
     var shown = false
+    var arriving: Set<String> = []
+    var emptyItem: NSMenuItem!
+    // the home window (web/home.html): the engine page sends its state here, the home page sends its buttons back
+    var home: NSWindow?
+    var homeWeb: WKWebView?
+    var homeState = ""
+    var homeReady = false
     lazy var whatsapp = WhatsApp()
     var whatsappOn: Bool { UserDefaults.standard.bool(forKey: "whatsapp") }
     var activity: NSObjectProtocol?
@@ -257,6 +276,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         logo.button?.image = logoImage
         logo.button?.toolTip = "Spotter"
         let menu = NSMenu()
+        emptyItem = menu.addItem(withTitle: "No spotters yet", action: nil, keyEquivalent: "")
+        emptyItem.isEnabled = false
+        emptyItem.isHidden = true
+        menu.addItem(withTitle: "Open Spotter", action: #selector(showHome), keyEquivalent: "o").target = self
         menu.addItem(withTitle: "New Spotter…", action: #selector(newSpotter), keyEquivalent: "n").target = self
         menu.addItem(withTitle: "Quick Switcher", action: #selector(switcher), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Open Spotters Folder", action: #selector(openFolder), keyEquivalent: "").target = self
@@ -284,12 +307,55 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         panel.contentView!.addSubview(web)
         hidePanel(animated: false)
         load()
+        mainMenu()
+        showHome()  // every launch: the bar items arrive, then the home window opens
 
         installHotkeyHandler()
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
+
+    /// Not shown (Spotter has no menu bar of its own), but it gives the home window and the popover's editor
+    /// the usual keys: ⌘W, ⌘Q, copy, paste, undo, select all.
+    func mainMenu() {
+        let main = NSMenu(), app = NSMenu(), edit = NSMenu(title: "Edit"), win = NSMenu(title: "Window")
+        app.addItem(withTitle: "Quit Spotter", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        for (t, a, k) in [("Undo", "undo:", "z"), ("Redo", "redo:", "Z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
+            edit.addItem(withTitle: t, action: Selector(a), keyEquivalent: k)
+        }
+        win.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        for m in [app, edit, win] { let i = NSMenuItem(); i.submenu = m; main.addItem(i) }
+        NSApp.mainMenu = main
+    }
+
+    /// The home window: a live list of every spotter, and the welcome with the template picker on first launch.
+    @objc func showHome() {
+        if home == nil {
+            let config = WKWebViewConfiguration()
+            config.setURLSchemeHandler(server, forURLScheme: "spotter")
+            config.userContentController.add(self, name: "home")
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 540), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+            w.title = "Spotter"
+            w.titlebarAppearsTransparent = true
+            // the titlebar takes the page's own background (--bg-solid), so the window reads as one surface
+            w.backgroundColor = NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(srgbRed: 0x28/255, green: 0x28/255, blue: 0x2c/255, alpha: 1) : NSColor(srgbRed: 0xf6/255, green: 0xf6/255, blue: 0xf8/255, alpha: 1) }
+            w.minSize = NSSize(width: 520, height: 420)
+            w.isReleasedWhenClosed = false
+            w.center()
+            w.setFrameAutosaveName("SpotterHome")
+            let v = WKWebView(frame: w.contentView!.bounds, configuration: config)
+            v.setValue(false, forKey: "drawsBackground")
+            if #available(macOS 13.3, *) { v.isInspectable = true }
+            w.contentView = v
+            v.load(URLRequest(url: URL(string: "spotter://app/home.html?app=1")!))
+            home = w; homeWeb = v
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        home?.makeKeyAndOrderFront(nil)
+    }
+
+    func pushHome() { if homeReady, !homeState.isEmpty { homeWeb?.evaluateJavaScript("homeState(\(homeState))", completionHandler: nil); snap(homeWeb, as: "home", after: 1.5) } }
 
     func load() {
         let maxh = Int((NSScreen.main?.visibleFrame.height ?? 900) * 0.85)
@@ -302,10 +368,20 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     // MARK: messages from the page
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "home" {
+            guard let m = message.body as? [String: Any], let what = m["do"] as? String else { return }
+            switch what {
+            case "ready": homeReady = true; pushHome()
+            case "folder": openFolder()
+            default: if let d = try? JSONSerialization.data(withJSONObject: m) { js("spotterNative.home(\(String(decoding: d, as: UTF8.self)))") }
+            }
+            return
+        }
         guard let m = message.body as? [String: Any], let type = m["type"] as? String else { return }
         if ProcessInfo.processInfo.environment["SPOTTER_DEBUG"] != nil, let d = try? JSONSerialization.data(withJSONObject: m) { print(String(decoding: d, as: UTF8.self)); fflush(stdout) }
         switch type {
         case "bars": updateBars(m["items"] as? [[String: Any]] ?? [])
+        case "home": if let st = m["state"], let d = try? JSONSerialization.data(withJSONObject: st) { homeState = String(decoding: d, as: UTF8.self); pushHome() }
         case "keys": registerKeys(m)
         case "size": showPanel(what: m["what"] as? String ?? "pop", id: m["id"] as? String ?? "", w: m["w"] as? CGFloat ?? 440, h: m["h"] as? CGFloat ?? 300)
         case "closed": hidePanel()
@@ -321,6 +397,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func updateBars(_ list: [[String: Any]]) {
         let ids = list.compactMap { $0["id"] as? String }
+        emptyItem.isHidden = !ids.isEmpty
+        let fresh = ids.filter { !itemOrder.contains($0) && items[$0] == nil }
         if ids != itemOrder {
             items.values.forEach { NSStatusBar.system.removeStatusItem($0) }
             items = [:]
@@ -335,7 +413,32 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             itemOrder = ids
         }
         for b in list { if let id = b["id"] as? String { bars[id] = b; draw(id) } }
+        // new items arrive one after another, left to right: a fade and a 4 pt drop from the top edge
+        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        for (i, id) in ids.filter(fresh.contains).enumerated() {
+            guard let button = items[id]?.button else { continue }
+            arriving.insert(id)
+            button.alphaValue = 0
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06 * Double(i)) { [weak self] in
+                guard let self else { return }
+                NSAnimationContext.runAnimationGroup({ c in
+                    c.duration = 0.38
+                    c.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+                    button.animator().alphaValue = self.alpha(id)
+                }, completionHandler: { self.arriving.remove(id); self.draw(id) })
+                if !reduce {
+                    button.wantsLayer = true
+                    let drop = CABasicAnimation(keyPath: "transform.translation.y")
+                    drop.fromValue = 4; drop.toValue = 0; drop.duration = 0.38
+                    drop.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+                    button.layer?.add(drop, forKey: "arrive")
+                }
+            }
+        }
     }
+
+    /// loading, paused or not linked items sit at 55%
+    func alpha(_ id: String) -> CGFloat { let b = bars[id] ?? [:]; return (b["loading"] as? Bool ?? false) || b["state"] as? String == "idle" ? 0.55 : 1 }
 
     func draw(_ id: String, peek: String = "", tone: String = "") {
         guard let b = bars[id], let button = items[id]?.button else { return }
@@ -359,7 +462,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         button.attributedTitle = title
         button.imagePosition = title.length == 0 ? .imageOnly : .imageLeft
         if let dir = ProcessInfo.processInfo.environment["SPOTTER_SHOTS"] { DispatchQueue.main.async { shoot(button, to: dir, as: id) } }
-        button.alphaValue = (b["loading"] as? Bool ?? false) || state == "idle" ? 0.55 : 1  // loading, paused or not linked
+        if !arriving.contains(id) { button.alphaValue = alpha(id) }
         button.setAccessibilityLabel("\(b["name"] as? String ?? id): \(b["word"] as? String ?? "")")
     }
 
@@ -420,9 +523,19 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             }
         }
         panel.ignoresMouseEvents = false
+        snap(web, as: what == "switch" ? "switcher" : "pop-" + id)
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
+        if localMonitor == nil {
+            // a click in Spotter's own windows (the home window) also counts as outside; the popover and the bar items do not
+            localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] e in
+                guard let self else { return e }
+                let own = ([self.logo] + Array(self.items.values)).contains { $0?.button?.window === e.window }
+                if e.window !== self.panel && !own { self.js("spotterNative.close()") }
+                return e
+            }
+        }
         if monitor == nil {
             monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                 guard let self else { return }
@@ -437,6 +550,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     /// Hidden, the window stays on screen at 2×2 and fully transparent, so the page keeps running at full speed.
     func hidePanel(animated: Bool = true) {
         if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
+        if let m = localMonitor { NSEvent.removeMonitor(m); localMonitor = nil }
         shown = false
         panel.ignoresMouseEvents = true
         let park = { [weak self] in

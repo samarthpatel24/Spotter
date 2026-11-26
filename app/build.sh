@@ -8,6 +8,6 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web"
 swiftc -O -swift-version 5 Spotter.swift -o "$APP/Contents/MacOS/Spotter" \
   -framework AppKit -framework WebKit -framework Carbon -framework UserNotifications
 cp Info.plist "$APP/Contents/"
-cp ../web/demo.html ../web/spotter.css ../web/kit.js ../web/icons-tabler.js "$APP/Contents/Resources/web/"
+cp ../web/demo.html ../web/home.html ../web/spotter.css ../web/kit.js ../web/icons-tabler.js "$APP/Contents/Resources/web/"
 codesign --force --sign - "$APP"
 echo "Built $(pwd)/$APP"

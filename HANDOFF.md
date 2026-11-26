@@ -7,7 +7,7 @@ Last updated: 2026-11-26. Read this first, then `DESIGN.md`, `PRODUCT.md` and `R
 - **Mac app:** `app/build.sh && open app/build/Spotter.app`. Real menu bar items for every file in `~/.config/spotter/spotters`. It may still be running from last session (quit it from its menu bar icon). Run `SPOTTER_DEBUG=1 app/build/Spotter.app/Contents/MacOS/Spotter` to log what the page sends and every failing `/api` request.
 - **Prototype:** `cd web && python3 serve.py`, then http://127.0.0.1:8791/demo.html. The same page the app uses, on a mock desktop. The server is **not** running at the start of a session.
 - **Design pages:** `system.html` (components), `app.html` (app screens), `brand.html` (brand), on the same server. These are the quality bar for the polish pass.
-- **Git:** GitHub `https://github.com/samarthpatel24/Spotter` (`origin`, branch `main`). Local branch `part-a-design-system` tracks `origin/main` and is **9 commits ahead, not pushed**. Commit locally in chunks; push only when the user says so (`git push origin part-a-design-system:main`).
+- **Git:** GitHub `https://github.com/samarthpatel24/Spotter` (`origin`, branch `main`). Local branch `part-a-design-system` tracks `origin/main` and is **11 commits ahead, not pushed**. Commit locally in chunks; push only when the user says so (`git push origin part-a-design-system:main`).
 
 ## What Spotter is
 
@@ -18,8 +18,9 @@ A macOS menu bar app that pins anything you keep an eye on: a training run, a de
 1. **Polish pass (asked by the user), mostly done 2026-11-26.**
    - Done: Mac bar items draw Tabler glyphs, a real sliver, dot and badge (checked with `SPOTTER_SHOTS`); idle dims. Edit mode is tabs (Blocks, Alerts, Look, Shortcut) with compact rows like `app.html#editor`. File editor names the file and lists fields as path chips. State words capitalised; no "On this Mac" word; peek no longer clips the label. Popover, switcher, banner and gallery were compared with the design pages and match.
    - Left, if wanted: the gallery's categories and search, line numbers in the file editor (`.editor`), drag to reorder (up/down buttons now), timestamps in field cards show raw numbers, the loading "breathe" on native items (they dim instead). The native popover itself was not screenshotted (WKWebView), only the bar items.
-2. **Templates only on first launch.** Remove the prototype's seeding of three starters on a fresh folder (`STARTERS` in `loadFiles`). Build the first-run picker ("Pick a few to start") and the empty bar ("No spotters yet" menu) from the design.
-3. **Customisable menu bar item.** A Menu bar tab in the editor plus file fields: icon (any glyph or none), what it shows (icon only, value, label, progress, badge), pinned blocks (`bar.blocks` exists), label, order. macOS colours only; the dot and badge carry state colour. **Confirm the exact options with the user first.** Offered extras they haven't answered: per-item colour, a compact mode (icon only until something needs you).
+2. **Done 2026-11-26: first launch, home window, motion, guides.** Nothing is seeded. `web/home.html` is the Spotter window (welcome + template picker on first launch, then a live list); the app opens it on every launch (user's choice) and from "Open Spotter". Bar items arrive staggered (web and native). Popover: skeletons while connecting, new parts rise in. Tour on the first popover, one tip for Edit and for the file editor (`spotter-tips`, ⓘ in the window replays). Logo menu shows "No spotters yet" when empty. A hidden main menu gives ⌘W, ⌘Q, copy and paste.
+   - Not built from the design's four steps: the permissions step (notifications are asked at launch; launch at login does not exist yet).
+3. **Customisable menu bar item: icon only for now (user, 2026-11-26).** A way to pick the bar icon (any glyph or none) per spotter. The other options (what it shows, label, colour, compact mode) wait.
 4. **Claude Code as a plugin (decided by the user).** Package `~/.config/spotter/claude/hook.sh` and the hooks as a Claude Code plugin in the repo, installed with `/plugin`. Replace the Connect Claude Code button with those steps. Add a way to remove it. The app side already works (see "State").
 5. **WhatsApp: waiting for the user's pick.** Advice given: keep it opt-in and off by default (as it is), add no feed sites (X, Instagram, LinkedIn), and use official APIs with keys in the macOS Keychain for Slack, Gmail and GitHub instead of hosting web pages.
 6. **Later:** API keys from the Keychain for sources (sources can't send headers yet), Homebrew tap formula that runs `app/build.sh`, app icon, launch at login, settings window, right-click item menus, clipping local pages in the app (no mirror there), DispatchSource file watching instead of 1 s polling.
@@ -58,6 +59,7 @@ A macOS menu bar app that pins anything you keep an eye on: a training run, a de
 ```
 app/Spotter.swift    the Mac app: status items, spotter:// server (files, settings, proxy, webapp, claude), Carbon hotkeys, notifications
 app/build.sh         builds app/build/Spotter.app (swiftc, ad-hoc signed); Info.plist next to it
+web/home.html        the Spotter window (welcome, picker, live list); draws only, talks to the engine
 web/demo.html        the engine + popover; ?app=1 is app mode (posts bars/keys/size/call/notify/webapp to the app)
 web/spotter.css      the design system        web/kit.js   shared builders (no page-specific DOM code)
 web/serve.py         dev server: files API (Host/Origin checked), settings, proxy, embed check, local page mirror
@@ -72,7 +74,7 @@ Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never r
 
 - **Console errors:** headless Chrome `--dump-dom` with `--enable-logging=stderr --v=1`, grep `CONSOLE|Uncaught`.
 - **Interactions:** `node tools/cdp.mjs "<url>" steps.json` (steps: `key`, `type`, `click`, `eval`, `wait`, `shot`, `size`). Test against a second server, `SPOTTER_DIR=<scratch> python3 serve.py 8792`, so real files stay untouched.
-- **App:** `SPOTTER_DEBUG=1` logs messages and failing `/api` calls. `SPOTTER_SHOTS=<dir>` saves each bar item as `<id>.png` when drawn (no Screen Recording needed). `SPOTTER_DEBUG_JS="<js>"` runs a script in the page 3 s after load. `osascript -e 'tell application "System Events" to key code 18 using option down'` presses ⌥1. Screenshots of the real menu bar need Screen Recording permission (not granted).
+- **App:** `SPOTTER_DEBUG=1` logs messages and failing `/api` calls. `SPOTTER_SHOTS=<dir>` saves each bar item as `<id>.png` when drawn, plus `home.png` and `pop-<id>.png` / `switcher.png` (no Screen Recording needed). A fresh `SPOTTER_DIR` shows the welcome; `localStorage` keys `spotter-welcomed` and `spotter-tips` hold what was seen. `SPOTTER_DEBUG_JS="<js>"` runs a script in the page 3 s after load. `osascript -e 'tell application "System Events" to key code 18 using option down'` presses ⌥1. Screenshots of the real menu bar need Screen Recording permission (not granted).
 - **Avoid needless rebuilds and relaunches:** each one makes macOS ask for keychain access again once WhatsApp is on.
 - **Design detector:** `impeccable detect --json` on the web files; `.seg` cramped-padding is ignored with a reason.
 
