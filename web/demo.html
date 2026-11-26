@@ -365,8 +365,9 @@ async function api(method,id,body,expect){const h=body?{'Content-Type':'applicat
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.status);e.status=r.status;throw e}return j}
 /* resolves 'ok' once the file is on disk, or 'conflict' when it changed on disk since `base` (the text the edit started
    from; by default the text last read): then nothing is written and the newer file loads */
-function writeFile(p,base){if(!FILES.on){save();return Promise.resolve('ok')}const t=toText(p),was=base!==undefined?base:FILES.text[p.id];FILES.text[p.id]=t;FILES.gen++;
- return api('PUT',p.id,t,was??'').then(()=>'ok',e=>{if(e.status===409){delete FILES.text[p.id];watchFiles();return'conflict'}toast(`Could not save ${p.id}.json: ${e.message}`);return'error'})}
+function writeFile(p,base){if(!FILES.on)return Promise.resolve('ok');const t=toText(p),was=base!==undefined?base:FILES.text[p.id];FILES.gen++;
+ return api('PUT',p.id,t,was??'').then(()=>{FILES.text[p.id]=t;FILES.gen++;return'ok'},  /* gen again: a read that raced the write is dropped */
+  e=>{if(e.status===409){delete FILES.text[p.id];watchFiles();return'conflict'}toast(`Could not save ${p.id}.json: ${e.message}`);return'error'})}
 function removeFile(id){if(!FILES.on)return save();delete FILES.text[id];FILES.gen++;api('DELETE',id).then(()=>toast(`Moved ${id}.json to .trash`)).catch(e=>toast(`Could not remove ${id}.json: ${e.message}`))}
 async function loadFiles(){try{const j=await api('GET');FILES.on=true;FILES.dir=j.dir;syncFiles(j.files,true,j.settings)}
  catch{FILES.on=false;PANELS=store.get('spotter-demo-spotters',null)||[]}
@@ -643,7 +644,7 @@ function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Ar
  if(p.hotkey!=null&&!parseKey(p.hotkey))return`hotkey "${p.hotkey}" needs cmd, option or control and one key, like "option+shift+t"`;
  return''}
 function candidate(){const e=ui.ed,p=byId(e.pid);let j;try{j=JSON.parse(e.text)}catch(x){return{err:'Not valid JSON: '+x.message}}
- let np;if(e.scope==='panel')np={id:p.id,template:p.template,...j};else{np=clone(p);if(e.isNew)np.blocks.push(j);else np.blocks[e.idx]=j}
+ let np;if(e.scope==='panel')np={id:p.id,template:p.template,...j};else{np=clone(p);if(e.isNew)np.blocks.push(j);else{const i=np.blocks.findIndex(b=>b.id===e.bid);if(i<0)return{err:`Block “${e.bid}” is no longer in ${p.id}.json. Close this and open the block again.`};np.blocks[i]=j}}
  const err=check(np);return err?{err}:{np}}
 function effects(ds,old,np){const s=new Set();
  for(const[k]of ds){const m=/^blocks\[(\d+)\]/.exec(k);
@@ -658,17 +659,18 @@ function edInfo(){const e=ui.ed,p=byId(e.pid),c=candidate(),warn=e.conflict?`<p 
  return warn+`<p class="ed-msg ok">Valid · ${ds.length} change${ds.length>1?'s':''}</p><ul class="chg">${ds.slice(0,6).map(([k,o,n])=>`<li>${esc(k)}: <span class="o">${show(o)}</span> → <span class="n">${show(n)}</span></li>`).join('')}${ds.length>6?`<li>and ${ds.length-6} more</li>`:''}</ul>
   <p class="fx">Apply updates <b>${esc(effects(ds,p,c.np).join(', '))}</b>.</p>`+acts(1)}
 function edHTML(p){const e=ui.ed,f=fieldsOf(dataOf(p)),tries=e.scope==='panel'?TRIES[p.template]||TRIES._:[];
- return`<div class="ed"><div class="fn" title="${esc(fileOf(p.id))}">${I.file}${esc(p.id)}.json${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(p.blocks[e.idx].id)}`}</div>
+ return`<div class="ed"><div class="fn" title="${esc(fileOf(p.id))}">${I.file}${esc(p.id)}.json${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(e.bid)}`}</div>
   <textarea id="edt" spellcheck="false" aria-label="${esc(fileOf(p.id))}">${esc(e.text)}</textarea><div id="edinfo" style="display:grid;gap:6px">${edInfo()}</div>
   ${tries.length?`<div class="sec-h" style="margin:6px 0 0">Ask for a change, as you would ask Claude</div><div class="chips">${tries.map((t,i)=>`<button class="chip" type="button" data-act="try" data-arg="${i}">${esc(t[0])}</button>`).join('')}</div>`:''}
   ${f.length?`<div class="sec-h" style="margin:6px 0 0">Fields in “${esc(firstSrc(p))}” · click to insert the path</div><div class="chips">${f.slice(0,16).map(x=>`<button class="chip" type="button" data-act="field" data-arg="${esc(x.path)}" title="${esc(x.label)}${x.v!=null?': '+esc(x.v):''}">${esc(x.path)}</button>`).join('')}</div>`:''}</div>`}
 function openEd(p,scope,idx,draft){const obj=scope==='panel'?strip(p):draft||p.blocks[idx],text=scope==='panel'&&p._err&&FILES.text[p.id]?FILES.text[p.id].trimEnd():JSON.stringify(obj,null,2);
- ui.ed={pid:p.id,scope,idx,isNew:!!draft,orig:text,text,base:FILES.text[p.id]??''};renderPop();$('#edt')?.focus();tipMaybe('file')}
+ ui.ed={pid:p.id,scope,idx,bid:scope==='panel'||draft?null:p.blocks[idx].id,isNew:!!draft,orig:text,text,base:FILES.text[p.id]??''};renderPop();$('#edt')?.focus();tipMaybe('file')}
 const setEdText=t=>{ui.ed.text=t;$('#edt').value=t;$('#edinfo').innerHTML=edInfo()};
 function newBlock(p,type,draft){let id=type,k=1;while(p.blocks.some(x=>x.id===id))id=`${type}${++k}`;return openEd(p,'block',p.blocks.length,{id,...draft})}
 /* `ed`: the open editor this came from. Its draft stays open on a conflict, so nothing typed is lost */
-function commit(np,ds,ed){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;writeFile(np,ed?.base).then(r=>{
- if(r==='ok'){markChange(np,ds,'Saved');if(ed&&ui.ed===ed){ui.ed=null;renderPop()}return}
+/* the running spotter (and its sources) changes only once the file is on disk; a draft never runs */
+function commit(np,ds,ed){return writeFile(np,ed?.base).then(r=>{
+ if(r==='ok'){const i=PANELS.findIndex(x=>x.id===np.id);if(i>=0)PANELS[i]=np;if(!FILES.on)save();markChange(np,ds,'Saved');if(ed&&ui.ed===ed){ui.ed=null;renderPop()}return}
  if(r!=='conflict')return;if(!ed)return toast(`${np.id}.json changed on disk, so this edit was not saved. Showing the newer file.`);
  ed.conflict=true;ed.base=undefined;if(ui.ed===ed)renderPop()})}
 function markChange(np,ds,verb){const ids=new Set();let bar=false;
@@ -677,7 +679,7 @@ function markChange(np,ds,verb){const ids=new Set();let bar=false;
  if(ds.some(([k])=>k.startsWith('sources'))){RT[np.id]=undefined;delete AL[np.id]}if(ds.some(([k])=>k.startsWith('alerts')))delete AL[np.id];
  toast(`${verb} ${np.id}.json · ${ds.map(d=>d[0]).slice(0,2).join(', ')}${ds.length>2?' …':''}`);second(true);
  if(bar)callBar($('#bi-'+np.id),{tone:'run',hop:false});popEl.querySelector('.flash')?.scrollIntoView({block:'nearest'})}
-function mutate(p,fn){if(p._err)return toast(`Fix ${p.id}.json first, so this change does not overwrite it`);const old=clone(p);fn(p);const ds=diffPaths(strip(old),strip(p));if(ds.length)commit(p,ds)}
+function mutate(p,fn){if(p._err)return toast(`Fix ${p.id}.json first, so this change does not overwrite it`);const np=clone(p);fn(np);const ds=diffPaths(strip(p),strip(np));if(ds.length)commit(np,ds)}
 
 /* ---------------- shell ---------------- */
 const items=$('#items'),popEl=$('#pop'),float=$('#float');
@@ -735,7 +737,8 @@ const copyText=t=>{NATIVE.on?NATIVE.post({type:'copy',text:t}):navigator.clipboa
 function newInWindow(){closeSwitcher();hide(false);if(NATIVE.on)return NATIVE.post({type:'homeGo',view:'new'});$('#home')?.contentWindow?.postMessage({spotterGo:'new'},location.origin)}
 const armed=p=>ui.del===p.id&&Date.now()-ui.delAt<4000;
 function removePanel(p){PANELS=PANELS.filter(x=>x!==p);removeFile(p.id);order();if(ui.id===p.id)hide(false);syncItems()}
-function newPanel(t,fix,base=t){let id=base,k=1;while(byId(id))id=`${base}-${++k}`;const p=mk(t,id);fix?.(p);PANELS.push(p);writeFile(p);welcome();return id}
+function newPanel(t,fix,base=t){let id=base,k=1;while(byId(id))id=`${base}-${++k}`;const p=mk(t,id);fix?.(p);PANELS.push(p);if(!FILES.on)save();
+ writeFile(p).then(r=>{if(r==='ok')return;PANELS=PANELS.filter(x=>x!==p);if(ui.id===id)hide(false);syncItems();if(r==='conflict')toast(`${id}.json already exists on disk, so nothing was created`)});welcome();return id}
 function addTemplates(ids){ids.filter(t=>TPL[t]).forEach(t=>newPanel(t));welcome();order();syncItems()}
 function create(t){const id=newPanel(t),p=byId(id);order();syncItems();
  hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(id)}`)}
@@ -798,9 +801,9 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'edit':ui.edit=!ui.edit;ui.tab='blocks';second(true);if(ui.edit)tipMaybe('edit');return;
   case'tab':ui.tab=arg;break;
   case'cfg':return openEd(p,'panel');
-  case'up':case'down':mutate(p,q=>{const i=q.blocks.indexOf(b),j=i+(a==='up'?-1:1);if(j>=0&&j<q.blocks.length)[q.blocks[i],q.blocks[j]]=[q.blocks[j],q.blocks[i]]});break;
+  case'up':case'down':mutate(p,q=>{const i=q.blocks.findIndex(x=>x.id===b.id),j=i+(a==='up'?-1:1);if(j>=0&&j<q.blocks.length)[q.blocks[i],q.blocks[j]]=[q.blocks[j],q.blocks[i]]});break;
   case'pin':mutate(p,q=>{q.bar={...q.bar,blocks:[...(q.bar?.blocks||[])]};const k=q.bar.blocks.indexOf(b.id);k<0?q.bar.blocks.push(b.id):q.bar.blocks.splice(k,1)});break;
-  case'del':mutate(p,q=>{q.blocks=q.blocks.filter(x=>x!==b);if(q.bar?.blocks)q.bar.blocks=q.bar.blocks.filter(id=>id!==b.id)});break;
+  case'del':mutate(p,q=>{q.blocks=q.blocks.filter(x=>x.id!==b.id);if(q.bar?.blocks)q.bar.blocks=q.bar.blocks.filter(id=>id!==b.id)});break;
   case'look-theme':mutate(p,q=>{q.look={...q.look,theme:arg}});break;
   case'look-fig':mutate(p,q=>{q.look={...q.look,figures:arg}});break;
   case'bar-icon':mutate(p,q=>{q.bar={...q.bar};if(arg)q.bar.icon=arg;else delete q.bar.icon});break;
