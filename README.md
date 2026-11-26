@@ -47,7 +47,7 @@ Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_D
   "look":    { "theme": "system", "figures": "plain", "accent": "#0a84ff" },
   "sources": { "run": { "url": "http://127.0.0.1:8790/data", "every": "5s" } },
   "status":  { "alive": "alive", "age": "log_age_s", "stale_after": "10m" },
-  "bar":     { "blocks": ["progress", "mrr"] },
+  "bar":     { "blocks": ["progress", "mrr"], "icon": "chart" },
   "blocks": [
     { "id": "progress", "type": "progress", "value": "losses[-1][0]", "total": "= d.run.epochs * d.run.train_groups" },
     { "id": "mrr", "type": "value", "title": "MRR", "history": "evals[*][2]", "better": "higher", "baseline": "evals[0][2]" },
@@ -56,7 +56,8 @@ Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_D
 }
 ```
 
-- **hotkey**: an optional shortcut that opens this spotter from anywhere, written like `"option+shift+t"` (`cmd`, `option`, `control`, `shift`, then one key). Every spotter also opens with `⌥1`–`⌥9` by its place in the bar, and `⌥Space` opens the quick switcher.
+- **hotkey**: an optional shortcut that opens this spotter from anywhere, written like `"option+shift+t"` (`cmd`, `option`, `control`, `shift`, then one key). Every spotter also opens with `⌥1`–`⌥9` by its place in the bar (turn this off in Settings › Shortcuts if your keyboard types characters with ⌥ and a digit), and `⌥Space` opens the quick switcher.
+- **bar**: what the menu bar item shows. `blocks` are the pinned blocks' values, `badge` a count, `label` a word, and `icon` the bar icon: an icon name such as `"bell"`, `"none"` for no icon, or left out to use the spotter's `icon`. With no icon and nothing pinned, the item shows the spotter's name, so it never disappears. Pick it in Edit › Look.
 - **look**: the theme, figure style (`flap` or `plain`) and accent colour for this spotter only. When it's left out, the default look applies.
 - **sources**: URLs polled on an interval. They can be local (`http://127.0.0.1:…`) or online (`https://…`).
 - **status**: decides the status word (Live, Stale, Stopped, Offline) and the dot on the bar item.

@@ -101,9 +101,6 @@ body[data-theme=glass]{--chrome:#d9ccff;background:linear-gradient(160deg,#d9ccf
 /* new spotter: set up before it reaches the menu bar */
 .pick .row{max-width:560px}.pick .acts{display:flex;gap:6px}.pick .sec{margin:16px 0 6px;font-size:var(--t-cap);font-weight:600;color:var(--fg-3)}
 #nn{width:220px}#nu{width:260px}#probe{max-width:560px;margin-top:8px}#probe .chips{display:flex;flex-wrap:wrap;gap:6px}#probe .chip b{font-weight:500}
-.icons{display:flex;flex-wrap:wrap;gap:6px}
-.ic{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--line);color:var(--fg);cursor:pointer}
-.ic:hover{background:var(--surface-2)}.ic[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}.ic svg{width:18px;height:18px}
 .hr .btn.sure{flex:none;height:24px;padding:0 8px}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 </style>
@@ -141,7 +138,7 @@ const V={
    `<span class="sp-r"></span><button class="btn ghost" type="button" data-go="list">Cancel</button>`];
   return[`<div class="pick"><h1>Set up ${esc(t.label)}</h1><p>${esc(t.desc)}. You can change all of it later.</p>
    ${srow('<label for="nn">Name</label>','',`<input class="field" id="nn" value="${esc(NEW.name)}" maxlength="60" autocomplete="off" spellcheck="false">`)}
-   <div class="sec">Icon</div><div class="icons" role="group" aria-label="Icon">${[...new Set([t.icon,...NICONS])].map(i=>`<button type="button" class="ic" data-ni="${i}" aria-pressed="${NEW.icon===i}" aria-label="${i}" title="${i}">${I[ICONOF(i)]}</button>`).join('')}</div>
+   <div class="sec">Icon</div><div class="icons" role="group" aria-label="Icon">${[...new Set([t.icon,...NICONS])].map(i=>`<button type="button" class="icb" data-ni="${i}" aria-pressed="${NEW.icon===i}" aria-label="${i}" title="${i}">${I[ICONOF(i)]}</button>`).join('')}</div>
    ${t.src?`<div class="sec">Data</div>${srow('<label for="nu">Source URL</label>',t.id==='blank'?'Optional: an address that returns JSON':t.need?'An address that returns JSON. Check it, then pick what to watch':'Where this spotter reads its data',`<span class="acts"><input class="field" id="nu" type="url" placeholder="https://…" value="${esc(NEW.url)}" spellcheck="false" autocomplete="off"><button class="btn" type="button" data-go="probe">Check</button></span>`)}<div id="probe"></div>`:''}</div>`,
    `<button class="btn ghost" type="button" data-go="nback">Back</button><span class="sp-r"></span><button class="btn ghost" type="button" data-go="list">Cancel</button><button class="btn pri" type="button" data-go="nadd">Add to menu bar</button>`]},
  settings:()=>[`<div class="set"><nav class="side" aria-label="Settings"><div class="brand">${appIcon(undefined,22)}Spotter</div>${PANES.map(([k,t,ic])=>`<button type="button" data-pane="${k}" aria-current="${pane===k}">${I[ic]}${t}</button>`).join('')}</nav><div class="pane" id="pane"></div></div>`,'']};

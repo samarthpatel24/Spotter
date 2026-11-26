@@ -504,11 +504,14 @@ function stateOf(p){if(p._err)return{text:'File error',cls:'bad'};const s0=first
  if(s0)return{text:'Live',cls:'live'};
  /* saved on this Mac: no state word unless a timer runs; a paused timer dims the bar item */
  const T=p.blocks.filter(b=>b.type==='timer');return T.some(b=>LOC[p.id+'/'+b.id]?.run)?{text:'Running',cls:'run'}:{text:'',cls:T.length?'idle':''}}
+/* the menu bar icon: "bar": {"icon": "bell"}, "none", or the spotter's own icon */
+const barIcon=p=>p.bar?.icon==='none'?'':I[p.bar?.icon||p.icon]||I.dot;
+const BAR_ICONS=['chart','value','progress','counter','table','log','globe','branch','timer','check','link','chat','agent','bell','bolt','code','mail','phone','users','user','eye','pin','file','folder','search','key','lock','gear','grid','list','info','warn','ok','mic','photo','send','play','pause','crop','page','palette','qr','dot'];
 function barParts(p){const st=stateOf(p),d=dataOf(p),bl=(p.bar?.blocks||[]).map(id=>p.blocks.find(b=>b.id===id)).filter(b=>b&&MINI[b.type]);
- let h=I[p.icon]||I.dot;for(const b of bl){try{h+=MINI[b.type](p,b,dataOf(p,b))}catch{}}
+ let h=barIcon(p);for(const b of bl){try{h+=MINI[b.type](p,b,dataOf(p,b))}catch{}}
  const badge=p.bar?.badge&&d?+ev(p.bar.badge,d)||0:0;
  if(badge)h+=`<span class="badge">${badge}</span>`;
- if(p.bar?.label||(!bl.length&&!p.bar?.badge))h+=`<span class="l">${esc(p.bar?.label||p.name)}</span>`;
+ if(p.bar?.label||(!bl.length&&!p.bar?.badge)||!barIcon(p)&&!/class="(n|l|sliver|badge)"/.test(h))h+=`<span class="l">${esc(p.bar?.label||p.name)}</span>`;   /* never an empty item */
  if(st.cls==='warn'||st.cls==='bad')h+='<span class="dot"></span>';
  return{h,st,badge}}
 
@@ -564,6 +567,9 @@ const swatch=id=>`<span class="sw3 sp" data-look="${id}" aria-hidden="true"><i s
 function lookHTML(p){const L=lookOf(p);return`<section class="blk"><div class="blk-h"><span class="cap">Look</span><span>look.theme · look.figures</span></div><div class="chips">${LOOKS.map(([id,name])=>
   `<button class="chip look" type="button" data-act="look-theme" data-arg="${id}" aria-pressed="${L.theme===id}">${swatch(id)}${name}</button>`).join('')}</div>
  <div class="chips" style="margin-top:8px">${[['plain','Plain figures'],['flap','Flap figures']].map(([f,t])=>`<button class="chip look" type="button" data-act="look-fig" data-arg="${f}" aria-pressed="${L.figures===f}">${t}</button>`).join('')}</div></section>`}
+const barIconHTML=p=>`<section class="blk"><div class="blk-h"><span class="cap">Menu bar icon</span><span>bar.icon</span></div><div class="icons" role="group" aria-label="Menu bar icon" style="padding:4px 0 2px">
+  <button class="icb word" type="button" data-act="bar-icon" data-arg="" aria-pressed="${!p.bar?.icon}">Same as spotter</button><button class="icb word" type="button" data-act="bar-icon" data-arg="none" aria-pressed="${p.bar?.icon==='none'}">None</button>
+  ${BAR_ICONS.map(i=>`<button class="icb" type="button" data-act="bar-icon" data-arg="${i}" aria-pressed="${p.bar?.icon===i}" aria-label="${i}" title="${i}">${I[i]}</button>`).join('')}</div></section>`
 const fl=(p,id)=>flash.pid===p.id&&flash.ids.has(id)&&Date.now()<flash.until;
 const BIC=Object.fromEntries(PAL.map(([t,ic])=>[t,ic]));
 const bsub=b=>{const v=b.value??b.history??b.rows??b.y??b.page??b.url,w=typeof v==='string'?(v[0]==='='?'expression':v):b.items?`${b.items.length} items`:'';return b.type+(w?' · '+w:'')};
@@ -582,7 +588,7 @@ const skelHTML=b=>{const t=esc(b.title||human(b.type));return b.type==='value'?`
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
  if(ui.edit){h.push(['ed-top',`<div class="ed-top"><div class="seg" role="group" aria-label="Edit ${esc(p.name)}">${TABS.map(([k,t])=>`<button type="button" data-act="tab" data-arg="${k}" aria-pressed="${ui.tab===k}">${t}</button>`).join('')}</div><p class="ed-note" title="${esc(fileOf(p.id))}">Saves to <code>${esc(p.id)}.json</code></p></div>`]);
-  if(ui.tab==='look')return h.push(['look',lookHTML(p)]),h;if(ui.tab==='alerts')return h.push(['alerts',alertsHTML(p)]),h;if(ui.tab==='shortcut')return h.push(['hk',hotkeyHTML(p)]),h}
+  if(ui.tab==='look')return h.push(['look',lookHTML(p)],['baricon',barIconHTML(p)]),h;if(ui.tab==='alerts')return h.push(['alerts',alertsHTML(p)]),h;if(ui.tab==='shortcut')return h.push(['hk',hotkeyHTML(p)]),h}
  if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='app'?'This source lives in <b>Spotter.app</b>, the Mac app. Open the app to see it live.':r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
  if(ui.edit&&p.blocks.length)h.push(['rows',`<section class="blk"><div class="blk-h"><span class="cap">Blocks</span><span>The pin puts a block in the menu bar</span></div><div class="rows">${p.blocks.map((b,i)=>brow(p,b,i)).join('')}</div></section>`]);
@@ -620,6 +626,7 @@ function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Ar
    for(const k of['for','quiet'])if(r[k]!=null&&!Number.isFinite(parseDur(r[k])))return`${at}.${k} must be a time like "2m"`;
    if(r.show&&!['peek','quiet','banner'].includes(r.show))return`${at}.show must be "peek", "quiet" or "banner"`;
    if(r.tone&&!['good','warn','bad','run'].includes(r.tone))return`${at}.tone must be good, warn, bad or run`}}
+ if(p.bar?.icon!=null&&p.bar.icon!=='none'&&!(p.bar.icon in I))return`bar.icon "${p.bar.icon}" is not an icon (use one like "bell", or "none")`;
  if(p.hotkey!=null&&!parseKey(p.hotkey))return`hotkey "${p.hotkey}" needs cmd, option or control and one key, like "option+shift+t"`;
  return''}
 function candidate(){const e=ui.ed,p=byId(e.pid);let j;try{j=JSON.parse(e.text)}catch(x){return{err:'Not valid JSON: '+x.message}}
@@ -767,6 +774,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'del':mutate(p,q=>{q.blocks=q.blocks.filter(x=>x!==b);if(q.bar?.blocks)q.bar.blocks=q.bar.blocks.filter(id=>id!==b.id)});break;
   case'look-theme':mutate(p,q=>{q.look={...q.look,theme:arg}});break;
   case'look-fig':mutate(p,q=>{q.look={...q.look,figures:arg}});break;
+  case'bar-icon':mutate(p,q=>{q.bar={...q.bar};if(arg)q.bar.icon=arg;else delete q.bar.icon});break;
   case'bedit':return openEd(p,'block',p.blocks.indexOf(b));
   case'add':return arg==='clip'?openPicker(p):newBlock(p,arg,DRAFT[arg](fieldsOf(dataOf(p))));
   case'fadd':{const f=fieldsOf(dataOf(p)).find(x=>x.path===arg);return f&&newBlock(p,f.kind==='status'?'value':f.kind,fdraft(f))}
@@ -974,7 +982,7 @@ const NATIVE={on:!!window.webkit?.messageHandlers?.spotter&&Q.get('app')==='1',s
 const unesc=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
 const barSeg=h=>[...h.matchAll(/<span class="(n|l|sliver)">(?:<i style="width:([\d.]+)%"><\/i>|([^<]*))<\/span>/g)].map(m=>m[1]==='sliver'?{sliver:+m[2]/100}:{[m[1]]:unesc(m[3])});
 function nativeSync(){if(!NATIVE.on)return;
- NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,svg:I[p.icon]||I.dot,parts:barSeg(b.h),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
+ NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,svg:barIcon(p),parts:barSeg(b.h),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
  NATIVE.once('prefs',{type:'prefs',show_icon:SETTINGS.show_icon!==false});
  NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:slotOf(i)?i+1:null}))})}
 function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):ui.id&&!float.hidden?popEl:null;

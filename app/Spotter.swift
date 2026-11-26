@@ -503,7 +503,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     func draw(_ id: String, peek: String = "", tone: String = "") {
         guard let b = bars[id], let button = items[id]?.button else { return }
         let state = b["state"] as? String ?? "", count = b["badge"] as? Int ?? 0
-        button.image = glyph(b["svg"] as? String ?? "") ?? NSImage(systemSymbolName: "circle", accessibilityDescription: nil)
+        // an empty svg is bar.icon "none": no image at all (the page then always shows a label)
+        let svg = b["svg"] as? String ?? ""
+        button.image = svg.isEmpty ? nil : glyph(svg) ?? NSImage(systemSymbolName: "circle", accessibilityDescription: nil)
         // the parts the page drew in its bar item, left to right: value, progress sliver, label; then the badge and the state dot
         let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
         let title = NSMutableAttributedString()
@@ -520,7 +522,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             add(NSAttributedString(string: peek, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: colors[tone] ?? NSColor.labelColor]))
         }
         button.attributedTitle = title
-        button.imagePosition = title.length == 0 ? .imageOnly : .imageLeft
+        button.imagePosition = button.image == nil ? .noImage : title.length == 0 ? .imageOnly : .imageLeft
         if let dir = ProcessInfo.processInfo.environment["SPOTTER_SHOTS"] { DispatchQueue.main.async { shoot(button, to: dir, as: id) } }
         if !arriving.contains(id) { button.alphaValue = alpha(id) }
         button.setAccessibilityLabel("\(b["name"] as? String ?? id): \(b["word"] as? String ?? "")")
