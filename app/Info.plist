@@ -5,6 +5,7 @@
 	<key>CFBundleName</key><string>Spotter</string>
 	<key>CFBundleDisplayName</key><string>Spotter</string>
 	<key>CFBundleIdentifier</key><string>dev.spotter.Spotter</string>
+	<key>CFBundleIconFile</key><string>Spotter</string>
 	<key>CFBundleExecutable</key><string>Spotter</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>0.1.0</string>
