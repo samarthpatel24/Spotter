@@ -184,7 +184,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 
 /* ---------- anatomy: the page dims to black, then the file writes itself and its menu bar item follows ---------- */
 {const sec=$('#anatomy'),lns=$$('.ln',sec),notes=$$('.note',sec),byPart=k=>lns.filter(l=>+l.dataset.p===k);
- const mi=$('.mi',sec),mv=$('.mv',sec),src=$('.src',sec),stw=$('.stw',sec),blk=$('.blk3',sec),fig=$('.fig3',sec),path=$('.sp3 path',sec),pop=$('.pop3',sec);
+ const logs=$$('.log3 li',sec),rail=$$('.rail3>div',sec),mi=$('.mi',sec),mv=$('.mv',sec),src=$('.src',sec),stw=$('.stw',sec),blk=$('.blk3',sec),fig=$('.fig3',sec),path=$('.sp3 path',sec),pop=$('.pop3',sec);
  const light=k=>lns.forEach(l=>{const p=+l.dataset.p;l.classList.toggle('on',p===k||k===9&&p>=0);l.classList.toggle('dim',k>=0&&k<9&&p!==k)});
  const live=q=>{const has=a=>q>=a;mi.style.opacity=pop.style.opacity=has(.06)?1:0;
    src.textContent=has(.24)?'api.acme.dev/health · every 30 s':'no source yet';stw.classList.toggle('live',has(.24));
@@ -192,6 +192,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    mv.textContent=has(.42)?lat+' ms':'API health';mi.classList.toggle('slow',slow);pop.classList.toggle('slow',slow);$('span',stw).textContent=slow?'Slow':has(.24)?'Live':'Waiting';
    if(slow&&!mi._slow){mi.classList.remove('hop');void mi.offsetWidth;mi.classList.add('hop')}mi._slow=slow;
    blk.classList.toggle('on',has(.6));fig.textContent=lat+' ms';
+   logs.forEach((li,i)=>li.classList.toggle('on',i<5?has([.06,.24,.42,.6,.78][i]):slow));rail.forEach((d,i)=>{const t=win(q,.02+i*.18,.18+i*.18);$('b',d).style.width=t*100+'%';d.classList.toggle('on',t>0)});
    const H=[180,176,190,185,182,186,183,...Array.from({length:6},(_,i)=>182+(lat-182)*((i+1)/6))],mx=Math.max(400,...H);
    path.setAttribute('d',H.map((v,i)=>(i?'L':'M')+(i*300/(H.length-1)).toFixed(1)+' '+(58-50*(v-170)/(mx-170)).toFixed(1)).join(' '))};
  /* not tied to scroll: once the section is mostly on screen the page fades to black and the file builds itself, slowly, once */
@@ -204,6 +205,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  const ag=$('#agents'),inn=$('.an-in',sec);
  onScroll(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight,off=clamp((vh*.85-r.top)/(vh*.85)),on=clamp((vh*.6-r.bottom)/(vh*.6)),dark=ease(off)*(1-ease(on));
    document.body.style.backgroundColor=dark>0?mixHex('#ffffff','#0f1014',dark):'';
+   nav.style.setProperty('--na',(.72+.24*dark).toFixed(3));   // stays white, not grey, over the dark page
    ag.style.opacity=1-clamp(off*1.4);ag.style.transform=off?`translateY(${-off*60}px)`:'';
    inn.style.opacity=reduce?1:win(off,.55,1)*(1-ease(on));inn.style.translate=`0 ${(1-ease(win(off,.55,1)))*24}px`;
    if(off>.95)play()})}

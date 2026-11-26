@@ -221,3 +221,25 @@ svg{flex:none}
 @media (max-width:900px){.ag-wrap{grid-template-columns:1fr;gap:28px}.an-in{grid-template-columns:minmax(0,1fr)}.pv{display:none}.file3{font-size:10.5px;padding:14px;overflow-x:auto}.note b{font-size:15px}
  .slide{padding:28px 20px 76px}.sh{grid-template-columns:1fr}.sh code{justify-self:start;font-size:12px}.trio3 figure:not(:nth-child(2)){display:none}.cwall{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){.an-in{opacity:1!important;translate:0!important}}
+
+/* anatomy: a log of what Spotter did, and a rail of the five parts, fill the room under the file */
+.an-stage{padding:84px 0 40px}
+.file3{grid-row:2}.pv{grid-row:2}.notes3{grid-row:3}
+.log3{grid-column:2;grid-row:3;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07)}
+.log3 .lh{display:block;margin-bottom:8px;font:600 12px var(--sans);color:#8e8e93}
+.log3 ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.log3 li{display:grid;grid-template-columns:8px 64px 1fr;gap:10px;align-items:baseline;font-size:13px;color:#d1d1d6;opacity:0;translate:0 6px;transition:opacity .45s,translate .55s var(--ease)}
+.log3 li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);translate:0 -1px}
+.log3 li time{color:#8e8e93;font:12px var(--mono);font-variant-numeric:tabular-nums}
+.log3 li code{font:12px var(--mono);color:#9ee6a8}
+.log3 li.on{opacity:1;translate:0}
+.log3 li:last-child.on{color:#ffb340}
+.rail3{grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.rail3 div{display:grid;gap:8px}
+.rail3 i{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.rail3 b{display:block;height:100%;width:0;background:var(--c)}
+.rail3 span{font:600 12.5px var(--sans);color:#636366;transition:color .4s}.rail3 div.on span{color:#f5f5f7}
+@media (max-width:900px){.log3{grid-column:1;grid-row:4}.rail3{grid-row:5;grid-template-columns:repeat(5,minmax(0,1fr))}.rail3 span{font-size:10.5px}}
+/* the nav turns near-solid white on dark, so it doesn't go grey */
+.nav{background:rgba(255,255,255,var(--na,.72))}
+.notes3{align-self:start}
+@media (max-height:860px) and (min-width:901px){.an-stage{padding:70px 0 24px}.an-h{font-size:clamp(30px,3.4vw,42px)}.file3{font-size:12px;line-height:1.55;padding:12px 18px}.an-in{gap:16px 36px}.log3{padding:10px 14px}.log3 ol{gap:2px}.log3 li{font-size:12.5px}.note{padding:10px 12px}}
