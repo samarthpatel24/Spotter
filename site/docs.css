@@ -43,11 +43,11 @@ code,kbd,pre{font-family:var(--mono);letter-spacing:0}
 
 /* ---------- layout: side contents + one measured column ---------- */
 .wrap{width:min(1040px,100% - 2 * var(--gutter));margin:0 auto}
-.doc{display:grid;grid-template-columns:184px minmax(0,70ch);gap:72px;justify-content:center;width:min(1040px,100% - 2 * var(--gutter));margin:0 auto;padding:124px 0 56px}
+.doc{display:grid;grid-template-columns:212px minmax(0,70ch);gap:72px;justify-content:center;width:min(1040px,100% - 2 * var(--gutter));margin:0 auto;padding:124px 0 56px}
 .doc.one{grid-template-columns:minmax(0,70ch)}
-.toc{position:sticky;top:112px;align-self:start;display:grid;gap:1px;font-size:13px;letter-spacing:-.01em}
+.toc{position:sticky;top:112px;align-self:start;padding-top:9px;display:grid;gap:1px;font-size:13px;letter-spacing:-.01em}
 .toc b{margin:0 0 10px 10px;font:600 11px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
-.toc a{padding:5px 10px;border-radius:8px;color:var(--ink-3);line-height:1.35;text-wrap:balance;text-decoration:none}
+.toc a{padding:5px 10px;border-radius:8px;color:var(--ink-3);line-height:1.35;text-wrap:pretty;text-decoration:none}
 .toc a:hover{color:var(--ink);background:rgba(0,0,0,.04);text-decoration:none}
 .toc a.on{color:var(--ink);background:rgba(0,0,0,.06);font-weight:500}
 
@@ -66,7 +66,7 @@ code,kbd,pre{font-family:var(--mono);letter-spacing:0}
 .prose a:hover{text-decoration-color:currentColor}
 
 /* code: SF Mono only, inline chips and blocks */
-.prose code{padding:.12em .4em;border-radius:5px;background:var(--tint);color:var(--ink);font-size:.86em;overflow-wrap:anywhere}
+.prose code{padding:.12em .4em;border-radius:5px;line-height:1;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:var(--tint);color:var(--ink);font-size:.86em;overflow-wrap:anywhere}
 .prose pre{margin:24px 0;padding:16px 18px;overflow-x:auto;border-radius:12px;background:var(--tint);box-shadow:inset 0 0 0 .5px var(--line);font:13px/1.6 var(--mono)}
 .prose pre code{padding:0;background:none;font-size:inherit;overflow-wrap:normal;white-space:pre}
 

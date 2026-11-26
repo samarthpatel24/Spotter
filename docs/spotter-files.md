@@ -4,7 +4,20 @@ Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SP
 
 ## settings.json
 
-`settings.json`, next to the spotters folder, holds the bar order (which also decides `⌥1`–`⌥9`), the switcher shortcut, quiet hours, the app theme, how often sources are checked (a source's own `every` wins) and whether the Spotter icon shows in the bar: `{"order": ["training", "claude"], "switcher": "option+space", "quiet_hours": "22:00-07:00", "theme": "native", "every": "5s", "show_icon": true}`. It also holds `slots` (`false` turns off `⌥1`–`⌥9`). The Settings tabs in the Spotter window write all of these. Themes are `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft` and `quiet`; they restyle the popovers, the switcher and the Spotter window, never the menu bar.
+`settings.json`, next to the spotters folder, holds the bar order (which also decides `⌥1`–`⌥9`), the switcher shortcut, quiet hours, the app theme, how often sources are checked (a source's own `every` wins) and whether the Spotter icon shows in the bar:
+
+```json
+{
+  "order": ["training", "claude"],
+  "switcher": "option+space",
+  "quiet_hours": "22:00-07:00",
+  "theme": "native",
+  "every": "5s",
+  "show_icon": true
+}
+```
+
+It also holds `slots` (`false` turns off `⌥1`–`⌥9`). The Settings tabs in the Spotter window write all of these. Themes are `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft` and `quiet`; they restyle the popovers, the switcher and the Spotter window, never the menu bar.
 
 ## The file
 

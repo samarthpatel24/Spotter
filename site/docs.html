@@ -33,7 +33,16 @@
 <main id="main" class="doc"><nav class="toc" aria-label="On this page"><b>On this page</b><a href="#settings-json">settings.json</a><a href="#the-file">The file</a><a href="#block-types">Block types</a><a href="#background-jobs-native-app">Background jobs (native app)</a><a href="#coding-agents-native-app">Coding agents (native app)</a><a href="#states">States</a></nav><article class="prose"><h1>Spotter files</h1>
 <p>Each spotter is one JSON file in <code>~/.config/spotter/spotters/&lt;id&gt;.json</code> (set <code>SPOTTER_DIR</code> to use another folder). Edit it by hand, in the built-in editor, or ask your coding agent to: Spotter notices the change within a second, applies it and flashes what moved. A file with an error shows <strong>File error</strong> and keeps its last good version until it is fixed. Removing a spotter moves its file to <code>.trash/</code> in the same folder.</p>
 <h2 id="settings-json">settings.json</h2>
-<p><code>settings.json</code>, next to the spotters folder, holds the bar order (which also decides <code>⌥1</code>–<code>⌥9</code>), the switcher shortcut, quiet hours, the app theme, how often sources are checked (a source's own <code>every</code> wins) and whether the Spotter icon shows in the bar: <code>{"order": ["training", "claude"], "switcher": "option+space", "quiet_hours": "22:00-07:00", "theme": "native", "every": "5s", "show_icon": true}</code>. It also holds <code>slots</code> (<code>false</code> turns off <code>⌥1</code>–<code>⌥9</code>). The Settings tabs in the Spotter window write all of these. Themes are <code>native</code>, <code>instrument</code>, <code>editorial</code>, <code>glass</code>, <code>terminal</code>, <code>swiss</code>, <code>soft</code> and <code>quiet</code>; they restyle the popovers, the switcher and the Spotter window, never the menu bar.</p>
+<p><code>settings.json</code>, next to the spotters folder, holds the bar order (which also decides <code>⌥1</code>–<code>⌥9</code>), the switcher shortcut, quiet hours, the app theme, how often sources are checked (a source's own <code>every</code> wins) and whether the Spotter icon shows in the bar:</p>
+<pre><code class="lang-json">{
+  "order": ["training", "claude"],
+  "switcher": "option+space",
+  "quiet_hours": "22:00-07:00",
+  "theme": "native",
+  "every": "5s",
+  "show_icon": true
+}</code></pre>
+<p>It also holds <code>slots</code> (<code>false</code> turns off <code>⌥1</code>–<code>⌥9</code>). The Settings tabs in the Spotter window write all of these. Themes are <code>native</code>, <code>instrument</code>, <code>editorial</code>, <code>glass</code>, <code>terminal</code>, <code>swiss</code>, <code>soft</code> and <code>quiet</code>; they restyle the popovers, the switcher and the Spotter window, never the menu bar.</p>
 <h2 id="the-file">The file</h2>
 <pre><code class="lang-json">{
   "name": "Training run",
