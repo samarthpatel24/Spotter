@@ -67,7 +67,8 @@ const fileHTML=i=>{const s=S[i],d=D[i],ag=!!d.code;
   const o={name:d.t,icon:s[0],sources:ag?{sessions:{url:'file://~/.config/spotter/agents/'}}:{data:{url:'https://…',every:'30s'}},bar:{blocks:['main']},
     blocks:[ag?{id:'main',type:'sessions'}:{id:'main',type:'value',title:d.fl.split(' · ')[0],value:d.rule.when||'value',...(d.h?{history:'history[*]'}:{})}],alerts:[d.rule]};
   const L=paint(JSON.stringify(o,null,2)).split('\n'),a=L.findIndex(l=>l.includes('"alerts"'));
-  return L.map((l,k)=>`<span class="ln${k>a&&k<L.length-2?' hlt':''}">${l}</span>`).join('')};
+  let sec='';   // each line knows its top-level part, so autoplay can light a different part each time
+  return L.map((l,k)=>{const m=l.match(/^  <span class="k">"(\w+)"/);if(m)sec=m[1];if(k===L.length-1)sec='';return`<span class="ln${k>a&&k<L.length-2?' hlt':''}" data-sec="${sec}">${l}</span>`}).join('')};
 /* answer buttons inside our scenes are ours, not the global demo handler's */
 const own=(rp,onAnswer)=>{$$('button[data-a]',rp).forEach(b=>{const a=b.dataset.a;b.removeAttribute('data-a');b.dataset.b=a;b.onclick=e=>{e.stopPropagation();const d=rp.querySelector('.done');if(d)d.textContent=a==='Deny'?'Denied. It was told not to run it.':'Allowed. Claude is running pytest.';onAnswer?.(a)}});
   rp.insertAdjacentHTML('beforeend','<div class="done">Allowed. Claude is running pytest.</div>')};
@@ -121,7 +122,7 @@ let s=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={}
 const atTop=()=>s<8;
 
 /* hero: a click opens the story and the card can flip to its file; left alone, it plays by itself */
-const hero=(()=>{let tm=[],last=-1;
+const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources','bar','blocks','alerts'];
   const later=(fn,ms)=>tm.push(setTimeout(fn,ms)),stop=()=>{tm.forEach(clearTimeout);tm=[]},arm=ms=>{stop();if(!reduce)later(cycle,ms)};
   const pick=(p,user)=>{const i=+p.dataset.i,d=D[i],t=TILE[S[i][4]];
     heroClose=openOver(stage,p,`<div class="tell" style="--tile:${t}"><div class="flip"><div class="inner">${popRich(i,'<button type="button" class="fl2" data-flip>See the file</button>')}<div class="file"><div class="fh"><span>~/.config/spotter/spotters/${slug(d.t)}.json</span><button type="button" data-flip>Back</button></div><pre>${fileHTML(i)}</pre></div></div></div>
@@ -136,10 +137,15 @@ const hero=(()=>{let tm=[],last=-1;
     if(stage._open){heroClose?.();later(cycle,600);return}
     const vis=ps.filter(p=>!p.hidden);
     let k;do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
-    later(()=>$('.flip',ov).classList.add('back'),1700);
-    later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre),pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
-      pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2320);
-    later(()=>heroClose(),4880);later(cycle,6600)};
+    /* two kinds of play, never the same twice running: flip to the file and light one part of it, or press the card's own button */
+    const mode=lastMode==='act'||Math.random()<.65?'file':'act',sec=FOCUS[(FOCUS.indexOf(lastSec)+1+Math.floor(Math.random()*(FOCUS.length-1)))%FOCUS.length];lastMode=mode;
+    if(mode==='file'){lastSec=sec;
+      later(()=>{$$('.file .ln',ov).forEach(l=>l.classList.toggle('hlt',l.dataset.sec===sec));$('.flip',ov).classList.add('back')},1500);
+      later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre);if(!ls.length)return;const pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
+        pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2100);
+      later(()=>heroClose(),3800);later(cycle,5400)}
+    else{later(()=>{const b=$('.rp .acts button.pri',ov)||$('.rp .acts button[data-a]',ov);if(!b)return;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');b.click()},240)},1700);
+      later(()=>heroClose(),3700);later(cycle,5300)}};
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});

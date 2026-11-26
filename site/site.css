@@ -109,9 +109,10 @@ svg{flex:none}
 .flip .file pre{flex:1;min-height:0;margin:0;overflow:auto;font:11.5px/1.6 var(--mono);scrollbar-width:thin;scrollbar-color:#48484a transparent}
 .flip .file button{height:28px;padding:0 12px;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:500 12.5px var(--sans);cursor:pointer}
 .ln{display:block;white-space:pre}
-.hlt{background:rgba(255,214,10,.18);box-shadow:-14px 0 0 rgba(255,214,10,.18),14px 0 0 rgba(255,214,10,.18)}
+.hlt{background:rgba(var(--h),.18);box-shadow:-14px 0 0 rgba(var(--h),.18),14px 0 0 rgba(var(--h),.18)}
+.ln{--h:255,214,10}.ln[data-sec=sources]{--h:48,176,199}.ln[data-sec=bar]{--h:255,159,10}.ln[data-sec=blocks]{--h:191,90,242}   /* the anatomy's colours */
 .hlt.ping{animation:ping .9s var(--ease)}
-@keyframes ping{30%{background:rgba(255,214,10,.45);box-shadow:-14px 0 0 rgba(255,214,10,.45),14px 0 0 rgba(255,214,10,.45)}}
+@keyframes ping{30%{background:rgba(var(--h),.45);box-shadow:-14px 0 0 rgba(var(--h),.45),14px 0 0 rgba(var(--h),.45)}}
 
 /* ---- get Spotter + footer ---- */
 .get{display:grid;justify-items:center;gap:22px;padding:22vh 24px 18vh;text-align:center;scroll-snap-align:start}
