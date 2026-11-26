@@ -2,7 +2,8 @@
 // node tools/build-site.mjs
 // ponytail: a small markdown subset (headings, paragraphs, lists, tables, fences, inline code/bold/italic/links);
 // swap in a real parser if the docs start using more.
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const root=new URL('..',import.meta.url).pathname,read=p=>readFileSync(root+p,'utf8');
 const REPO='https://github.com/samarthpatel24/Spotter/blob/main/';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -17,6 +18,8 @@ const inline=(s,from)=>{const codes=[];s=s.replace(/`([^`]+)`/g,(_,c)=>`\u0000${
 /* small labels over the docs' sections (headings ending "(native app)" get "Native app") */
 const EY={'overview':'Get started','quick-start':'Get started','the-file':'Format','sources-and-values':'Format','settingsjson':'Setup','blocks':'Reference','alerts':'Reference','looks-and-states':'Reference','command-line':'Reference'};
 const LOOKS=[['system','System'],['pitwall','Pit wall'],['paper','Paper'],['night','Night'],['papaya','Papaya'],['green','Racing green'],['graphite','Graphite'],['dune','Dune'],['signal','Signal']];
+/* a .webp's pixel size from its header (VP8X, as cwebp writes them), halved: the renders are 2x */
+const webpSize=src=>{const b=readFileSync(root+'site'+src);if(b.toString('latin1',12,16)!=='VP8X')throw Error(src+': expected a VP8X webp');return[(b.readUIntLE(24,3)+1)/2,(b.readUIntLE(27,3)+1)/2].map(Math.round)};
 /* a site/ path in the markdown (../site/media/x.webp) is served from the site root (/media/x.webp) */
 const asset=(href,from)=>{const p=new URL(href,'file:///'+from).pathname.slice(1);return p.startsWith('site/')?p.slice(4):link(href,from)};
 /* JSON colours, as on the landing: keys, strings, numbers and literals; one pass so nothing inside a string is touched */
@@ -32,7 +35,8 @@ function md(src,from){
     /* ![alt](src) on its own line: a popover picture beside the text; title "looks" adds a switch for every look */
     const im=l.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]+)")?\)$/);
     if(im){flush();const src=asset(im[2],from);
-      out.push(`<figure class="shot${im[3]==='looks'?' looks':''}"><img src="${esc(src)}" alt="${esc(im[1])}" loading="lazy" decoding="async">${im[3]==='looks'?`<figcaption role="group" aria-label="Looks">${LOOKS.map(([id,n],k)=>`<button type="button" data-look="${id}" aria-pressed="${!k}">${n}</button>`).join('')}</figcaption>`:''}</figure>`);i++;continue}
+      const [w,h]=webpSize(src);   // its real size, so the page doesn't shift when it loads
+      out.push(`<figure class="shot${im[3]==='looks'?' looks':''}"><img src="${esc(src)}" alt="${esc(im[1])}" width="${w}" height="${h}" loading="lazy" decoding="async">${im[3]==='looks'?`<figcaption role="group" aria-label="Looks">${LOOKS.map(([id,n],k)=>`<button type="button" data-look="${id}" aria-pressed="${!k}">${n}</button>`).join('')}</figcaption>`:''}</figure>`);i++;continue}
     const h=l.match(/^(#{1,3})\s+(.*)/);
     if(h){flush();const n=h[1].length;let t=inline(h[2],from);const id=slug(t);let ey=EY[id]||'';   // the id keeps the full heading, so old links still land
       if(n===2&&/\s*\(native app\)$/.test(t)){t=t.replace(/\s*\(native app\)$/,'');ey='Native app'}
@@ -55,8 +59,9 @@ const page=(title,desc,current,body)=>`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- page transitions live here, not in the stylesheet: a page shown before its stylesheet loads would skip them -->
-<style>@view-transition{navigation:auto}.nav{view-transition-name:nav}.nav .tab{view-transition-name:nav-tab}::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.16,1,.3,1)}h1{view-transition-name:title}::view-transition-group(title){animation:none}::view-transition-old(root),::view-transition-old(title){animation:.3s ease-in both vt-out}::view-transition-new(title){animation:.56s cubic-bezier(.16,1,.3,1) .06s both vt-in}::view-transition-new(root){animation:.56s cubic-bezier(.16,1,.3,1) .16s both vt-in}@keyframes vt-out{to{opacity:0;transform:scale(.97)}}@keyframes vt-in{from{opacity:0;transform:translateY(18px)}}@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
+<!-- page transitions live here, not in the stylesheet (a page shown before its stylesheet loads would skip them); each title is its own, so one never squashes into the other. Links prerender on hover, so the next page is ready when you click -->
+<style>@view-transition{navigation:auto}.nav{view-transition-name:nav}.nav .tab{view-transition-name:nav-tab}::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.16,1,.3,1)}h1{view-transition-name:match-element;view-transition-class:title}::view-transition-old(root){animation:.2s ease-in both vt-out}::view-transition-old(*.title){animation:.12s ease-in both vt-out}::view-transition-new(*.title){animation:.42s cubic-bezier(.16,1,.3,1) .1s both vt-in}::view-transition-new(root){animation:.42s cubic-bezier(.16,1,.3,1) .12s both vt-in}@keyframes vt-out{to{opacity:0;transform:scale(.97)}}@keyframes vt-in{from{opacity:0;transform:translateY(18px)}}@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <title>${title}</title>
 <meta name="description" content="${desc}">
 <meta property="og:type" content="website">
@@ -104,4 +109,7 @@ writeFileSync(root+'site/changelog.html',page('Spotter changelog','What changed 
   `<main id="main" class="doc one"><article class="prose">${log.html}</article></main>`));
 writeFileSync(root+'site/404.html',page('Page not found · Spotter','This page does not exist.','',
   `<main id="main" class="doc one"><article class="prose"><h1>Page not found</h1><p>Nothing lives at this address. Go <a href="/">back to Spotter</a>, or read the <a href="/docs">docs</a>.</p></article></main>`));
+/* every page's CSS and JS carry a hash of their contents (?v=…), so browsers keep them a year and fetch again only when they change */
+const ver=f=>createHash('sha256').update(readFileSync(root+'site/'+f)).digest('hex').slice(0,10);
+for(const f of readdirSync(root+'site').filter(f=>f.endsWith('.html'))){const p=root+'site/'+f,t=readFileSync(p,'utf8'),u=t.replace(/(href|src)="\/([a-z]+\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g,(_,a,n)=>`${a}="/${n}?v=${ver(n)}"`);if(u!==t)writeFileSync(p,u)}
 console.log(`docs.html: ${docs.toc.length} sections · changelog.html, 404.html written`);
