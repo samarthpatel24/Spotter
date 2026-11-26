@@ -7,7 +7,7 @@ Thanks for looking. Spotter is small on purpose: plain files, few moving parts, 
 - **`app/Spotter.swift`** is the Mac app: the menu bar items, the popover panel, the Spotter window, system-wide shortcuts, notifications, the WhatsApp window and a small `spotter://` server that answers the same `/api` routes as the dev server.
 - **`web/demo.html`** is the engine and the popover. The app loads it with `?app=1` in a hidden web view: it reads the spotter files, polls sources, runs alerts and tells the app what to draw. In a browser it also draws a mock desktop, which is the prototype.
 - **`web/home.html`** is the Spotter window (welcome, New spotter, Settings). It only draws; the engine sends it state and runs its buttons.
-- **`web/spotter.css`** and **`web/kit.js`** are the design system and shared builders. `design/` holds the design pages and [DESIGN.md](design/DESIGN.md).
+- **`web/spotter.css`** and **`web/kit.js`** are the design system and shared builders.
 - **`claude-plugin/`** is the Claude Code plugin; `.claude-plugin/marketplace.json` lets `/plugin` install it from this repo.
 
 ## Run it
@@ -17,7 +17,7 @@ app/build.sh && open app/build/Spotter.app     # the Mac app (rebuild after any 
 cd web && python3 serve.py                     # the browser prototype: http://127.0.0.1:8791/demo.html
 ```
 
-Use a scratch folder so your own spotters stay untouched: `SPOTTER_DIR=/tmp/spotters python3 serve.py 8792`. The design pages are at `/design/system.html`, `/design/app.html`, `/design/brand.html` and `/design/directions.html`.
+Use a scratch folder so your own spotters stay untouched: `SPOTTER_DIR=/tmp/spotters python3 serve.py 8792`.
 
 App switches, all optional:
 

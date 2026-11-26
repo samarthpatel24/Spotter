@@ -612,7 +612,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;backgr
 /* ---------- App themes: the whole app's style, picked in the Spotter window ("theme" in settings.json).
    Set data-theme on each app surface root (.pop, .switch, the banners' box, the Spotter window's body). The menu bar is never themed.
    They may change shape, type, layout and motion, unlike looks. A spotter's own look (data-look other than system) keeps its colours
-   inside the theme's shapes. Native is no data-theme at all. Previews: design/directions.html ---------- */
+   inside the theme's shapes. Native is no data-theme at all.  ---------- */
 /* each theme's rules stop at a nested themed surface (the theme picker's previews), via @scope */
 /* grid themes: value blocks sit two to a row, everything else spans */
 @scope (:is([data-theme=instrument],[data-theme=glass],[data-theme=soft])) to ([data-theme]){

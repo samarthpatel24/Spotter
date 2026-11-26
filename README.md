@@ -68,7 +68,7 @@ Spotter reads only the sources you add and keeps everything on your Mac. It send
 
 ## Develop
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the browser prototype, the checks and how the app is put together. The design system is in [design/](design/DESIGN.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the browser prototype, the checks and how the app is put together.
 
 ## License
 
