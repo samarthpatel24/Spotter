@@ -75,16 +75,19 @@ const hop=b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop'
 const fall=(all,p)=>{const ps=all.filter(q=>!q.hidden);ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.3/Math.max(1,rows-1)-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''})};
 
 /* an overlay that grows out of the clicked box; any click closes it except on a button */
-const openOver=(h,p,html,after)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.innerHTML=html;h.append(o);
+const openOver=(h,p,html,after,user)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.setAttribute('role','dialog');o.setAttribute('aria-label',p.getAttribute('aria-label'));o.innerHTML=html;h.append(o);
+  const wl=$('.wall',h);wl.inert=true;   // the boxes behind stay out of the tab order while a card is open
   const card=o.querySelector('.flip'),r=p.getBoundingClientRect(),cr=card.getBoundingClientRect();card.style.transformOrigin='0 0';
   card.animate([{transform:`translate(${r.left-cr.left}px,${r.top-cr.top}px) scale(${r.width/cr.width},${r.height/cr.height})`,opacity:.4},{transform:'none',opacity:1}],{duration:725,easing:'cubic-bezier(.16,1,.3,1)'});
-  requestAnimationFrame(()=>o.classList.add('on'));p.style.visibility='hidden';after?.(o);
+  requestAnimationFrame(()=>o.classList.add('on'));p.style.visibility='hidden';after?.(o);if(user)o.querySelector('button')?.focus({preventScroll:true});
   const close=fast=>{if(!o.isConnected||o._closing)return;o._closing=1;removeEventListener('keydown',esc);const fb=fast!==true&&o.querySelector('.flip.back');if(fb){fb.classList.remove('back');setTimeout(shrink,515)}else shrink()};
   const shrink=()=>{const r2=p.getBoundingClientRect(),c2=card.getBoundingClientRect();
     /* it shrinks back onto its own box, stays solid until it is nearly there, then hands over to the box */
     card.animate([{transform:'none',opacity:1},{opacity:1,offset:.72},{transform:`translate(${r2.left-c2.left}px,${r2.top-c2.top}px) scale(${r2.width/c2.width},${r2.height/c2.height})`,opacity:0}],{duration:475,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-    o.classList.remove('on');setTimeout(()=>p.style.visibility='',340);setTimeout(()=>{o.remove();h._open=0;h.classList.remove('open')},475)};
+    o.classList.remove('on');const back=o.contains(document.activeElement);setTimeout(()=>{p.style.visibility='';wl.inert=false;if(back)p.focus({preventScroll:true})},340);setTimeout(()=>{o.remove();h._open=0;h.classList.remove('open')},475)};
   const esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
+  o.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const fs=[...o.querySelectorAll('button')].filter(b=>!b.closest('[inert]')),i=fs.indexOf(document.activeElement);   // Tab stays inside the open card
+    if(fs.length&&(e.shiftKey?i<=0:i===fs.length-1)){e.preventDefault();(e.shiftKey?fs.at(-1):fs[0]).focus({preventScroll:true})}});
   o.addEventListener('click',e=>{if(!e.target.closest('button'))close()});
   return close};
 
@@ -120,13 +123,16 @@ const atTop=()=>s<8;
 /* hero: a click opens the story and the card can flip to its file; left alone, it plays by itself */
 const hero=(()=>{let tm=[],last=-1;
   const later=(fn,ms)=>tm.push(setTimeout(fn,ms)),stop=()=>{tm.forEach(clearTimeout);tm=[]},arm=ms=>{stop();if(!reduce)later(cycle,ms)};
-  const pick=p=>{const i=+p.dataset.i,d=D[i],t=TILE[S[i][4]];
+  const pick=(p,user)=>{const i=+p.dataset.i,d=D[i],t=TILE[S[i][4]];
     heroClose=openOver(stage,p,`<div class="tell" style="--tile:${t}"><div class="flip"><div class="inner">${popRich(i,'<button type="button" class="fl2" data-flip>See the file</button>')}<div class="file"><div class="fh"><span>~/.config/spotter/spotters/${slug(d.t)}.json</span><button type="button" data-flip>Back</button></div><pre>${fileHTML(i)}</pre></div></div></div>
       <div><div class="tl"><h3>What happened</h3>${d.tl.map(([tm,x],k)=>`<div class="step${k===d.tl.length-1?' hot':''}"><time>${tm}</time><span>${x}</span></div>`).join('')}</div><div class="rule"><h3>The rule that called it</h3><pre>"alerts": [${paint(one(d.rule))}]</pre></div></div></div>`,
     o=>{$$('.step',o).forEach((x,k)=>setTimeout(()=>x.classList.add('in'),137+k*158));setTimeout(()=>$('.rule',o).classList.add('in'),137+d.tl.length*158);
-      o.addEventListener('click',e=>{if(e.target.closest('[data-flip]'))$('.flip',o).classList.toggle('back')})})};
-  const ps=wall(stage,p=>{if(atTop())pick(p)});
+      const f=$('.flip',o),face=()=>{const b=f.classList.contains('back');$('.rp',f).inert=b;$('.file',f).inert=!b;return b};face();   // only the face you can see takes focus
+      new MutationObserver(()=>{const b=face();if(o.contains(document.activeElement)||document.activeElement===document.body&&user)$(b?'.file [data-flip]':'.rp [data-flip]',f)?.focus({preventScroll:true})}).observe(f,{attributes:true,attributeFilter:['class']});
+      o.addEventListener('click',e=>{if(e.target.closest('[data-flip]'))f.classList.toggle('back')})},user)};
+  const ps=wall(stage,p=>{if(atTop())pick(p,true)});
   const cycle=()=>{if(!atTop()||document.hidden)return;
+    if($('.wall',stage).contains(document.activeElement)){later(cycle,6600);return}   // a keyboard visitor is on a box: don't take their focus
     if(stage._open){heroClose?.();later(cycle,600);return}
     const vis=ps.filter(p=>!p.hidden);
     let k;do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);

@@ -1,4 +1,4 @@
-// Tiny Chrome driver for checks: node cdp.mjs <url> <steps.json> ; steps: [["key","Space",{"alt":1}],["type","cla"],["wait",500],["eval","js"],["shot","out.png"],["click","css"],["size",390,800]]
+// Tiny Chrome driver for checks: node cdp.mjs <url> <steps.json> ; steps: [["key","Space",{"alt":1}],["type","cla"],["wait",500],["eval","js"],["shot","out.png"],["click","css"],["size",390,800],["cdp","Method",{}]]
 import {spawn} from 'node:child_process';
 import {writeFileSync,readFileSync,mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -20,11 +20,12 @@ const MOD={alt:1,ctrl:2,meta:4,shift:8};
 for(const [kind,a,b] of steps){
  if(kind==='wait')await wait(a);
  else if(kind==='key'){const m=Object.keys(b||{}).reduce((x,k)=>x|MOD[k],0);const code=a,key=b?.key||(code.startsWith('Key')?code.slice(3).toLowerCase():code.startsWith('Digit')?code.slice(5):{Space:' ',Enter:'Enter',Escape:'Escape',ArrowDown:'ArrowDown',ArrowUp:'ArrowUp',Backspace:'Backspace'}[code]||code);
-  const vk={Space:32,Enter:13,Escape:27,ArrowDown:40,ArrowUp:38,Backspace:8}[code]||(code.startsWith('Key')?code.charCodeAt(3):code.startsWith('Digit')?code.charCodeAt(5):0);
+  const vk={Space:32,Enter:13,Escape:27,ArrowDown:40,ArrowUp:38,ArrowLeft:37,ArrowRight:39,Tab:9,Backspace:8}[code]||(code.startsWith('Key')?code.charCodeAt(3):code.startsWith('Digit')?code.charCodeAt(5):0);
   await send('Input.dispatchKeyEvent',{type:'rawKeyDown',modifiers:m,code,key,windowsVirtualKeyCode:vk});await send('Input.dispatchKeyEvent',{type:'keyUp',modifiers:m,code,key,windowsVirtualKeyCode:vk});await wait(150)}
  else if(kind==='type'){await send('Input.insertText',{text:a});await wait(150)}
  else if(kind==='click'){await send('Runtime.evaluate',{expression:`document.querySelector(${JSON.stringify(a)}).click()`});await wait(300)}
  else if(kind==='eval'){const r=await send('Runtime.evaluate',{expression:a,returnByValue:true});console.log(a.slice(0,60),'=>',JSON.stringify(r.result?.result?.value??r.result?.exceptionDetails?.text))}
+ else if(kind==='cdp'){const r=await send(a,b||{});if(r.error)console.log(a,'=>',r.error.message)}   // any DevTools method, e.g. ["cdp","Emulation.setEmulatedMedia",{"features":[{"name":"prefers-reduced-motion","value":"reduce"}]}]
  else if(kind==='size'){await send('Emulation.setDeviceMetricsOverride',{width:a,height:b,deviceScaleFactor:1,mobile:false});await wait(300)}
  else if(kind==='shot'){const r=await send('Page.captureScreenshot',{format:'png'});writeFileSync(a,Buffer.from(r.result.data,'base64'))}}
 console.log('errors:',logs.length?logs:'none');ws.close();ch.kill();process.exit(0);
