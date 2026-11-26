@@ -38,8 +38,7 @@ body.app{background:transparent!important}body.app #bar,body.app .desk,body.app 
 body.app #float{top:16px;left:16px!important}body.app #pop{max-width:none;max-height:var(--maxh,700px)}body.app #sw .switch{max-width:none;flex:none}
 body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{display:none}
 #notes{position:fixed;top:36px;right:12px;z-index:7;display:grid;gap:10px;width:min(344px,calc(100vw - 24px))}
-.rule-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:var(--surface)}.rule-row+.rule-row{margin-top:4px}
-.rule-row>div{flex:1;min-width:0}.rule-row code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}.rule-row small{display:block;font-size:var(--t-cap);color:var(--fg-3)}
+.rows .lrow b code{font:500 var(--t-sec) var(--font-code);color:var(--fg)}
 .hint{font-size:var(--t-cap);color:var(--fg-3)}
 .lnk{margin-top:6px;padding:0;border:0;background:none;color:var(--fg-3);font-size:var(--t-sec);text-decoration:underline;cursor:pointer}
 /* popover */
@@ -51,15 +50,18 @@ body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{di
 .pop-meta.t{color:var(--accent)}
 .sd{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--good);vertical-align:1px}.sd.bad{background:var(--bad)}.sd.wait{background:var(--fg-3)}
 .blk.v{padding-block:2px}
-.blk.raw{padding:0}.blk.raw>.bt{padding:8px 8px 0}
+.blk.raw{padding:0}
 .blk>.notice{margin:0}
 .none{margin:0;padding:2px 8px;font-size:var(--t-sec);color:var(--fg-3)}
 .log li.nt{grid-template-columns:1fr}
-.row-btns{display:flex;gap:6px;margin-top:6px}
+.row-btns{display:flex;align-items:center;gap:6px;margin-top:6px}
 .tbl .btn+.btn{margin-left:6px}
 /* edit mode */
-.bt{display:flex;align-items:center;gap:2px;margin:0 0 6px}
-.bt code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--t-cap) var(--font-code);color:var(--fg-3)}
+.ed-top{display:flex;align-items:center;gap:8px;padding:2px 8px 8px}.ed-top .seg{flex:none}
+.ed-note{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-cap);color:var(--fg-3);text-align:right}.ed-note code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}
+.rows .lrow{gap:8px;padding:4px 4px 4px 6px}
+.rows .lrow.flash{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rows .lrow .btn{flex:none}
 .ib.up svg,.ib.down svg{transform:rotate(90deg)}
 .ib:disabled{opacity:.3;pointer-events:none}
 .pal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -80,7 +82,7 @@ body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{di
 .chg .o{color:var(--bad);text-decoration:line-through}.chg .n{color:var(--good)}
 .fx{margin:0;font-size:var(--t-sec);color:var(--fg-2)}.fx b{color:var(--fg)}
 .ed .acts{display:flex;gap:6px}
-.ed .chips .chip{font-family:var(--font)}
+.ed .chip[data-act=field]{font-family:var(--font-code);font-size:var(--t-cap)}
 /* clips: a live, cropped view of one element on a local page */
 .cv{position:relative;height:120px;overflow:hidden;border-radius:8px;background:var(--surface)}
 .cv iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;visibility:hidden}
@@ -401,7 +403,7 @@ const srcOf=(p,b)=>b?.from||firstSrc(p);
 const dataOf=(p,b)=>{const s=srcOf(p,b);return s?R(p.id).data[s]:undefined};
 const loc=(p,b,init)=>LOC[p.id+'/'+b.id]??=init();
 const tinit=b=>()=>({mode:'focus',rem:parseDur(b.focus||'25m'),run:false,laps:0});
-const ui={id:null,edit:false,ed:null,open:{},allFields:false,wa:{},waTab:{}};let toastMsg='',toastUntil=0,busy=false,flash={pid:null,ids:new Set(),until:0};
+const ui={id:null,edit:false,tab:'blocks',ed:null,open:{},allFields:false,wa:{},waTab:{}};let toastMsg='',toastUntil=0,busy=false,flash={pid:null,ids:new Set(),until:0};
 const toast=m=>{toastMsg=m;toastUntil=Date.now()+4000};
 let DEF_LOOK=store.get('spotter-look','system');if(!LOOKS.some(l=>l[0]===DEF_LOOK))DEF_LOOK='system';
 
@@ -455,7 +457,7 @@ const BR={
     return`<td${c.align==='right'?' class="r"':''}>${x}</td>`}).join('')}</tr>`;
    const acts=(b.actions||[]).filter(a=>!a.when||ev(a.when,r,d,r));
    if(acts.length)h+=`<tr class="act"><td colspan="${cols.length}">${acts.map(a=>btn(esc(a.label),'call',b,ri,a.primary?'pri':'').replace('data-act',`data-call="${esc(a.call)}" data-act`)).join('')}</td></tr>`});
-  return{aside:`${rows.length} rows`,inner:h+'</tbody></table>'}},
+  return{aside:rows.length>6?`${rows.length} rows`:'',inner:h+'</tbody></table>'}},
  log(p,b,d){const it=ev(b.value,d);if(!Array.isArray(it))return{inner:none('No lines yet')};
   return{aside:`last ${Math.min(it.length,b.last||6)}`,inner:`<ul class="log">${it.slice(-(b.last||6)).reverse().map(x=>{const o=typeof x==='string'?{text:x}:x;let c=o.cls||'';
    if(!c&&b.colors)for(const[re,cc]of Object.entries(b.colors))if(new RegExp(re,'i').test(o.text)){c=cc;break}
@@ -517,8 +519,10 @@ function stateOf(p){if(p._err)return{text:'File error',cls:'bad'};const s0=first
   const s=p.status||{};if(s.alive&&ev(s.alive,d)===false)return{text:'Stopped',cls:'bad'};
   if(s.age&&ev(s.age,d)>parseDur(s.stale_after||'10m'))return{text:'Stale',cls:'warn'}}
  if(p.bar?.alert&&ev(p.bar.alert,d))return{text:'Needs you',cls:'warn'};
- if(p.status?.word&&d){const w=String(ev(p.status.word,d)??''),t=p.status.tone?String(ev(p.status.tone,d)??''):w;return{text:w.replace(/_/g,' '),cls:TONE[t.toLowerCase()]||''}}
- return s0?{text:'Live',cls:'live'}:{text:'On this Mac',cls:'idle'}}
+ if(p.status?.word&&d){const w=String(ev(p.status.word,d)??''),t=p.status.tone?String(ev(p.status.tone,d)??''):w;return{text:w&&human(w),cls:TONE[t.toLowerCase()]||''}}
+ if(s0)return{text:'Live',cls:'live'};
+ /* saved on this Mac: no state word unless a timer runs; a paused timer dims the bar item */
+ const T=p.blocks.filter(b=>b.type==='timer');return T.some(b=>LOC[p.id+'/'+b.id]?.run)?{text:'Running',cls:'run'}:{text:'',cls:T.length?'idle':''}}
 function barParts(p){const st=stateOf(p),d=dataOf(p),bl=(p.bar?.blocks||[]).map(id=>p.blocks.find(b=>b.id===id)).filter(b=>b&&MINI[b.type]);
  let h=I[p.icon]||I.dot;for(const b of bl){try{h+=MINI[b.type](p,b,dataOf(p,b))}catch{}}
  const badge=p.bar?.badge&&d?+ev(p.bar.badge,d)||0:0;
@@ -568,7 +572,7 @@ function dropNote(n){clearTimeout(n._t);n.classList.remove('in');n.classList.add
 const ruleText=r=>{const c=condOf(r),w=esc(r.when||''),f=r.for?` for ${esc(r.for)}`:'';
  return({above:`<code>${w}</code> above ${esc(r.above)}${f}`,below:`<code>${w}</code> below ${esc(r.below)}${f}`,is:`<code>${w}</code> is ${esc(JSON.stringify(r.is))}${f}`,changes:`<code>${w}</code> changes`,offline:`Goes offline${f}`,needs_you:`Needs you${f}`})[c]||'Not a rule'};
 function alertsHTML(p){const A=Array.isArray(p.alerts)?p.alerts:[],q=SETTINGS.quiet_hours;
- return`<section class="blk"><div class="blk-h"><span class="cap">Alerts</span><span>alerts</span></div>${A.length?A.map((r,i)=>`<div class="rule-row"><div>${ruleText(r)}<small>${esc(({peek:'Peek in the bar',quiet:'Tint only',banner:'Peek and banner'})[r.show||'peek'])} · “${esc(sayOf(p,r,condOf(r),'…'))}”${r.quiet?` · then quiet for ${esc(r.quiet)}`:''}</small></div><button class="btn ghost" type="button" data-act="alert-test" data-arg="${i}">Test</button></div>`).join(''):none('No alerts. Add one to the file, or ask Claude.')}
+ return`<section class="blk"><div class="blk-h"><span class="cap">Alerts</span><span>${A.length?`${A.length} rule${A.length>1?'s':''}`:''}</span></div>${A.length?`<div class="rows">${A.map((r,i)=>`<div class="lrow">${sym('bell',28)}<div><b>${ruleText(r)}</b><small>${esc(({peek:'Peek in the bar',quiet:'Tint only',banner:'Peek and banner'})[r.show||'peek'])} · “${esc(sayOf(p,r,condOf(r),'…'))}”${r.quiet?` · then quiet for ${esc(r.quiet)}`:''}</small></div><button class="btn ghost" type="button" data-act="alert-test" data-arg="${i}">Test</button></div>`).join('')}</div>`:none('No alerts. Add one to the file, or ask Claude.')}
  <div class="row-btns"><button class="btn" type="button" data-act="cfg">Edit alerts in the file</button><span class="hint">${q?`Quiet hours ${esc(q)}: tint only.`:'No quiet hours set.'}</span></div></section>`}
 const subOf=p=>{if(p._ph)return'Not loaded yet';const d=dataOf(p),s=p.subtitle&&d?ev(p.subtitle,d):null;if(s!=null)return String(s);
  const s0=firstSrc(p);return s0?p.sources[s0].url.replace(/^\w+:\/\//,''):'Saved on this Mac'};
@@ -580,20 +584,25 @@ function lookHTML(p){const L=lookOf(p);return`<section class="blk"><div class="b
   `<button class="chip look" type="button" data-act="look-theme" data-arg="${id}" aria-pressed="${L.theme===id}">${swatch(id)}${name}</button>`).join('')}</div>
  <div class="chips" style="margin-top:8px">${[['plain','Plain figures'],['flap','Flap figures']].map(([f,t])=>`<button class="chip look" type="button" data-act="look-fig" data-arg="${f}" aria-pressed="${L.figures===f}">${t}</button>`).join('')}</div></section>`}
 const fl=(p,id)=>flash.pid===p.id&&flash.ids.has(id)&&Date.now()<flash.until;
-function tools(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${esc(b.id)}"`;
- return`<div class="bt"><code>${esc(b.type)} · ${esc(b.id)}</code>
-  <button class="ib up" type="button" data-act="up" ${B} aria-label="Move ${esc(b.id)} up"${i?'':' disabled'}>${I.back}</button>
-  <button class="ib down" type="button" data-act="down" ${B} aria-label="Move ${esc(b.id)} down"${i<p.blocks.length-1?'':' disabled'}>${I.next}</button>
-  <button class="ib" type="button" data-act="pin" ${B} aria-label="Show ${esc(b.id)} in the menu bar" aria-pressed="${pin}"${MINI[b.type]?'':' disabled'}>${I.pin}</button>
-  <button class="ib" type="button" data-act="bedit" ${B} aria-label="Edit ${esc(b.id)}">${I.pen}</button>
-  <button class="ib" type="button" data-act="del" ${B} aria-label="Remove ${esc(b.id)}">${I.x}</button></div>`}
+const BIC=Object.fromEntries(PAL.map(([t,ic])=>[t,ic]));
+const bsub=b=>{const v=b.value??b.history??b.rows??b.y??b.page??b.url,w=typeof v==='string'?(v[0]==='='?'expression':v):b.items?`${b.items.length} items`:'';return b.type+(w?' · '+w:'')};
+function brow(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${esc(b.id)}"`,t=esc(b.title||b.id);
+ return`<div class="lrow${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}">${sym(BIC[b.type]||'blank',28)}<div><b>${t}</b><small>${esc(bsub(b))}</small></div>
+  <button class="ib up" type="button" data-act="up" ${B} aria-label="Move ${t} up"${i?'':' disabled'}>${I.back}</button>
+  <button class="ib down" type="button" data-act="down" ${B} aria-label="Move ${t} down"${i<p.blocks.length-1?'':' disabled'}>${I.next}</button>
+  <button class="ib" type="button" data-act="pin" ${B} aria-label="Show ${t} in the menu bar" aria-pressed="${pin}"${MINI[b.type]?'':' disabled'}>${I.pin}</button>
+  <button class="ib" type="button" data-act="bedit" ${B} aria-label="Edit ${t}">${I.pen}</button>
+  <button class="ib" type="button" data-act="del" ${B} aria-label="Remove ${t}">${I.x}</button></div>`}
+const TABS=[['blocks','Blocks'],['alerts','Alerts'],['look','Look'],['shortcut','Shortcut']];
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
- if(ui.edit)h.push(['n-edit',`<div class="notice">${I.file}<div>Editing <b>${esc(fileOf(p.id))}</b>. Each change here is written to that file, the same file Claude edits.</div></div>`],['look',lookHTML(p)],['hk',hotkeyHTML(p)],['alerts',alertsHTML(p)]);
+ if(ui.edit){h.push(['ed-top',`<div class="ed-top"><div class="seg" role="group" aria-label="Edit ${esc(p.name)}">${TABS.map(([k,t])=>`<button type="button" data-act="tab" data-arg="${k}" aria-pressed="${ui.tab===k}">${t}</button>`).join('')}</div><p class="ed-note" title="${esc(fileOf(p.id))}">Saves to <code>${esc(p.id)}.json</code></p></div>`]);
+  if(ui.tab==='look')return h.push(['look',lookHTML(p)]),h;if(ui.tab==='alerts')return h.push(['alerts',alertsHTML(p)]),h;if(ui.tab==='shortcut')return h.push(['hk',hotkeyHTML(p)]),h}
  if(s0&&!r.data[s0]&&r.err[s0])h.push(['n-err',`<div class="notice bad">${I.off}<div>${r.err[s0]==='app'?'This source lives in <b>Spotter.app</b>, the Mac app. Open the app to see it live.':r.err[s0]==='file'?'Open this page through <b>python3 serve.py</b> to read live sources.':`No answer from <b>${esc(p.sources[s0].url)}</b>. Is it running?`}</div></div>`]);
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
- p.blocks.forEach((b,i)=>{let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
-  h.push(['b:'+b.id,`<section class="blk${o.bare?' v':''}${o.raw?' raw':''}${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}">${ui.edit?tools(p,b,i):''}${o.bare||o.raw?'':`<div class="blk-h"><span class="cap">${esc(b.title||b.id)}</span><span>${o.aside!=null?esc(o.aside):''}</span></div>`}${o.inner}</section>`])});
+ if(ui.edit&&p.blocks.length)h.push(['rows',`<section class="blk"><div class="blk-h"><span class="cap">Blocks</span><span>The pin puts a block in the menu bar</span></div><div class="rows">${p.blocks.map((b,i)=>brow(p,b,i)).join('')}</div></section>`]);
+ if(!ui.edit)p.blocks.forEach((b,i)=>{let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
+  h.push(['b:'+b.id,`<section class="blk${o.bare?' v':''}${o.raw?' raw':''}${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}">${o.bare||o.raw?'':`<div class="blk-h"><span class="cap">${esc(b.title||b.id)}</span><span>${o.aside!=null?esc(o.aside):''}</span></div>`}${o.inner}</section>`])});
  if(ui.edit){const f=fieldsOf(dataOf(p)),shown=ui.allFields?f:f.slice(0,6);
   if(f.length)h.push(['fields',`<section class="blk"><div class="blk-h"><span class="cap">Add from ${esc(s0)}</span><span>${f.length} fields</span></div><div class="fcards">${shown.map(x=>fcardHTML(x,'fadd')).join('')}</div>${f.length>6?`<div class="row-btns"><button class="btn ghost" type="button" data-act="fall">${ui.allFields?'Fewer fields':`All ${f.length} fields`}</button></div>`:''}</section>`]);
   h.push(['pal',`<section class="blk"><div class="blk-h"><span class="cap">Add a block</span></div><div class="pal">${PAL.map(([t,ic,ds])=>`<button type="button" data-act="add" data-arg="${t}">${I[ic]}<span><b>${t}</b><small>${ds}</small></span></button>`).join('')}</div>
@@ -602,7 +611,7 @@ function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
 function footHTML(p){if(p._ph)return`<span class="pop-meta">${esc(p.id)}.json</span>`;const now=Date.now(),r=R(p.id);let upd;
  if(now<toastUntil)upd=`<span class="pop-meta t">${esc(toastMsg)}</span>`;
  else{const ss=Object.entries(p.sources||{});upd=`<span class="pop-meta">${ss.length?ss.map(([k,s])=>{const ok=r.at[k],e=r.err[k]&&!r.data[k];
-  return`<i class="sd ${e?'bad':ok?'':'wait'}"></i>${esc(k)} ${e?'offline':ok?Math.round((now-ok)/1000)+' s ago':'…'} · every ${esc(s.every||'5s')}`}).join('  '):'<i class="sd"></i>Saved on this Mac'}</span>`}
+  return`<i class="sd ${e?'bad':ok?'':'wait'}"></i>${esc(k)} ${e?'offline':ok?Math.round((now-ok)/1000)+' s ago':'…'} · every ${esc(s.every||'5s')}`}).join('  '):''}</span>`}
  return`<button class="btn${ui.edit?' pri':''}" type="button" data-act="edit">${ui.edit?'Done':'Edit'}</button><button class="btn ghost" type="button" data-act="cfg">File</button>${p.link?`<a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">Open</a>`:''}${upd}`}
 
 /* ---------------- the spotter file editor ---------------- */
@@ -644,10 +653,10 @@ function edInfo(){const e=ui.ed,p=byId(e.pid),c=candidate(),acts=ok=>`<div class
  return`<p class="ed-msg ok">Valid · ${ds.length} change${ds.length>1?'s':''}</p><ul class="chg">${ds.slice(0,6).map(([k,o,n])=>`<li>${esc(k)}: <span class="o">${show(o)}</span> → <span class="n">${show(n)}</span></li>`).join('')}${ds.length>6?`<li>and ${ds.length-6} more</li>`:''}</ul>
   <p class="fx">Apply updates <b>${esc(effects(ds,p,c.np).join(', '))}</b>.</p>`+acts(1)}
 function edHTML(p){const e=ui.ed,f=fieldsOf(dataOf(p)),tries=e.scope==='panel'?TRIES[p.template]||TRIES._:[];
- return`<div class="ed"><div class="fn">${I.file}${esc(fileOf(p.id))}${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(p.blocks[e.idx].id)}`}</div>
+ return`<div class="ed"><div class="fn" title="${esc(fileOf(p.id))}">${I.file}${esc(p.id)}.json${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(p.blocks[e.idx].id)}`}</div>
   <textarea id="edt" spellcheck="false" aria-label="${esc(fileOf(p.id))}">${esc(e.text)}</textarea><div id="edinfo" style="display:grid;gap:6px">${edInfo()}</div>
   ${tries.length?`<div class="sec-h" style="margin:6px 0 0">Ask for a change, as you would ask Claude</div><div class="chips">${tries.map((t,i)=>`<button class="chip" type="button" data-act="try" data-arg="${i}">${esc(t[0])}</button>`).join('')}</div>`:''}
-  ${f.length?`<div class="sec-h" style="margin:6px 0 0">Fields in “${esc(firstSrc(p))}” · click to insert the path</div><div class="fcards">${f.slice(0,12).map(x=>fcardHTML(x,'field')).join('')}</div>`:''}</div>`}
+  ${f.length?`<div class="sec-h" style="margin:6px 0 0">Fields in “${esc(firstSrc(p))}” · click to insert the path</div><div class="chips">${f.slice(0,16).map(x=>`<button class="chip" type="button" data-act="field" data-arg="${esc(x.path)}" title="${esc(x.label)}${x.v!=null?': '+esc(x.v):''}">${esc(x.path)}</button>`).join('')}</div>`:''}</div>`}
 function openEd(p,scope,idx,draft){const obj=scope==='panel'?strip(p):draft||p.blocks[idx],text=scope==='panel'&&p._err&&FILES.text[p.id]?FILES.text[p.id].trimEnd():JSON.stringify(obj,null,2);
  ui.ed={pid:p.id,scope,idx,isNew:!!draft,orig:text,text};renderPop();$('#edt')?.focus()}
 const setEdText=t=>{ui.ed.text=t;$('#edt').value=t;$('#edinfo').innerHTML=edInfo()};
@@ -658,7 +667,7 @@ function markChange(np,ds,verb){const ids=new Set();let bar=false;
  if([...ids].some(id=>np.bar?.blocks?.includes(id)))bar=true;flash={pid:np.id,ids,until:Date.now()+3000};
  if(ds.some(([k])=>k.startsWith('sources'))){RT[np.id]=undefined;delete AL[np.id]}if(ds.some(([k])=>k.startsWith('alerts')))delete AL[np.id];
  toast(`${verb} ${np.id}.json · ${ds.map(d=>d[0]).slice(0,2).join(', ')}${ds.length>2?' …':''}`);renderList();second(true);
- if(bar)callBar($('#bi-'+np.id),{tone:'run',hop:false});popEl.querySelector('.blk.flash')?.scrollIntoView({block:'nearest'})}
+ if(bar)callBar($('#bi-'+np.id),{tone:'run',hop:false});popEl.querySelector('.flash')?.scrollIntoView({block:'nearest'})}
 function mutate(p,fn){if(p._err)return toast(`Fix ${p.id}.json first, so this change does not overwrite it`);const old=clone(p);fn(p);const ds=diffPaths(strip(old),strip(p));if(ds.length)commit(p,ds)}
 
 /* ---------------- shell ---------------- */
@@ -675,11 +684,11 @@ function syncItems(){items.innerHTML=PANELS.map(p=>`<button class="bi" type="but
  `<button class="bi" type="button" id="bi-new" data-id="new" aria-haspopup="dialog" aria-expanded="false" aria-label="New spotter">${I.logo}</button>`;
  renderBars();if(ui.id)$('#bi-'+ui.id)?.classList.add('open')}
 function renderBars(){for(const p of PANELS){const bi=$('#bi-'+p.id);if(!bi)continue;const parts=barParts(p);setHTML(bi.firstElementChild,parts.h);
- bi.classList.toggle('warn',parts.st.cls==='warn');bi.classList.toggle('bad',parts.st.cls==='bad');bi.classList.toggle('loading',!!parts.st.loading);
- bi.setAttribute('aria-label',`${p.name}: ${parts.st.text}${parts.badge?`, ${parts.badge} new`:''}`)}nativeSync()}
+ bi.classList.toggle('warn',parts.st.cls==='warn');bi.classList.toggle('bad',parts.st.cls==='bad');bi.classList.toggle('loading',!!parts.st.loading);bi.classList.toggle('idle',parts.st.cls==='idle'&&!parts.st.loading);
+ bi.setAttribute('aria-label',`${p.name}${parts.st.text?': '+parts.st.text:''}${parts.badge?`, ${parts.badge} new`:''}`)}nativeSync()}
 function renderList(){plist.innerHTML=PANELS.map((p,i)=>`<li><button class="lrow" type="button" data-open="${p.id}">${sym(p.icon in I?p.icon:'dot',28)}<div><b>${esc(p.name)}</b><small>${p.blocks.length} block${p.blocks.length===1?'':'s'} · ${esc(p.id)}.json</small></div>${keysOf(p,i)}</button></li>`).join('')+
  `<li><button class="lrow" type="button" data-open="new">${sym('plus',28)}<div><b>New spotter</b><small>Templates</small></div><kbd>N</kbd></button></li>`}
-const head=(icon,name,sub,st)=>`${sym(icon in I?icon:'dot',32)}<div><h3 class="pop-t">${esc(name)}</h3><p class="pop-s">${esc(sub)}</p></div>${st?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}`;
+const head=(icon,name,sub,st)=>`${sym(icon in I?icon:'dot',32)}<div><h3 class="pop-t">${esc(name)}</h3><p class="pop-s">${esc(sub)}</p></div>${st?.text?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}`;
 function setHTML(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
 function patch(box,parts){const old=new Map([...box.children].map(el=>[el.dataset.k,el]));let prev=null;
  for(const[k,html]of parts){let el=old.get(k);old.delete(k);
@@ -706,7 +715,7 @@ function fitClip(f){const cv=f.parentElement,msg=cv.querySelector('.cm');let doc
 popEl.addEventListener('load',e=>{const f=e.target;if(f.tagName!=='IFRAME'||!f.closest('.cv'))return;try{const st=f.contentDocument.createElement('style');st.textContent='html{scrollbar-width:none}::-webkit-scrollbar{display:none}';f.contentDocument.head.append(st)}catch{}fitClip(f)},true);
 function place(){const b=$('#bi-'+ui.id);if(!b)return;const r=b.getBoundingClientRect(),w=popEl.offsetWidth;
  float.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}
-function show(id){if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign(ui,{id,edit:false,ed:null,allFields:false});
+function show(id){if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign(ui,{id,edit:false,tab:'blocks',ed:null,allFields:false});
  const b=$('#bi-'+id);b?.setAttribute('aria-expanded','true');b?.classList.add('open');float.hidden=false;
  popEl.children[1].replaceChildren();renderPop();place();if(!NATIVE.on)replay(popEl,'opening');nativeSize()}
 function hide(focusBack=true){if(!ui.id)return;const b=$('#bi-'+ui.id);b?.setAttribute('aria-expanded','false');b?.classList.remove('open');if(focusBack)b?.focus();
@@ -761,7 +770,8 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,arg=t.dataset.arg,b=p?.blocks.find(x=>x.id===t.dataset.b);
  switch(a){
   case'tpl':return create(arg);
-  case'edit':ui.edit=!ui.edit;break;
+  case'edit':ui.edit=!ui.edit;ui.tab='blocks';break;
+  case'tab':ui.tab=arg;break;
   case'cfg':return openEd(p,'panel');
   case'up':case'down':mutate(p,q=>{const i=q.blocks.indexOf(b),j=i+(a==='up'?-1:1);if(j>=0&&j<q.blocks.length)[q.blocks[i],q.blocks[j]]=[q.blocks[j],q.blocks[i]]});break;
   case'pin':mutate(p,q=>{q.bar={...q.bar,blocks:[...(q.bar?.blocks||[])]};const k=q.bar.blocks.indexOf(b.id);k<0?q.bar.blocks.push(b.id):q.bar.blocks.splice(k,1)});break;
@@ -833,7 +843,7 @@ SW.el.innerHTML=`<div class="sw-dim"></div><div class="switch sp" data-look="sys
 const swQ=$('#sw-q'),swL=$('#sw-l');
 const swItems=()=>{const q=swQ.value.trim().toLowerCase();return PANELS.map((p,i)=>({p,i})).filter(({p})=>!q||p.name.toLowerCase().includes(q)||p.id.includes(q))};
 function drawSwitcher(){if(!SW.open)return;const L=swItems();SW.sel=Math.max(0,Math.min(SW.sel,L.length-1));
- swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span><span class="state ${st.cls}">${esc(st.text)}</span><kbd>${k?keyLabel(k):i<9?'⌥'+(i+1):''}</kbd></li>`}).join('')
+ swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span>${st.text?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}<kbd>${k?keyLabel(k):i<9?'⌥'+(i+1):''}</kbd></li>`}).join('')
   :`<li class="switch-empty" role="option" aria-disabled="true">No spotter matches “${esc(swQ.value)}”</li>`;
  swQ.setAttribute('aria-activedescendant',L.length?'sw-'+SW.sel:'');swL.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
 function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();if(!NATIVE.on)replay(SW.el.querySelector('.switch'),'opening');swQ.focus();nativeSize()}
@@ -890,10 +900,11 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
 const NATIVE={on:!!window.webkit?.messageHandlers?.spotter&&Q.get('app')==='1',sent:{},
  post(m){if(this.on)window.webkit.messageHandlers.spotter.postMessage(m)},
  once(k,m){const j=JSON.stringify(m);if(this.sent[k]!==j){this.sent[k]=j;this.post(m)}}};
-const plain=h=>h.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<span class="sliver"><i style="width:([\d.]+)%"><\/i><\/span>/g,(_,w)=>` ${Math.round(+w)}% `).replace(/<span class="dot"><\/span>/g,'')
- .replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+/* the bar item's parts for the native item: value (n), progress sliver (0–1) and label (l), in order. The app draws the badge and dot from state */
+const unesc=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+const barSeg=h=>[...h.matchAll(/<span class="(n|l|sliver)">(?:<i style="width:([\d.]+)%"><\/i>|([^<]*))<\/span>/g)].map(m=>m[1]==='sliver'?{sliver:+m[2]/100}:{[m[1]]:unesc(m[3])});
 function nativeSync(){if(!NATIVE.on)return;
- NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,icon:p.icon||'dot',text:plain(b.h.replace(/<span class="badge">\d+<\/span>/,'')),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
+ NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,svg:I[p.icon]||I.dot,parts:barSeg(b.h),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
  NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:i<9?i+1:null}))})}
 function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):ui.id&&!float.hidden?popEl:null;
  if(el)NATIVE.post({type:'size',what:SW.open?'switch':'pop',id:ui.id||'',w:Math.ceil(el.offsetWidth),h:Math.ceil(el.offsetHeight)})}
@@ -908,11 +919,11 @@ if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.
 $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const n=b.closest('.note'),id=n.dataset.id;
  if(b.dataset.note==='open')show(id);else{MUTE[id]=Date.now()+3600e3;toast(`Alerts for ${byId(id)?.name} muted for 1 hour`)}dropNote(n)});
 CI.init();loadFiles().then(()=>{drawKeys();syncItems();renderList();second();setInterval(second,1000);deepLinks()});
-/* deep links for screenshots: ?open=<id>&edit=1 | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
+/* deep links for screenshots: ?open=<id>&edit=1[&tab=alerts|look|shortcut] | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
 function deepLinks(){if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;
  if(Q.get('pick')!=null){openPicker(p);const sel=Q.get('pick');if(sel)PK.f.addEventListener('load',()=>setTimeout(()=>{PK.sel=PK.f.contentDocument.querySelector(sel);pkUpdate();if(Q.get('apply')){$('#pk-add').click();setTimeout(()=>popEl.querySelector('[data-act=apply]')?.click(),100)}},800),{once:true});return}
  if(Q.get('chat')){const w=p.blocks.find(x=>x.type==='webapp');if(w)ui.wa[p.id+'/'+w.id]=Q.get('chat')}
- if(Q.get('edit'))ui.edit=true;if(Q.get('cfg')||Q.get('try'))openEd(p,'panel');
+ if(Q.get('edit')){ui.edit=true;ui.tab=Q.get('tab')||'blocks'}if(Q.get('cfg')||Q.get('try'))openEd(p,'panel');
  if(Q.get('try')){const j=strip(clone(p));(TRIES[p.template]||TRIES._)[+Q.get('try')][1](j);setEdText(JSON.stringify(j,null,2))}
  if(Q.get('add'))newBlock(p,Q.get('add'),DRAFT[Q.get('add')](fieldsOf(dataOf(p))));if(Q.get('apply'))popEl.querySelector('[data-act=apply]')?.click();renderPop()}
 </script>
