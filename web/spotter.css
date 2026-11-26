@@ -491,6 +491,8 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;backgr
 .icb{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--line);color:var(--fg);cursor:pointer}
 .icb:hover{background:var(--surface-2)}.icb[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}.icb svg{width:18px;height:18px}
 .icons .icb.word{width:auto;padding:0 10px;font:inherit;font-size:var(--t-sec)}
+/* a command to paste into Claude Code, with its Copy button */
+.cmd{display:flex;align-items:center;gap:6px;margin:6px 0}.cmd code{flex:1;min-width:0;padding:5px 8px;border-radius:6px;background:var(--surface-2);font:var(--t-cap) var(--font-code);overflow-x:auto;white-space:nowrap}
 .btn.sure{background:var(--bad);color:#fff}
 .ib{display:grid;place-items:center;width:26px;height:26px;flex:none;border:0;border-radius:6px;background:none;color:var(--fg-2);cursor:pointer}
 .ib:hover{background:var(--surface-2);color:var(--fg)}.ib svg{width:14px;height:14px}

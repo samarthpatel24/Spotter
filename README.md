@@ -16,7 +16,7 @@ This builds `Spotter.app` from source with Apple's free Command Line Tools (`xco
 
 The app reuses the prototype page (`web/demo.html?app=1`) as its engine and popover, and serves the same `/api` routes itself, so there is no Python and no server. Set `SPOTTER_DEBUG=1` and run `app/build/Spotter.app/Contents/MacOS/Spotter` to print what the page sends the app. Add `SPOTTER_SHOTS=<folder>` to save each menu bar item as `<id>.png` whenever it is drawn (no Screen Recording permission needed).
 
-In the app, WhatsApp and Claude Code are live: WhatsApp Web runs in its own window (open it from the WhatsApp spotter to link your phone; Spotter only reads, never sends), and **Connect Claude Code** in the Claude Code spotter adds hooks to `~/.claude/settings.json` (backup saved) so sessions, permission requests and Allow/Deny work from the menu bar. Settings are tabs in the Spotter window. Not in the app yet: clipping local pages, launch at login and an app icon.
+In the app, WhatsApp and Claude Code are live: WhatsApp Web runs in its own window (open it from the WhatsApp spotter to link your phone; Spotter only reads, never sends), and Claude Code connects through Spotter's Claude Code plugin (below), so sessions, permission requests and Allow/Deny work from the menu bar. Settings are tabs in the Spotter window. Not in the app yet: clipping local pages, launch at login and an app icon.
 
 ## Run the prototype
 
@@ -38,6 +38,16 @@ Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_D
 | `/api/spotters` | Lists the spotter files. `PUT` or `DELETE /api/spotters/<id>` writes one (atomically) or moves it to `.trash/`. Only the Spotter page itself may call it: the Host and Origin headers are checked |
 | `/mirror/<port>/` | Serves a **local** page from the same origin as the demo, so its elements can be clipped, live. |
 | `/page?url=<https url>` | Serves an **online** page for clipping with its scripts switched off (CSP sandbox: no scripts, forms or plugins), so it can never call the spotter API. Its HTML and CSS load; pages that draw everything with JavaScript come up empty, and the clip is a snapshot from when the popover opened. The Mac app serves the same route, so online clips show there too. |
+
+## Claude Code plugin
+
+Spotter reads Claude Code through a plugin in this repo (`claude-plugin/`). It never edits your Claude Code settings. In Claude Code, run:
+
+```
+/plugin install spotter --marketplace samarthpatel24/Spotter
+```
+
+On Claude Code older than 2.1.275, run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. The plugin's hook appends each session event to `~/.config/spotter/claude/events.jsonl`. For a permission request it waits up to 20 s (the number in `~/.config/spotter/claude/wait`) for Allow or Deny from the menu bar, then lets Claude Code ask as usual. To remove it, run `/plugin uninstall spotter@spotter`. The commands are also in Settings › Accounts.
 
 ## Spotter file
 

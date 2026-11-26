@@ -1,0 +1,15 @@
+{
+  "name": "spotter",
+  "version": "0.1.0",
+  "description": "Claude Code sessions in the Spotter menu bar, with Allow and Deny for permission requests. Logs session events to ~/.config/spotter/claude; never edits your settings.",
+  "author": {
+    "name": "Spotter"
+  },
+  "repository": "https://github.com/samarthpatel24/Spotter",
+  "license": "MIT",
+  "keywords": [
+    "menu-bar",
+    "macos",
+    "hooks"
+  ]
+}

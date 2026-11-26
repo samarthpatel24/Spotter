@@ -91,9 +91,6 @@ final class Server: NSObject, WKURLSchemeHandler {
             Claude.answer(rid: rid, decision: d)
             return json(200, ["ok": true])
         }
-        if path == "/api/claude/install" && method == "PUT" {
-            do { try Claude.install(); return json(200, ["installed": true]) } catch { return json(500, ["error": error.localizedDescription]) }
-        }
         if path == "/api/proxy" || path == "/api/frameable" {
             guard let s = query.first(where: { $0.name == "url" })?.value, let target = URL(string: s), ["http", "https"].contains(target.scheme ?? "") else {
                 return json(400, ["error": "url must be http(s)"])
@@ -446,6 +443,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "call": call(id: m["id"] as? String ?? "", tone: m["tone"] as? String ?? "run", peek: m["peek"] as? String ?? "")
         case "notify": notify(id: m["id"] as? String ?? "", title: m["title"] as? String ?? "Spotter", body: m["body"] as? String ?? "")
         case "webapp": UserDefaults.standard.set(true, forKey: "whatsapp"); whatsapp.show(chat: m["chat"] as? String ?? "")
+        case "copy": if let t = m["text"] as? String { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string) }
         case "url": if let s = m["url"] as? String, let u = URL(string: s), ["http", "https"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) }
         default: break
         }
@@ -738,38 +736,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 enum Claude {
     static let dir = spotDir.deletingLastPathComponent().appendingPathComponent("claude")
     static let events = dir.appendingPathComponent("events.jsonl")
-    static let hook = dir.appendingPathComponent("hook.sh")
-    static let settings = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
-    static let command = "/bin/sh \"$HOME/.config/spotter/claude/hook.sh\""
-    static let script = #"""
-#!/bin/sh
-# Spotter hook for Claude Code. Appends each event to events.jsonl. For a PermissionRequest it waits up to the seconds
-# in ./wait (default 20) for Allow or Deny from the Spotter menu bar, then exits so Claude Code asks as usual.
-D="$HOME/.config/spotter/claude"
-mkdir -p "$D/answers"
-IN=$(tr '\n' ' ')
-RID="$(date +%s)-$$"
-printf '{"ts":%s,"rid":"%s","e":%s}\n' "$(date +%s)" "$RID" "$IN" >> "$D/events.jsonl"
-case "$IN" in *'"hook_event_name":"PermissionRequest"'*|*'"hook_event_name": "PermissionRequest"'*) ;; *) exit 0 ;; esac
-W=$(cat "$D/wait" 2>/dev/null || echo 20)
-i=0
-while [ "$i" -lt $((W * 2)) ]; do
-  if [ -f "$D/answers/$RID" ]; then
-    A=$(cat "$D/answers/$RID"); rm -f "$D/answers/$RID"
-    if [ "$A" = allow ]; then printf '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}\n'
-    else printf '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Spotter menu bar"}}}\n'; fi
-    exit 0
-  fi
-  sleep 0.5; i=$((i + 1))
-done
-exit 0
-"""#
-    static let quietEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd"]
-
-    static var installed: Bool {
-        guard let d = try? Data(contentsOf: settings), let s = String(data: d, encoding: .utf8) else { return false }
-        return s.contains("spotter/claude/hook.sh") && FileManager.default.fileExists(atPath: hook.path)
-    }
+    /// the plugin's hook (claude-plugin/ in this repo, installed with /plugin) touches this file each time it runs
+    static var installed: Bool { FileManager.default.fileExists(atPath: dir.appendingPathComponent("seen").path) }
 
     /// The last events (at most 256 KB); the log is trimmed to its newest half once it passes 2 MB.
     static func snapshot() -> [String: Any] {
@@ -792,32 +760,6 @@ exit 0
         try? decision.write(to: d.appendingPathComponent(rid), atomically: true, encoding: .utf8)
     }
 
-    /// Writes hook.sh and adds Spotter's hooks to ~/.claude/settings.json, after a backup next to it. Other hooks stay.
-    static func install() throws {
-        let fm = FileManager.default
-        try fm.createDirectory(at: dir.appendingPathComponent("answers"), withIntermediateDirectories: true)
-        try script.write(to: hook, atomically: true, encoding: .utf8)
-        if !fm.fileExists(atPath: dir.appendingPathComponent("wait").path) { try "20".write(to: dir.appendingPathComponent("wait"), atomically: true, encoding: .utf8) }
-        var root: [String: Any] = [:]
-        if let d = try? Data(contentsOf: settings) {
-            guard let o = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw NSError(domain: "Spotter", code: 1, userInfo: [NSLocalizedDescriptionKey: "~/.claude/settings.json is not a JSON object; left it alone"]) }
-            root = o
-            let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
-            try d.write(to: settings.deletingLastPathComponent().appendingPathComponent("settings.json.spotter-backup-\(f.string(from: Date()))"))
-        }
-        var hooks = root["hooks"] as? [String: Any] ?? [:]
-        func add(_ event: String, _ handler: [String: Any]) {
-            var list = hooks[event] as? [[String: Any]] ?? []
-            let mine = list.contains { (($0["hooks"] as? [[String: Any]]) ?? []).contains { ($0["command"] as? String ?? "").contains("spotter/claude/hook.sh") } }
-            if !mine { list.append(["hooks": [handler]]) }
-            hooks[event] = list
-        }
-        for e in quietEvents { add(e, ["type": "command", "command": command, "async": true]) }
-        add("PermissionRequest", ["type": "command", "command": command, "timeout": 60])
-        root["hooks"] = hooks
-        try fm.createDirectory(at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys]).write(to: settings, options: .atomic)
-    }
 }
 
 // MARK: - WhatsApp Web, hosted in its own window. Spotter only reads: the unread count from the page title, and each sender,

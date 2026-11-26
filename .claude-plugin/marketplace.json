@@ -1,0 +1,14 @@
+{
+  "name": "spotter",
+  "description": "Spotter, a macOS menu bar app: its Claude Code plugin",
+  "owner": {
+    "name": "Spotter"
+  },
+  "plugins": [
+    {
+      "name": "spotter",
+      "source": "./claude-plugin",
+      "description": "Claude Code sessions in the Spotter menu bar, with Allow and Deny from there"
+    }
+  ]
+}

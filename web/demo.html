@@ -445,7 +445,7 @@ const BR={
    return`<li class="${o.t?'':'nt'}">${o.t?`<time>${esc(o.t)}</time>`:''}<span class="${is(TONE[c]||'')}">${esc(o.text)}</span></li>`}).join('')}</ul>`}},
  /* Claude Code (or any agent): rows with project, branch, model, status (working | needs_you | done | stopped | failed),
     tool, action, ask, cmd, waiting_s, elapsed_s, ended_s, context_pct, todo, tasks_done, added, removed, say, files, summary */
- sessions(p,b,d){if(d&&d.installed===false)return{raw:1,inner:`<div class="notice" style="margin:8px">${I.agent}<div><b>Connect Claude Code</b> to see your real sessions here. Spotter adds hooks to <b>~/.claude/settings.json</b> (a backup is saved next to it). They log each session event to ~/.config/spotter/claude, and for a permission request they wait up to 20 s for Allow or Deny from here before Claude Code asks in the terminal.<div class="acts"><button class="btn pri" type="button" data-act="claude-install" data-b="${esc(b.id)}">Connect Claude Code</button></div></div></div>`};
+ sessions(p,b,d){if(d&&d.installed===false)return{raw:1,inner:`<div class="notice" style="margin:8px">${I.agent}<div><b>Connect Claude Code</b> with Spotter’s plugin. In Claude Code, run:${CC_CMDS.map(c=>`<div class="cmd"><code>${c}</code><button class="btn ghost" type="button" data-act="copy" data-arg="${c}">Copy</button></div>`).join('')}It logs each session event to ~/.config/spotter/claude, and for a permission request waits up to 20 s for Allow or Deny from here before Claude Code asks in the terminal. Your own Claude Code settings are never edited. Sessions show up here after the next thing Claude Code does.</div></div>`};
   const rows=ev(b.rows||'sessions',d);if(!Array.isArray(rows))return{inner:none('No sessions yet')};
   if(!rows.length)return{raw:1,inner:`<div class="empty">${I.agent}<b>No sessions right now</b><span>Start Claude Code in a terminal and it shows up here.</span></div>`};
   const need=rows.filter(r=>r.status==='needs_you'),work=rows.filter(r=>r.status==='working'),rest=rows.filter(r=>r.status!=='needs_you'&&r.status!=='working');
@@ -712,6 +712,9 @@ function show(id){if(id==='new')return newInWindow();if(ui.id===id)return hide()
 function hide(focusBack=true){if(!ui.id)return;tipEnd();const b=$('#bi-'+ui.id);b?.setAttribute('aria-expanded','false');b?.classList.remove('open');if(focusBack)b?.focus();
  Object.assign(ui,{id:null,edit:false,ed:null});NATIVE.on?setTimeout(()=>{if(!ui.id)float.hidden=true},180):float.hidden=true;NATIVE.post({type:'closed'})}
 /* a new spotter is set up in the Spotter window first; it reaches the bar only when added there */
+const CC_CMDS=['/plugin install spotter --marketplace samarthpatel24/Spotter'],CC_OFF='/plugin uninstall spotter@spotter';
+/* the clipboard: the Mac app's pasteboard, or the browser's */
+const copyText=t=>{NATIVE.on?NATIVE.post({type:'copy',text:t}):navigator.clipboard?.writeText(t);toast('Copied: '+t)};
 function newInWindow(){closeSwitcher();hide(false);if(NATIVE.on)return NATIVE.post({type:'homeGo',view:'new'});$('#home')?.contentWindow?.postMessage({spotterGo:'new'},location.origin)}
 const armed=p=>ui.del===p.id&&Date.now()-ui.delAt<4000;
 function removePanel(p){PANELS=PANELS.filter(x=>x!==p);removeFile(p.id);order();if(ui.id===p.id)hide(false);syncItems()}
@@ -788,7 +791,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'check':{const s=loc(p,b,()=>({done:{}}));s.done[arg]?delete s.done[arg]:s.done[arg]=hhmm(new Date());saveLoc();break}
   case'call':callSrc(p,b,t.dataset.call,(ev(b.rows,dataOf(p,b))||[])[+arg]);break;
   case'wa-clear':callSrc(p,b,'clear');break;
-  case'claude-install':fetch('/api/claude/install',{method:'PUT',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json().then(j=>toast(r.ok?'Claude Code connected. New sessions show up here.':j.error||'Could not connect'))).catch(()=>toast('Could not connect: open the Mac app'));R(p.id).due={};break;
+  case'copy':copyText(arg);break;
   case'alert-test':{const r=p.alerts[+arg],c=condOf(r);fire(p,r,c,ruleNow(p,r,c).v??'—');return}
   case'try':{const e0=ui.ed;let j;try{j=JSON.parse(e0.text)}catch{j=JSON.parse(e0.orig)}
    try{(TRIES[p.template]||TRIES._)[+arg][1](j)}catch{toast('That change does not fit this file any more');return}return setEdText(JSON.stringify(j,null,2))}
@@ -930,6 +933,7 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'switcherKey':if(m.key&&!parseKey(m.key))return;SETTINGS.switcher=m.key||SET_DEF.switcher;saveSettings();return renderBars();
  case'url':if(!/^https:\/\//.test(m.url||''))return;return NATIVE.on?NATIVE.post({type:'url',url:m.url}):window.open(m.url,'_blank','noopener');
  case'reload':return location.reload();
+ case'copy':return copyText(String(m.text||''));
  case'remove':{const p=byId(id);return p&&removePanel(p)}
  case'probe':{const url=String(m.url||'').trim();if(!/^https?:\/\/./.test(url))return;PROBE={url,busy:1};homeSync();
   fetch('/api/proxy?url='+encodeURIComponent(url),{cache:'no-store'}).then(x=>x.json().then(j=>{if(!x.ok||j.error)throw 0;PROBE={url,raw:fieldsOf(j)}}))

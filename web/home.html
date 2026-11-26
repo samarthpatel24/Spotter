@@ -170,7 +170,8 @@ const PANE={
  accounts:()=>{const A=ST.accounts||{},wa=A.whatsapp,cc=A.claude;
   return`<h2>Accounts</h2><p class="pane-p">Apps that Spotter reads from on this Mac. Spotter never sends messages and never sees your passwords.</p>
   <div class="acct">${sym('chat',28)}<div><b>WhatsApp</b><small>${wa?esc(WA_WORD[wa.state]||wa.state):'Add the WhatsApp template to use it'} · runs WhatsApp Web in its own window</small></div>${APP&&wa?`<span class="acts">${wa.state==='off'?'<button class="btn pri" type="button" data-do="whatsapp" data-on="1">Open WhatsApp</button>':'<button class="btn" type="button" data-do="whatsapp" data-on="1">Show</button><button class="btn ghost" type="button" data-do="whatsapp" data-on="0">Turn off</button>'}</span>`:''}</div>
-  <div class="acct">${sym('agent',28)}<div><b>Claude Code</b><small>${cc?cc.installed===false?'Not connected yet. Connecting will come as a Claude Code plugin.':'Reading sessions':'Add the Claude Code template to use it'}</small></div></div>`},
+  <div class="acct">${sym('agent',28)}<div><b>Claude Code</b><small>${!cc?'Add the Claude Code template to use it':cc.installed===false?'Not connected. In Claude Code, run:':'Connected through Spotter’s plugin. To remove it, run this in Claude Code:'}</small>${cc?(cc.installed===false?CC_CMDS:[CC_OFF]).map(c=>`<div class="cmd"><code>${esc(c)}</code><button class="btn ghost" type="button" data-do="copy" data-text="${esc(c)}">Copy</button></div>`).join(''):''}</div></div>`},
+const CC_CMDS=['/plugin install spotter --marketplace samarthpatel24/Spotter'],CC_OFF='/plugin uninstall spotter@spotter';
  advanced:()=>`<h2>Advanced</h2>`+(APP?srow('Reload Spotter','Reads every file again and redraws the bar','<button class="btn" type="button" data-do="reload">Reload</button>'):'')
   +srow('Tips','The first-run tour and the Edit and file tips','<button class="btn" type="button" data-do="tour">Show again</button>')
   +srow('Debug log','Start Spotter with <code>SPOTTER_DEBUG=1</code> to log what the page sends the app','')
@@ -272,6 +273,7 @@ document.addEventListener('click',e=>{const pb=e.target.closest('[data-pane]');i
  if(t.dataset.do==='whatsapp')return send({do:'whatsapp',on:t.dataset.on==='1'});
  if(t.dataset.do==='move')return send({do:'move',id:t.dataset.id,dir:+t.dataset.dir});
  if(t.dataset.do==='url')return send({do:'url',url:t.dataset.url});
+ if(t.dataset.do==='copy')return send({do:'copy',text:t.dataset.text});
  if(t.dataset.do)send({do:t.dataset.do,id:t.dataset.id})});
 /* settings controls: each sends one change; the engine writes settings.json or the spotter file */
 function setting(k,v){
