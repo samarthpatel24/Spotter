@@ -157,7 +157,8 @@ function path(d,s){const t=String(s).match(/[^.[\]]+|\[(?:-?\d+|\*)\]/g)||[];let
   if(k==='[*]'){const rest=t.slice(i+1).join('.');return Array.isArray(cur)?cur.map(x=>rest?path(x,rest):x):undefined}
   if(k[0]==='['){let n=+k.slice(1,-1);if(n<0)n+=cur.length;cur=cur[n]}else cur=cur[k]}
  return cur}
-const mirror=u=>{try{const x=new URL(u);if(!/^https?:$/.test(x.protocol)||!['127.0.0.1','localhost'].includes(x.hostname))return'';return`/mirror/${x.port||80}${x.pathname}${x.search}`}catch{return''}};
+/* local pages are mirrored live; online pages come through /page with their scripts off (serve.py) */
+const mirror=u=>{try{const x=new URL(u);if(!/^https?:$/.test(x.protocol))return'';return['127.0.0.1','localhost'].includes(x.hostname)?`/mirror/${x.port||80}${x.pathname}${x.search}`:`/page?url=${encodeURIComponent(x.href)}`}catch{return''}};
 const FN=new Map();
 // ponytail: expressions run with page privileges; the native app runs them in a sandboxed JSContext
 function ev(e,base,d=base,r){if(e==null||e==='')return undefined;if(typeof e!=='string')return e;
@@ -479,7 +480,7 @@ const BR={
   return{aside:host,inner:`<div class="frame" style="height:${H}px"><iframe src="${esc(b.url)}" title="${esc(b.title||host)}" style="width:${W}px;height:${Math.ceil(H/s)}px;transform:scale(${s})"></iframe></div>`}},
  links(p,b){const it=b.items||[];return{aside:`${it.length}`,inner:`<ul class="links">${it.map(x=>{let h='';try{h=new URL(x.url).host}catch{}const t=x.label||h;
   return`<li><a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="fav">${esc((t[0]||'?').toUpperCase())}</span>${esc(t)}<span class="h">${esc(h)}</span></a></li>`}).join('')}</ul>`}},
- clip(p,b){const src=mirror(b.page),W=+b.width||1280;if(!src||!b.selector)return{inner:`<div class="notice bad">${I.warn}<div>A clip needs a local <code>page</code> and a <code>selector</code>.</div></div>`};
+ clip(p,b){const src=mirror(b.page),W=+b.width||1280;if(!src||!b.selector)return{inner:`<div class="notice bad">${I.warn}<div>A clip needs a <code>page</code> (an http or https address) and a <code>selector</code>.</div></div>`};
   return{aside:b.selector,inner:`<div class="cv" role="img" aria-label="${esc(b.title||b.selector)}, live from ${esc(b.page)}"><iframe src="${esc(src)}" data-sel="${esc(b.selector)}" data-zoom="${+b.zoom||0}" style="width:${W}px;height:900px" tabindex="-1" aria-hidden="true"></iframe><div class="cm">Loading ${esc(b.page)}</div></div>`}}};
 /* compact forms for the menu bar */
 const n=t=>`<span class="n">${esc(t)}</span>`;
@@ -601,7 +602,7 @@ function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Ar
  const ids=new Set();
  for(const b of p.blocks){if(!b||typeof b!=='object')return'each block must be an object';if(!b.id)return'every block needs an "id"';
   if(ids.has(b.id))return`two blocks share the id "${b.id}"`;ids.add(b.id);if(!BR[b.type])return`"${b.type}" is not a block type (use ${Object.keys(BR).join(', ')})`;
-  if(b.type==='clip'&&(!mirror(b.page)||!b.selector))return`clip "${b.id}" needs a local "page" and a "selector"`;
+  if(b.type==='clip'&&(!mirror(b.page)||!b.selector))return`clip "${b.id}" needs a "page" (an http or https address) and a "selector"`;
   if(b.type==='page'&&!/^https?:\/\//.test(b.url||''))return`page "${b.id}" needs a "url" starting with http:// or https://`;
   if(b.type==='links'&&(b.items||[]).some(x=>!/^https?:\/\//.test(x?.url||'')))return`every link in "${b.id}" needs a url starting with http:// or https://`}
  for(const id of p.bar?.blocks||[])if(!ids.has(id))return`bar.blocks names "${id}", which is not a block here`;
@@ -854,7 +855,7 @@ function pkUpdate(){const el=PK.sel;
  if(PK.sel){const r=PK.sel.getBoundingClientRect();PK.info.innerHTML=`<b>${esc(PK.selector)}</b> · ${Math.round(r.width)}×${Math.round(r.height)}`}
  else PK.info.textContent='Hover the page and click the part you want. Wider picks the box around it. Clicks never reach the page.';
  PK.box?.()}
-function pkLoad(){const src=mirror(PK.url.value.trim());if(!src){PK.info.textContent='Use a local address, like http://127.0.0.1:8790/';return}
+function pkLoad(){const src=mirror(PK.url.value.trim());if(!src){PK.info.textContent='Use a web address, like https://example.com or http://127.0.0.1:8790/';return}
  store.set('spotter-pick-url',PK.url.value.trim());PK.sel=null;pkUpdate();PK.f.src=src}
 function openPicker(p){PK.pid=p.id;PK.url.value=store.get('spotter-pick-url','http://127.0.0.1:8790/');PK.el.hidden=false;pkLoad();PK.t=setInterval(pkUpdate,500)}
 function closePicker(){PK.el.hidden=true;clearInterval(PK.t);PK.f.removeAttribute('src');PK.sel=null}

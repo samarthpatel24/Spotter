@@ -6,8 +6,10 @@ Run: python3 serve.py [port]   then open http://127.0.0.1:8791/demo.html
 /mirror/8790/                               -> page on 127.0.0.1:8790, same-origin with the demo
 Requests a mirrored page makes for its own absolute paths (e.g. fetch("/data")) are
 forwarded to the same port, found via the Referer header.
-Pages are only mirrored from 127.0.0.1 / localhost: a mirrored page runs with the demo's origin,
-so online pages are never mirrored (they are shown in ordinary cross-origin iframes instead).
+Pages are only mirrored from 127.0.0.1 / localhost: a mirrored page runs with the demo's origin.
+/page?url=https://...                         -> an online page for clipping, with its scripts switched off:
+its HTML and CSS load (a <base> points at the site) under a CSP sandbox with no scripts, forms or plugins,
+so it can be picked from like a local page but can never call the spotter API.
 /api/spotters                               -> GET: every spotter file {dir, fresh, files: [{id, text, mtime}]}
 /api/spotters/<id>                          -> PUT: write <id>.json (a JSON object), DELETE: move it to .trash/
 /api/settings                               -> PUT: write settings.json (bar order, switcher shortcut, quiet hours)
@@ -16,7 +18,7 @@ settings.json sits next to that folder.
 The server binds 127.0.0.1 only, and the spotter API answers only this page (Host and Origin checked),
 so other websites cannot read or change the files.
 """
-import http.server, json, os, re, sys, time, urllib.parse, urllib.request
+import html, http.server, json, os, re, sys, time, urllib.parse, urllib.request
 
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 DIR = os.path.abspath(os.path.expanduser(os.environ.get("SPOTTER_DIR", "~/.config/spotter/spotters")))
@@ -46,6 +48,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             body, code, ctype = b'{"error":"unreachable"}', 502, "application/json"
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def page(self, url):
+        t = urllib.parse.urlsplit(url)
+        if t.scheme not in ("http", "https") or not t.hostname or t.hostname in LOCAL:
+            return self.send_error(400, "url must be an online http(s) page")
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=8) as r:
+                ctype, final, raw = r.headers.get("Content-Type", ""), r.geturl(), r.read(5 * 1024 * 1024)
+                charset = r.headers.get_content_charset() or "utf-8"
+        except Exception:
+            return self.send_error(502, "could not load that page")
+        if "html" not in ctype:
+            return self.send_error(415, "that address is not a web page")
+        base = f'<base href="{html.escape(final, quote=True)}">'
+        doc, n = re.subn(r"<head\b[^>]*>", lambda m: m[0] + base, raw.decode(charset, errors="replace"), count=1, flags=re.I)
+        body = (doc if n else base + doc).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        # no scripts, forms, popups or plugins: the page shares this origin, so it must never run code
+        self.send_header("Content-Security-Policy", "sandbox allow-same-origin; script-src 'none'; object-src 'none'")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
@@ -137,6 +162,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         m = re.match(r"^/mirror/(\d+)(/.*)?$", u.path)
         if m:
             return self.forward(f"http://127.0.0.1:{m[1]}{m[2] or '/'}{q}")
+        if u.path == "/page":
+            return self.page(urllib.parse.parse_qs(u.query).get("url", [""])[0])
         if u.path == "/api/proxy":
             url = urllib.parse.parse_qs(u.query).get("url", [""])[0]
             t = urllib.parse.urlsplit(url)
