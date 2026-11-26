@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install Spotter</title>
+<meta name="description" content="Install Spotter with Homebrew, first run, where its files live, the spotter command line, and hook setup for each coding agent.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="docs.css">
+<link rel="stylesheet" href="pages.css">
+<!-- Placeholder: the Homebrew tap name samarthpatel24/tap is not confirmed yet. Change it in the three copy buttons below when it is. -->
+</head>
+<body class="page page-install">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><a class="wm" href="index.html">Spotter<span class="dot"></span></a><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a><a class="go" href="index.html#get">Get Spotter</a></nav>
+<main id="main" class="wrap read">
+  <header class="intro">
+    <h1>Install Spotter</h1>
+    <p class="lead">Spotter is a macOS menu bar app. One Homebrew command installs it. You don't need Xcode.</p>
+  </header>
+
+  <section id="requirements" aria-labelledby="h-req">
+    <h2 id="h-req">Requirements</h2>
+    <ul>
+      <li>macOS 26 or later.</li>
+      <li>Apple's Command Line Tools (<code>xcode-select --install</code>). Xcode itself is not needed.</li>
+    </ul>
+  </section>
+
+  <section id="install" aria-labelledby="h-install">
+    <h2 id="h-install">Install</h2>
+    <div class="cmd">
+      <code>brew install samarthpatel24/tap/spotter</code>
+      <button type="button" class="copy" data-copy="brew install samarthpatel24/tap/spotter">Copy</button>
+    </div>
+    <p>The Homebrew formula builds Spotter on your Mac with the Command Line Tools. Nothing needs a paid Apple account.</p>
+  </section>
+
+  <section id="first-run" aria-labelledby="h-first">
+    <h2 id="h-first">First run</h2>
+    <ol>
+      <li>The Spotter window opens and welcomes you. Pick a few <a href="templates.html">templates</a>, or skip.</li>
+      <li><strong>New spotter</strong> (the Spotter icon in the bar, or the window) sets one up before it reaches the bar: pick a start such as <strong>Monitor</strong>, give it a name, an icon and a URL, press <strong>Check</strong> to see the fields, pick what to show, then <strong>Add to menu bar</strong>.</li>
+      <li>Click a bar item to open it. <strong>Edit</strong> adds blocks, alerts, a look, a bar icon and a shortcut. <strong>File</strong> shows the JSON.</li>
+      <li>Right-click a bar item to open, edit or remove it. A removed spotter's file goes to <code>.trash/</code>.</li>
+    </ol>
+  </section>
+
+  <section id="files" aria-labelledby="h-files">
+    <h2 id="h-files">Where files live</h2>
+    <p>Everything is plain text under <code>~/.config/spotter</code>. Edit any of it by hand, or ask your coding agent to.</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col">Path</th><th scope="col">What it holds</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Path"><code>spotters/&lt;id&gt;.json</code></td><td data-label="What it holds">One file per spotter. Set <code>SPOTTER_DIR</code> to use another folder.</td></tr>
+          <tr><td data-label="Path"><code>settings.json</code></td><td data-label="What it holds">Bar order (which also sets <code>⌥1</code>–<code>⌥9</code>), the switcher shortcut, quiet hours, the app theme, how often sources are checked, and whether the Spotter icon shows in the bar.</td></tr>
+          <tr><td data-label="Path"><code>jobs/&lt;id&gt;.json</code></td><td data-label="What it holds">Background jobs from <code>spotter run</code>. Their output goes to <code>jobs/&lt;id&gt;.log</code>.</td></tr>
+          <tr><td data-label="Path"><code>agents/&lt;agent&gt;-&lt;session&gt;.json</code></td><td data-label="What it holds">Coding-agent sessions, readable only by you. Sessions untouched for a day are removed.</td></tr>
+          <tr><td data-label="Path"><code>claude/events.jsonl</code></td><td data-label="What it holds">Session events from the Claude Code plugin.</td></tr>
+          <tr><td data-label="Path"><code>spotters/.trash/</code></td><td data-label="What it holds">Removed spotters.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A spotter file with an error shows <strong>File error</strong> and keeps its last good version until it is fixed. The full format is in the <a href="docs.html">docs</a>.</p>
+  </section>
+
+  <section id="cli" aria-labelledby="h-cli">
+    <h2 id="h-cli">The <code>spotter</code> command</h2>
+    <p>The command line starts background jobs, lists and stops them, and feeds coding-agent hooks.</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Command"><code>spotter run [--name NAME] [--url URL] -- COMMAND [ARGS...]</code></td><td data-label="What it does">Starts COMMAND in the background, so it outlives this shell, and shows it in Spotter. Prints the job's id.</td></tr>
+          <tr><td data-label="Command"><code>spotter jobs [--json]</code></td><td data-label="What it does">Lists jobs: running, done, failed, stopped or lost.</td></tr>
+          <tr><td data-label="Command"><code>spotter stop ID</code></td><td data-label="What it does">Stops a job and everything it started.</td></tr>
+          <tr><td data-label="Command"><code>spotter hook AGENT [EVENT]</code></td><td data-label="What it does">For an agent's hook config. Reads one hook event on stdin. <code>EVENT</code> is only needed for Copilot CLI.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Example:</p>
+    <pre class="code"><code>spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev
+spotter jobs
+spotter stop dev-server</code></pre>
+    <p>A job that is still marked running but whose heartbeat is more than 15 seconds old shows as <code>lost</code>.</p>
+  </section>
+
+  <section id="agents" aria-labelledby="h-agents">
+    <h2 id="h-agents">Coding agents</h2>
+    <p><code>spotter hook AGENT</code> is one hook for every agent below. Each event updates that session's file in <code>agents/</code>. Prompts, tool output and file contents are never written.</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th scope="col">Agent</th><th scope="col">Config file</th><th scope="col">Events to hook</th><th scope="col">Command</th><th scope="col">Allow or Deny</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Agent">Claude Code</td><td data-label="Config file"><code>~/.claude/settings.json</code></td><td data-label="Events to hook">SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd</td><td data-label="Command"><code>spotter hook claude-code</code></td><td data-label="Allow or Deny">Allow and Deny</td></tr>
+          <tr><td data-label="Agent">Codex</td><td data-label="Config file"><code>~/.codex/hooks.json</code></td><td data-label="Events to hook">SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Stop, SessionEnd</td><td data-label="Command"><code>spotter hook codex</code></td><td data-label="Allow or Deny">Allow and Deny</td></tr>
+          <tr><td data-label="Agent">Gemini CLI</td><td data-label="Config file"><code>~/.gemini/settings.json</code></td><td data-label="Events to hook">SessionStart, BeforeAgent, BeforeTool, AfterTool, AfterAgent, SessionEnd</td><td data-label="Command"><code>spotter hook gemini-cli</code></td><td data-label="Allow or Deny">Watch only</td></tr>
+          <tr><td data-label="Agent">Cursor</td><td data-label="Config file"><code>~/.cursor/hooks.json</code></td><td data-label="Events to hook">sessionStart, beforeSubmitPrompt, preToolUse, postToolUse, stop, sessionEnd</td><td data-label="Command"><code>spotter hook cursor</code></td><td data-label="Allow or Deny">Watch only</td></tr>
+          <tr><td data-label="Agent">Copilot CLI</td><td data-label="Config file"><code>~/.copilot/hooks/spotter.json</code></td><td data-label="Events to hook">sessionStart, userPromptSubmitted, preToolUse, postToolUse, notification, agentStop, sessionEnd</td><td data-label="Command"><code>spotter hook copilot-cli EVENT</code></td><td data-label="Allow or Deny">Watch only</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Claude Code, Codex and Gemini CLI</h3>
+    <p>These three use the same shape, one entry per event:</p>
+    <pre class="code"><code>{"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "spotter hook claude-code"}]}]}}</code></pre>
+
+    <h3>Cursor</h3>
+    <pre class="code"><code>{"version": 1, "hooks": {"preToolUse": [{"command": "spotter hook cursor"}]}}</code></pre>
+
+    <h3>Copilot CLI</h3>
+    <p>Copilot CLI names the event on the command line:</p>
+    <pre class="code"><code>{"version": 1, "hooks": {"preToolUse": [{"type": "command", "bash": "spotter hook copilot-cli preToolUse"}]}}</code></pre>
+
+    <h3>Allow and Deny</h3>
+    <p>Allow and Deny work from the menu bar in Claude Code and Codex only. Those agents have an event that fires only when they would ask you. The hook waits up to 20 seconds for your answer, then the agent asks in its own window as usual. Spotter says "Allowed" only once the hook has taken the answer.</p>
+    <p>Cursor, Gemini CLI and Copilot CLI are watch-only. Cursor and Gemini CLI only have before-tool hooks, which fire on every call. Copilot CLI's permission request runs before its own rules, so Spotter shows the session as needing you from its permission_prompt notification instead.</p>
+
+    <h3>Claude Code as a plugin</h3>
+    <p>Claude Code can also get Spotter as a plugin. Spotter then never edits your Claude Code settings. In Claude Code, run:</p>
+    <div class="cmd">
+      <code>/plugin install spotter --marketplace samarthpatel24/Spotter</code>
+      <button type="button" class="copy" data-copy="/plugin install spotter --marketplace samarthpatel24/Spotter">Copy</button>
+    </div>
+    <p>To remove it: <code>/plugin uninstall spotter@spotter</code>.</p>
+
+    <h3>Tell your agent once</h3>
+    <p>Add this to <code>CLAUDE.md</code> or <code>AGENTS.md</code>:</p>
+    <pre class="code"><code>Start long-running commands (dev servers, watchers, builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`.</code></pre>
+  </section>
+</main>
+<footer class="foot">
+  <a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="templates.html">Templates</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a><span>MIT</span>
+</footer>
+<script src="pages.js" defer></script>
+</body>
+</html>

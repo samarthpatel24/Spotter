@@ -1,0 +1,173 @@
+/* Spotter website: the wall of quiet, the hand-off into the desk scene, four snap notches.
+   All spotters and numbers on this page are sample data. */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ic=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>1-Math.pow(1-t,3);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={warn:['var(--warn)','#ffcc00'],bad:['var(--bad)','#ff3b30'],best:['var(--best)','#bf5af2'],good:['var(--good)','#28c840'],run:['var(--run)','#0a84ff']};
+const S=[['globe','API','182 ms','Slow: 912 ms','warn'],['branch','CI','3:12','Build failed','bad'],['agent','Claude','2','Needs you','warn'],['chart','Train','62%','New best','best'],
+ ['bolt','Deploy','Live','Rolled back','bad'],['mail','Inbox','3','Reply from Sam','run'],['check','Today','3/5','All done','good'],['run','Jobs','2','Job finished','good'],
+ ['globe','Uptime','99.9%','Down','bad'],['chart','Stripe','$1.2k','New record','best'],['agent','Codex','idle','Needs you','warn'],['branch','PRs','4','Approved','good'],
+ ['run','Queue','14','Backed up','warn'],['globe','Status','OK','Incident','bad'],['chart','Disk','71%','Almost full','warn'],['bolt','Sentry','0','New error','bad']];
+const pillHTML=s=>`${ic(s[0])}<span class="nm">${s[1]}</span><span>${s[2]}</span>`;
+const fill=(w,n=32,off=0)=>{w.innerHTML=Array.from({length:n},(_,i)=>{const k=(i*5+off)%S.length;return`<button type="button" class="pill" data-i="${k}" aria-label="${S[k][1]}: ${S[k][2]}">${pillHTML(S[k])}</button>`}).join('');return $$('.pill',w)};
+const TILE={warn:'#ff9f0a',bad:'#ff3b30',best:'#bf5af2',good:'#28c840',run:'#0a84ff'};
+const D=[
+ {t:'API health',sub:'api.acme.dev/health · every 30 s',fig:'912 ms',fl:'Latency · your limit is 800 ms',h:[180,176,190,185,182,201,240,420,760,912],rows:[['Uptime','99.98%'],['Errors','3 in 5 min'],['Region','iad1']],act:['Mute 1 h','Open dashboard'],rule:{when:'latency_ms',above:800,for:'2m',say:'Slow: {value} ms'},tl:[['14:00','182 ms, steady'],['14:03','Latency climbs past 800 ms'],['14:05','Held for 2 min, so it calls'],['14:05','Hop, amber tint, “Slow: 912 ms”']]},
+ {t:'CI · api main',sub:'build #482 · a1f9c3e fix: retry on 429',fig:'1:36',fl:'Stopped at Test · usually 3:12',h:[3.4,3.2,3.9,3.1,3.3,3.0,3.2,1.6],rows:[['Lint','passed 0:19'],['Test','2 failed'],['Deploy','skipped']],act:['Re-run','Open log'],rule:{when:'status',is:'failed',say:'Build failed',show:'banner'},tl:[['14:01','Build #482 starts'],['14:02','Lint passes'],['14:03','Test: 2 failures'],['14:03','Red hop, “Build failed”, banner']]},
+ {t:'Claude Code',sub:'rerank · main · Sonnet',code:'pytest tests/ -x',fl:'Wants to run this command',rows:[['Waiting','12 s'],['Context used','46%'],['Changed','+64 −12']],act:['Deny','Allow'],rule:{when:'status',is:'needs_you',say:'Needs you'},tl:[['14:02','Editing src/orders/list.ts'],['14:04','Asks to run pytest'],['14:04','Hop, “Needs you”, badge 1'],['now','Allow or Deny right here']]},
+ {t:'Training run',sub:'epoch 2 of 3 · 41 min left',fig:'0.731',fl:'Top-1 accuracy · best was 0.718',h:[.61,.65,.67,.69,.70,.71,.718,.731],rows:[['Loss','0.412'],['Speed','38 groups/s'],['Progress','62%']],act:['Open TensorBoard'],rule:{when:'evals[-1][1]',changes:true,better:'higher',say:'New best'},tl:[['13:20','Eval 6: 0.718'],['14:02','Eval 7: 0.731'],['14:02','Beats the best: purple, “New best”']]},
+ {t:'Deploy · web',sub:'vercel · production',fig:'v2.4.0',fl:'Live again · v2.4.1 was rolled back',rows:[['Reason','5xx above 2%'],['At','14:06'],['By','auto rollback']],act:['Open deploy'],rule:{when:'state',is:'rolled_back',say:'Rolled back'},tl:[['14:04','v2.4.1 goes live'],['14:05','Errors rise to 4%'],['14:06','Rolled back: red hop']]},
+ {t:'Inbox',sub:'work · every 1 min',fig:'3',fl:'Unread',rows:[['From','Sam Lee'],['Subject','Contract v2'],['Received','just now']],act:['Open Mail'],rule:{when:'unread',changes:true,say:'Reply from {from}'},tl:[['13:40','Inbox zero'],['14:05','Sam replies'],['14:05','Badge 3, “Reply from Sam”']]},
+ {t:'Today',sub:'checklist · on this Mac',fig:'5/5',fl:'Done',rows:[['Meds','done'],['Stretch','done'],['Plan top 3','done']],act:['Reset tomorrow'],rule:{when:'done',is:'all',say:'All done',tone:'good'},tl:[['09:10','2 of 5'],['13:30','4 of 5'],['14:05','Last one ticked: “All done”']]},
+ {t:'Jobs',sub:'spotter run',fig:'exit 0',fl:'npm run build · 1:07',rows:[['train','running 41:12'],['build','finished'],['migrate','finished']],act:['Open log'],rule:{when:'jobs[*].status',changes:true,say:'Job finished'},tl:[['14:03','spotter run -- npm run build'],['14:04','Exits 0'],['14:04','Green, “Job finished”']]},
+ {t:'Uptime · marketing',sub:'acme.com · every 1 min',fig:'503',fl:'HTTP status · down for 2 min',h:[200,200,200,200,200,503,503,503],rows:[['Last OK','14:03'],['Checks failed','3'],['Region','fra1']],act:['Open site'],rule:{offline:true,for:'1m',say:'Down'},tl:[['14:03','200 OK'],['14:04','503'],['14:05','Still down after 1 min: “Down”']]},
+ {t:'Stripe · today',sub:'every 5 min',fig:'$1,240',fl:'Revenue today · best day was $1,180',h:[200,380,520,700,860,990,1120,1240],rows:[['Orders','31'],['Refunds','0'],['Avg order','$40']],act:['Open Stripe'],rule:{when:'today',changes:true,better:'higher',say:'New record'},tl:[['12:00','$860'],['14:05','$1,240, a new high'],['14:05','Purple, “New record”']]},
+ {t:'Codex',sub:'api-server · feat/pages · gpt-5',code:'npm install sharp',fl:'Wants to run this command',rows:[['Waiting','8 s'],['Context used','22%'],['Changed','+12 −3']],act:['Deny','Allow'],rule:{when:'status',is:'needs_you',say:'Needs you'},tl:[['14:03','Adding image resize'],['14:04','Asks to install sharp'],['14:04','Hop, “Needs you”']]},
+ {t:'Pull requests',sub:'github · acme/api',fig:'#214',fl:'Add cursor pagination',rows:[['Reviews','2 approved'],['Checks','passing'],['Mergeable','yes']],act:['Open PR'],rule:{when:'prs[0].review',is:'approved',say:'Approved'},tl:[['11:20','PR #214 opened'],['14:01','Second approval'],['14:01','Green, “Approved”']]},
+ {t:'Job queue',sub:'redis · default',fig:'214',fl:'Waiting · usually around 14',h:[12,15,14,16,40,90,160,214],rows:[['Workers','4 of 4 busy'],['Oldest','6 min'],['Failed','0']],act:['Open dashboard'],rule:{when:'waiting',above:100,say:'Backed up'},tl:[['13:58','14 waiting'],['14:02','Climbs past 100'],['14:02','Amber, “Backed up”']]},
+ {t:'GitHub status',sub:'githubstatus.com',fig:'Actions',fl:'Degraded performance',rows:[['Since','13:52'],['Others','operational'],['Updates','2']],act:['Open status page'],rule:{when:'status.indicator',changes:true,say:'Incident'},tl:[['13:50','All operational'],['13:52','Actions degraded'],['13:52','Red, “Incident”']]},
+ {t:'Disk',sub:'Macintosh HD',fig:'93%',fl:'Used · 31 GB free',h:[71,72,74,76,80,85,90,93],rows:[['Largest','~/Library/Caches'],['Growth','+8 GB today'],['Free','31 GB']],act:['Open Storage'],rule:{when:'used_pct',above:90,say:'Almost full'},tl:[['09:00','71%'],['14:00','Passes 90%'],['14:00','Amber, “Almost full”']]},
+ {t:'Sentry · web',sub:'every 1 min',fig:'TypeError',fl:'Cannot read “id” of undefined',rows:[['Events','14'],['Users','6'],['First seen','2 min ago']],act:['Open issue'],rule:{when:'issues[0].id',changes:true,say:'New error'},tl:[['14:01','No new issues'],['14:03','New TypeError, 14 events'],['14:03','Red, “New error”']]}];
+const spark=(h,c)=>{if(!h)return'';const mn=Math.min(...h),mx=Math.max(...h),W=388,H=54,p=4,pts=h.map((v,i)=>[p+i*(W-2*p)/(h.length-1),p+(H-2*p)*(1-(v-mn)/(mx-mn||1))]),d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' '),[lx,ly]=pts.at(-1);
+ return`<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d} L${lx} ${H} L${p} ${H}Z" fill="${c}" opacity=".1"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="${lx}" cy="${ly}" r="3.5" fill="${c}"/></svg>`};
+const popRich=(i,extra='')=>{const s=S[i],d=D[i],[c]=C[s[4]],t=TILE[s[4]];
+ return`<div class="rp" style="--c:${c};--tile:${t}"><div class="hd"><span class="tile">${ic(s[0])}</span><div class="t"><b>${d.t}</b><small>${d.sub}</small></div><span class="st"><i></i>${s[3]}</span></div>
+  <div class="big">${d.code?`<span class="v code">${d.code}</span>`:`<span class="v">${d.fig}</span>`}<small>${d.fl}</small></div>${spark(d.h,t)}
+  <div class="rows">${d.rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
+  <div class="acts"><span class="meta">Updated 2 s ago</span>${extra}${d.act.map((a,k)=>`<button class="${k===d.act.length-1?'pri':''}" data-a="${a}">${a}</button>`).join('')}</div></div>`};
+/* buttons inside a popover answer like the app would */
+document.addEventListener('click',e=>{const b=e.target.closest('.rp .acts button[data-a]');if(!b)return;e.stopPropagation();const rp=b.closest('.rp'),a=b.dataset.a;
+ const msg={Allow:'Allowed. It’s running the command.',Deny:'Denied. It was told not to run it.','Re-run':'Re-running build #483…','Mute 1 h':'Muted until 15:05.'}[a]||`Opens ${a.replace(/^Open /,'')} in your browser.`;
+ $('.acts',rp).outerHTML=`<div class="done" style="${a==='Deny'?'color:var(--ink2)':''}">${msg}</div>`});
+/* the wall: spotlight + the nearest box comes to the cursor */
+function wall(h,onPick){const w=$('.wall',h),ps=fill(w,innerWidth<760?20:32);let rects=[];
+ const cache=()=>{const hr=h.getBoundingClientRect();rects=ps.map(p=>{const r=p.getBoundingClientRect();return[r.left-hr.left+r.width/2-(+p.dataset.tx||0),r.top-hr.top+r.height/2-(+p.dataset.ty||0)]})};
+ const set=(p,x,y)=>{p.dataset.tx=x;p.dataset.ty=y;p.style.translate=`${x}px ${y}px`};
+ h.addEventListener('pointerenter',cache);
+ h.addEventListener('pointermove',e=>{if(h._open)return;if(!rects.length)cache();const hr=h.getBoundingClientRect(),x=e.clientX-hr.left,y=e.clientY-hr.top;let near=-1,nd=1e9;
+   rects.forEach((r,i)=>{const d=Math.hypot(r[0]-x,r[1]-y);if(d<nd){nd=d;near=i}});
+   ps.forEach((p,i)=>{const dx=rects[i][0]-x,dy=rects[i][1]-y,d=Math.hypot(dx,dy);p.style.setProperty('--l',Math.max(0,1-d/210).toFixed(3));
+     if(i===near&&nd<110){set(p,-dx*.35,-dy*.35);p.classList.add('hot');return}p.classList.remove('hot');
+     if(d<180){const k=(180-d)/180*18/Math.max(d,1);set(p,dx*k,dy*k)}else set(p,0,0)})});
+ const rest=()=>ps.forEach(p=>{set(p,0,0);p.style.setProperty('--l',0);p.classList.remove('hot')});
+ h.addEventListener('pointerleave',rest);
+ w.addEventListener('click',e=>{const p=e.target.closest('.pill');if(p&&!h._open){rest();onPick(p)}});
+ return ps}
+/* ---------- round 4 ---------- */
+const one=o=>JSON.stringify(o).replace(/,"/g,', "').replace(/":/g,'": ').replace(/^\{/,'{ ').replace(/\}$/,' }');
+const paint=t=>t.replace(/"([^"]+)":/g,'<span class="k">"$1"</span>:').replace(/: "([^"]*)"/g,': <span class="s">"$1"</span>').replace(/^(\s*)"([^"]*)"/gm,'$1<span class="s">"$2"</span>').replace(/: (-?[\d.]+|true|false)/g,': <span class="n">$1</span>');
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+/* the spotter's file, exactly as Spotter writes it (2-space JSON); the alert rule's lines are lit */
+const fileHTML=i=>{const s=S[i],d=D[i],ag=!!d.code;
+  const o={name:d.t,icon:s[0],sources:ag?{sessions:{url:'file://~/.config/spotter/agents/'}}:{data:{url:'https://…',every:'30s'}},bar:{blocks:['main']},
+    blocks:[ag?{id:'main',type:'sessions'}:{id:'main',type:'value',title:d.fl.split(' · ')[0],value:d.rule.when||'value',...(d.h?{history:'history[*]'}:{})}],alerts:[d.rule]};
+  const L=paint(JSON.stringify(o,null,2)).split('\n'),a=L.findIndex(l=>l.includes('"alerts"'));
+  return L.map((l,k)=>`<span class="ln${k>a&&k<L.length-2?' hlt':''}">${l}</span>`).join('')};
+/* answer buttons inside our scenes are ours, not the global demo handler's */
+const own=(rp,onAnswer)=>{$$('button[data-a]',rp).forEach(b=>{const a=b.dataset.a;b.removeAttribute('data-a');b.dataset.b=a;b.onclick=e=>{e.stopPropagation();const d=rp.querySelector('.done');if(d)d.textContent=a==='Deny'?'Denied. It was told not to run it.':'Allowed. Claude is running pytest.';onAnswer?.(a)}});
+  rp.insertAdjacentHTML('beforeend','<div class="done">Allowed. Claude is running pytest.</div>')};
+const hop=b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')};
+const fall=(ps,p)=>ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.1-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''});
+
+/* an overlay that grows out of the clicked box; any click closes it except on a button */
+const openOver=(h,p,html,after)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.innerHTML=html;h.append(o);
+  const card=o.querySelector('.flip'),r=p.getBoundingClientRect(),cr=card.getBoundingClientRect();
+  card.animate([{transform:`translate(${r.left-cr.left}px,${r.top-cr.top}px) scale(${r.width/cr.width},${r.height/cr.height})`,opacity:.4},{transform:'none',opacity:1}],{duration:725,easing:'cubic-bezier(.16,1,.3,1)'});
+  requestAnimationFrame(()=>o.classList.add('on'));p.style.visibility='hidden';after?.(o);
+  const close=fast=>{if(!o.isConnected||o._closing)return;o._closing=1;removeEventListener('keydown',esc);const fb=fast!==true&&o.querySelector('.flip.back');if(fb){fb.classList.remove('back');setTimeout(shrink,515)}else shrink()};
+  const shrink=()=>{const r2=p.getBoundingClientRect(),c2=card.getBoundingClientRect();
+    card.animate([{transform:'none',opacity:1},{transform:`translate(${r2.left-c2.left}px,${r2.top-c2.top}px) scale(${r2.width/c2.width},${r2.height/c2.height})`,opacity:0}],{duration:475,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    o.classList.remove('on');setTimeout(()=>{o.remove();p.style.visibility='';h._open=0;h.classList.remove('open')},475)};
+  const esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
+  o.addEventListener('click',e=>{if(!e.target.closest('button'))close()});
+  return close};
+
+/* ---------- the desk: one scene every option drives ---------- */
+const DESKFILE=['{','  "name": "API health",','  "sources": { "data": { "url": "https://api.acme.dev/health" } },','  "bar": { "blocks": ["latency"] },','  "alerts": [','    { "when": "latency_ms", "above": 800, "say": "Slow" }','  ]','}'];
+function mkDesk(box,onAnswer){
+  box.innerHTML=`<div class="desk"><div class="db">
+    <button class="xbi" data-k="ag" style="--c:var(--warn);--tile:#ff9f0a">${ic('agent')}<span>Claude</span><span class="pk">&nbsp;Needs you</span><span class="badge off">1</span></button>
+    <button class="xbi" style="--tile:#bf5af2">${ic('chart')}<span>62%</span></button>
+    <button class="xbi" data-k="api" style="--c:var(--warn);--tile:#ff9f0a">${ic('globe')}<span class="v">182 ms</span><span class="pk">&nbsp;Slow</span><span class="dt"></span></button>
+    <span style="padding:0 4px 0 8px">14:02</span></div>
+   <div class="dp off" data-k="api" style="right:12px;top:36px">${popRich(0)}</div>
+   <div class="dp off" data-k="ag" style="right:150px;top:36px">${popRich(2)}</div>
+   <div class="fw2 off"><div class="tb2"><i></i><i></i><i></i><span>~/.config/spotter/spotters/api-health.json</span></div>${DESKFILE.map((l,k)=>`<span class="ln${k===5?' rl':''}">${paint(l)}</span>`).join('')}</div>
+   <svg class="dcur" viewBox="0 0 24 24"><use href="#arrow"/></svg></div>`;
+  const dk=$('.desk',box),api=$('.xbi[data-k=api]',dk),ag=$('.xbi[data-k=ag]',dk),dpA=$('.dp[data-k=api]',dk),dpG=$('.dp[data-k=ag]',dk),agRp=$('.rp',dpG),allow=$('button[data-a=Allow]',agRp),fw=$('.fw2',dk),rl=$('.rl',dk),cur=$('.dcur',dk);
+  own($('.rp',dpA));own(agRp,onAnswer);
+  let k=1,prev={},tgt=[700,160];const fit=()=>{k=box.clientWidth/900;dk.style.transform=`scale(${k})`};fit();new ResizeObserver(fit).observe(box);
+  return{set(st){const lat=Math.round(st.lat??182);$('.v',api).textContent=lat+' ms';$('.big .v',dpA).textContent=lat+' ms';
+    const called=lat>800;api.classList.toggle('called',called);api.classList.toggle('peek',called);if(called&&!prev.called)hop(api);
+    const asking=!!st.ask&&!st.ok;ag.classList.toggle('called',asking);ag.classList.toggle('peek',asking);$('.badge',ag).classList.toggle('off',!asking);if(asking&&!prev.asking)hop(ag);
+    dpA.classList.toggle('off',!st.apiPop);api.classList.toggle('open',!!st.apiPop);dpG.classList.toggle('off',!st.agentPop);ag.classList.toggle('open',!!st.agentPop);
+    agRp.classList.toggle('ok',!!st.ok);allow.classList.toggle('press',!!st.press);fw.classList.toggle('off',!st.file);rl.classList.toggle('on',!!st.rule);
+    cur.style.opacity=st.cur!=null?1:0;if(st.cur!=null){const dr=dk.getBoundingClientRect(),ar=allow.getBoundingClientRect(),c=ease(clamp(st.cur));if(ar.width)tgt=[(ar.left-dr.left+ar.width*.55)/k,(ar.top-dr.top+ar.height*.5)/k];const [tx,ty]=tgt;cur.style.translate=`${lerp(470,tx,c)}px ${lerp(380,ty,c)}px`}
+    prev={called,asking}}}}
+
+
+/* ---------- the page ---------- */
+const stage=$('#stage'),show=$('#features'),nav=$('#nav'),hl=$('#hl'),per=$('.per',hl),cp=$('#cp'),box=$('#dkw'),capsEl=$('#caps'),caps=$$('.cap',capsEl),steps=$('#steps'),fd=$('#fd'),hint=$('.hint',stage);
+let s=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={},fs0=60,w0=1;
+const atTop=()=>s<8;
+
+/* hero: a click opens the story and the card can flip to its file; left alone, it plays by itself */
+const hero=(()=>{let tm=[],last=-1;
+  const later=(fn,ms)=>tm.push(setTimeout(fn,ms)),stop=()=>{tm.forEach(clearTimeout);tm=[]},arm=ms=>{stop();if(!reduce)later(cycle,ms)};
+  const pick=p=>{const i=+p.dataset.i,d=D[i],t=TILE[S[i][4]];
+    heroClose=openOver(stage,p,`<div class="tell" style="--tile:${t}"><div class="flip"><div class="inner">${popRich(i,'<button type="button" class="fl2" data-flip>See the file</button>')}<div class="file"><div class="fh"><span>~/.config/spotter/spotters/${slug(d.t)}.json</span><button type="button" data-flip>Back</button></div><pre>${fileHTML(i)}</pre></div></div></div>
+      <div><div class="tl"><h3>What happened</h3>${d.tl.map(([tm,x],k)=>`<div class="step${k===d.tl.length-1?' hot':''}"><time>${tm}</time><span>${x}</span></div>`).join('')}</div><div class="rule"><h3>The rule that called it</h3><pre>"alerts": [${paint(one(d.rule))}]</pre></div></div></div>`,
+    o=>{$$('.step',o).forEach((x,k)=>setTimeout(()=>x.classList.add('in'),137+k*158));setTimeout(()=>$('.rule',o).classList.add('in'),137+d.tl.length*158);
+      o.addEventListener('click',e=>{if(e.target.closest('[data-flip]'))$('.flip',o).classList.toggle('back')})})};
+  const ps=wall(stage,p=>{if(atTop())pick(p)});
+  const cycle=()=>{if(!atTop()||document.hidden)return;
+    if(stage._open){heroClose?.();later(cycle,600);return}
+    let k;do k=Math.floor(Math.random()*ps.length);while(k===last);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
+    later(()=>$('.flip',ov).classList.add('back'),1700);
+    later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre),pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
+      pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2320);
+    later(()=>heroClose(),4880);later(cycle,6600)};
+  /* any pointer or key activity hands control to the visitor; it resumes after they go still */
+  for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
+  document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});
+  return{ps,wake:()=>arm(800),stop,start:()=>arm(1200)};
+})();
+
+/* the desk scene: four notches, each plays one short change */
+const desk=mkDesk(box,()=>{cur={...cur,ok:true};desk.set(cur)});
+const P3=[{lat:182},{lat:912,apiPop:1},{lat:912,ask:1,agentPop:1},{lat:912,file:1,rule:1}];
+const go=n=>{const from=cur.lat,to=P3[n].lat,t0=performance.now();cur={...P3[n],lat:from};stage.dataset.n=n;
+  caps.forEach((c,i)=>c.classList.toggle('on',i===n-1));$$('b',steps).forEach((b,i)=>b.style.width=i<=n?'100%':'0');cancelAnimationFrame(raf);
+  const tick=now=>{const q=reduce?1:ease(clamp((now-t0)/400));cur.lat=lerp(from,to,q);desk.set(cur);nav.classList.toggle('call',cur.lat>800);if(q<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)};
+
+const layout=()=>{vh=innerHeight;const W=document.documentElement.clientWidth,narrow=W<760;
+  hl.style.fontSize='';hl.style.padding='0';fs0=parseFloat(getComputedStyle(hl).fontSize);w0=hl.getBoundingClientRect().width;hl.style.padding='';
+  const x=narrow?20:Math.max(W*.05,40),dw=narrow?W-40:Math.min(W*.5,1000),dh=dw*560/900,colW=narrow?W-40:W-dw-2*x-56;
+  L={W,x,fsE:Math.min(narrow?44:64,fs0*colW/w0),capTop:narrow?vh*.13:vh*.34};
+  Object.assign(box.style,{width:dw+'px',left:(narrow?20:W-dw-x)+'px',top:(narrow?vh-dh-Math.max(vh*.06,24):(vh-dh)/2+24)+'px'});
+  Object.assign(capsEl.style,{left:x+'px',top:L.capTop+'px',width:colW+'px'});capsEl.style.setProperty('--fs',L.fsE+'px');cp.style.left=x+'px';frame()};
+
+/* the hand-off: the wall folds away, the headline becomes the first caption, its full stop becomes the nav's live dot */
+const frame=()=>{s=Math.max(0,-show.getBoundingClientRect().top);const p=clamp(s/(2.6*vh)),{W}=L,sr=stage.getBoundingClientRect();
+  fall(hero.ps,clamp(p/.42));
+  const t=ease(clamp((p-.1)/.32)),u=ease(clamp((p-.2)/.3));
+  Object.assign(hl.style,{fontSize:lerp(fs0,L.fsE,t)+'px',padding:`${lerp(40,0,t)}px ${lerp(80,0,t)}px`,left:lerp(W/2,L.x,t)+'px',top:lerp(vh/2,L.capTop,t)+'px',translate:`${lerp(-50,0,t)}% ${lerp(-50,0,t)}%`,
+    background:t>=1?'none':`radial-gradient(closest-side,rgba(255,255,255,${.96*(1-t)}) 55%,rgba(255,255,255,0))`});
+  hint.style.opacity=1-clamp(p/.06);
+  Object.assign(box.style,{translate:`0 ${lerp(vh*.8,0,u)}px`,opacity:clamp(u*1.6),scale:lerp(.94,1,u)});
+  const q=ease(clamp((p-.3)/.18)),landed=p>=.48;per.style.opacity=p<.3?1:0;nav.classList.toggle('on',p>=.46);nav.classList.toggle('wait',!landed);
+  if(p>=.3&&!landed){const dr=per.getBoundingClientRect(),lr=$('.dot',nav).getBoundingClientRect(),sx=dr.left+dr.width*.42,sy=dr.bottom-dr.height*.2,ex=lr.left+lr.width/2,ey=lr.top+lr.height/2,sz=lerp(parseFloat(hl.style.fontSize)*.15,lr.width,q);
+    fd.style.cssText=`width:${sz}px;height:${sz}px;translate:${lerp(sx,ex,q)-sz/2}px ${lerp(sy,ey,q)-sz/2-Math.sin(q*Math.PI)*60}px;opacity:1;background:${q>.6?'#28c840':'var(--ink)'}`}else fd.style.opacity=0;
+  cp.style.top=hl.getBoundingClientRect().bottom-sr.top+16+'px';cp.style.setProperty('--o',clamp((p-.4)/.08));steps.classList.toggle('on',p>=.5);
+  const n=s<1.05*vh?0:Math.min(3,Math.max(0,Math.round((s-1.3*vh)/vh)));if(n!==n0){n0=n;go(n)}
+  if(!atTop()&&stage._open)heroClose?.(true);
+  if(atTop()!==wasTop){wasTop=atTop();wasTop?hero.wake():hero.stop()}};
+
+let fr=0;addEventListener('scroll',()=>{if(!fr)fr=requestAnimationFrame(()=>{fr=0;frame()})},{passive:true});
+addEventListener('resize',layout);layout();if(atTop())hero.start();
+
+/* copy the install command */
+for(const b of $$('.brew')){const btn=$('button',b);btn.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.copy);btn.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('code',b));getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Press ⌘C'}
+  clearTimeout(b.t);b.t=setTimeout(()=>btn.textContent='Copy',1800)})}

@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotter templates</title>
+<meta name="description" content="The ready-made spotters in the Spotter repo: what each watches, how it sits in the menu bar, and its file.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="docs.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="page page-templates">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main"><a class="wm" href="index.html">Spotter<span class="dot"></span></a><a href="index.html#features">Features</a><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a><a class="go" href="index.html#get">Get Spotter</a></nav>
+<main id="main" class="wrap wide">
+  <header class="intro">
+    <h1>Templates</h1>
+    <p class="lead">Nine ready-made spotters. Each file below is exactly what Spotter reads. Copy one into ~/.config/spotter/spotters/ and it joins your bar.</p>
+    <p class="meta">Values in the menu bar come from live sources, so they show as a dash here. Install with <a href="install.html">Install and setup</a>.</p>
+  </header>
+  <section class="tpl-list" aria-label="Templates">
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Monitor</span><span class="tpl-watch">Any JSON URL, shown as a table. Alerts when it goes offline.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: chart icon"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M4 19l16 0" /> <path d="M4 15l4 -6l4 2l4 -5l4 4" /></svg></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Nothing pinned, so the bar shows the icon only. Alerts when the source is offline for 1 minute.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">monitor.json</span>
+            <button type="button" class="copy" data-target="src-monitor">Copy</button>
+          </div>
+          <pre id="src-monitor" tabindex="0"><code>{
+  "name": "Monitor",
+  "icon": "chart",
+  "sources": {
+    "data": {
+      "url": "https://www.githubstatus.com/api/v2/summary.json"
+    }
+  },
+  "bar": {
+    "blocks": []
+  },
+  "alerts": [
+    {
+      "offline": true,
+      "for": "1m",
+      "say": "{name} is offline"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "components",
+      "type": "table",
+      "title": "Components",
+      "rows": "components",
+      "columns": [
+        {
+          "label": "Id",
+          "value": "id"
+        },
+        {
+          "label": "Name",
+          "value": "name"
+        },
+        {
+          "label": "Status",
+          "value": "status"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">GitHub status</span><span class="tpl-watch">GitHub&#x27;s public status page, read as JSON: the components that are not operational.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: globe icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M3.6 9h16.8" /> <path d="M3.6 15h16.8" /> <path d="M11.5 3a17 17 0 0 0 0 18" /> <path d="M12.5 3a17 17 0 0 1 0 18" /></svg><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Pins the count of components with issues. The status word comes from the page.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">status.json</span>
+            <button type="button" class="copy" data-target="src-status">Copy</button>
+          </div>
+          <pre id="src-status" tabindex="0"><code>{
+  "name": "GitHub status",
+  "icon": "globe",
+  "link": "https://www.githubstatus.com",
+  "sources": {
+    "gh": {
+      "url": "https://www.githubstatus.com/api/v2/summary.json",
+      "every": "1m"
+    }
+  },
+  "status": {
+    "word": "status.description",
+    "tone": "status.indicator"
+  },
+  "bar": {
+    "blocks": [
+      "issues"
+    ]
+  },
+  "blocks": [
+    {
+      "id": "issues",
+      "type": "value",
+      "title": "Components with issues",
+      "value": "= d.components.filter(c =&gt; c.status != 'operational').length"
+    },
+    {
+      "id": "components",
+      "type": "table",
+      "title": "Components",
+      "rows": "= d.components.filter(c =&gt; !c.name.startsWith('Visit'))",
+      "columns": [
+        {
+          "label": "Component",
+          "value": "name"
+        },
+        {
+          "label": "Status",
+          "value": "status",
+          "fmt": "badge",
+          "align": "right"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Claude Code</span><span class="tpl-watch">Claude Code sessions: how many are working, and a call when one needs you.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: agent icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M8 9l3 3l-3 3" /> <path d="M13 15l3 0" /> <path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /></svg><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Pins the working count. Calls when a session needs you.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">claude.json</span>
+            <button type="button" class="copy" data-target="src-claude">Copy</button>
+          </div>
+          <pre id="src-claude" tabindex="0"><code>{
+  "name": "Claude Code",
+  "icon": "agent",
+  "sources": {
+    "cc": {
+      "url": "demo://claude-code",
+      "every": "1s"
+    }
+  },
+  "subtitle": "= d.sessions.length + ' sessions · ' + d.sessions.filter(s =&gt; s.status == 'needs_you').length + ' needs you'",
+  "bar": {
+    "blocks": [
+      "working"
+    ],
+    "alert": "= d.sessions.some(s =&gt; s.status == 'needs_you')"
+  },
+  "alerts": [
+    {
+      "when": "= d.sessions.filter(s =&gt; s.status == 'needs_you').map(s =&gt; s.project).join(', ')",
+      "changes": true,
+      "tone": "warn",
+      "say": "{value} needs you"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "sessions",
+      "type": "sessions",
+      "rows": "sessions"
+    },
+    {
+      "id": "working",
+      "type": "value",
+      "title": "Working now",
+      "value": "= d.sessions.filter(s =&gt; s.status == 'working').length"
+    },
+    {
+      "id": "events",
+      "type": "log",
+      "title": "Events",
+      "value": "events",
+      "last": 5
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Agents</span><span class="tpl-watch">Coding-agent sessions read from ~/.config/spotter/agents, with a banner when one needs you.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: badge —"><span class="bar-item"><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Badge: sessions that need you. Banner when one does.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">agents.json</span>
+            <button type="button" class="copy" data-target="src-agents">Copy</button>
+          </div>
+          <pre id="src-agents" tabindex="0"><code>{
+  "name": "Agents",
+  "icon": "agent",
+  "sources": {
+    "agents": {
+      "url": "file://~/.config/spotter/agents",
+      "every": "1s"
+    }
+  },
+  "subtitle": "= d.filter(s =&gt; s.status === 'working').length + ' working · ' + d.length + ' sessions'",
+  "status": {
+    "word": "= d.some(s =&gt; s.status === 'needs_you') ? 'needs_you' : d.some(s =&gt; s.status === 'working') ? 'working' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(s =&gt; s.status === 'needs_you').length"
+  },
+  "blocks": [
+    {
+      "id": "sessions",
+      "type": "table",
+      "title": "Sessions",
+      "rows": "= d.slice().sort((a, b) =&gt; b.last - a.last)",
+      "columns": [
+        {
+          "label": "Agent",
+          "value": "agent"
+        },
+        {
+          "label": "Project",
+          "value": "project"
+        },
+        {
+          "label": "Status",
+          "value": "status",
+          "fmt": "badge"
+        },
+        {
+          "label": "Doing",
+          "value": "= r.status === 'needs_you' ? r.ask + ': ' + r.cmd : r.action"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "when": "= d.filter(s =&gt; s.status === 'needs_you').map(s =&gt; s.project).join(', ')",
+      "changes": true,
+      "say": "Needs you: {value}",
+      "show": "banner"
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Jobs</span><span class="tpl-watch">Background jobs started with spotter run, with a banner when one fails or is lost.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: bolt icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" /></svg><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Badge: running jobs. Banner when one fails or is lost.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">jobs.json</span>
+            <button type="button" class="copy" data-target="src-jobs">Copy</button>
+          </div>
+          <pre id="src-jobs" tabindex="0"><code>{
+  "name": "Jobs",
+  "icon": "bolt",
+  "sources": {
+    "jobs": {
+      "url": "file://~/.config/spotter/jobs",
+      "every": "2s"
+    }
+  },
+  "subtitle": "= d.filter(j =&gt; (['running', 'starting'].includes(j.status) &amp;&amp; !(Date.now() / 1000 - j.seen &lt;= 15) ? 'lost' : j.status) === 'running').length + ' running'",
+  "status": {
+    "word": "= d.some(j =&gt; ['failed', 'lost'].includes((['running', 'starting'].includes(j.status) &amp;&amp; !(Date.now() / 1000 - j.seen &lt;= 15) ? 'lost' : j.status))) ? 'failed' : d.some(j =&gt; (['running', 'starting'].includes(j.status) &amp;&amp; !(Date.now() / 1000 - j.seen &lt;= 15) ? 'lost' : j.status) === 'running') ? 'running' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(j =&gt; (['running', 'starting'].includes(j.status) &amp;&amp; !(Date.now() / 1000 - j.seen &lt;= 15) ? 'lost' : j.status) === 'running').length"
+  },
+  "blocks": [
+    {
+      "id": "jobs",
+      "type": "table",
+      "title": "Background jobs",
+      "rows": "= d.slice().reverse()",
+      "columns": [
+        {
+          "label": "Job",
+          "value": "name"
+        },
+        {
+          "label": "Status",
+          "value": "= ['running', 'starting'].includes(r.status) &amp;&amp; !(Date.now() / 1000 - r.seen &lt;= 15) ? 'lost' : r.status",
+          "fmt": "badge"
+        },
+        {
+          "label": "Last line",
+          "value": "tail[-1]"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "when": "= d.filter(j =&gt; ['failed', 'lost'].includes((['running', 'starting'].includes(j.status) &amp;&amp; !(Date.now() / 1000 - j.seen &lt;= 15) ? 'lost' : j.status))).map(j =&gt; j.name).join(', ')",
+      "changes": true,
+      "say": "Stopped working: {value}",
+      "show": "banner"
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">WhatsApp</span><span class="tpl-watch">Unread WhatsApp chats and their previews. Mac app only.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: chat icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" /></svg><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Badge: unread chats.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">whatsapp.json</span>
+            <button type="button" class="copy" data-target="src-whatsapp">Copy</button>
+          </div>
+          <pre id="src-whatsapp" tabindex="0"><code>{
+  "name": "WhatsApp",
+  "icon": "chat",
+  "link": "https://web.whatsapp.com",
+  "sources": {
+    "wa": {
+      "url": "demo://whatsapp",
+      "every": "1s"
+    }
+  },
+  "subtitle": "= ({not_linked: 'Not linked yet', logged_out: 'Logged out'})[d.state] || d.unread + ' unread chats · linked device'",
+  "status": {
+    "word": "= ({linked: d.unread ? d.unread + ' unread' : 'No new', no_previews: d.unread + ' unread', not_linked: 'Not linked', logged_out: 'Logged out'})[d.state]",
+    "tone": "= ({linked: 'run', no_previews: 'run', not_linked: 'idle', logged_out: 'bad'})[d.state]"
+  },
+  "bar": {
+    "blocks": [],
+    "badge": "unread"
+  },
+  "alerts": [
+    {
+      "when": "last_from",
+      "changes": true,
+      "say": "{value}"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "chats",
+      "type": "webapp",
+      "title": "Since you last looked",
+      "app": "whatsapp",
+      "url": "https://web.whatsapp.com"
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Pages</span><span class="tpl-watch">A web page and a set of links you open often.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: name Pages"><span class="bar-item"><span class="bar-val bar-name">Pages</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Nothing pinned and no icon, so the bar shows the name.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">pages.json</span>
+            <button type="button" class="copy" data-target="src-pages">Copy</button>
+          </div>
+          <pre id="src-pages" tabindex="0"><code>{
+  "name": "Pages",
+  "icon": "link",
+  "look": {
+    "theme": "paper"
+  },
+  "bar": {
+    "blocks": [],
+    "icon": "none"
+  },
+  "blocks": [
+    {
+      "id": "page",
+      "type": "page",
+      "title": "Page",
+      "url": "https://en.wikipedia.org/wiki/Menu_bar",
+      "height": 300
+    },
+    {
+      "id": "links",
+      "type": "links",
+      "title": "Links",
+      "items": [
+        {
+          "label": "Resume (put your link here)",
+          "url": "https://example.com"
+        },
+        {
+          "label": "GitHub",
+          "url": "https://github.com"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">My website</span><span class="tpl-watch">One element of a web page, kept as a clip.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: crop icon"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M8 5v10a1 1 0 0 0 1 1h10" /> <path d="M5 8h10a1 1 0 0 1 1 1v10" /></svg></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Nothing pinned, so the bar shows the icon only.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">my-site.json</span>
+            <button type="button" class="copy" data-target="src-my-site">Copy</button>
+          </div>
+          <pre id="src-my-site" tabindex="0"><code>{
+  "name": "My website",
+  "icon": "crop",
+  "bar": {
+    "blocks": []
+  },
+  "blocks": [
+    {
+      "id": "clip",
+      "type": "clip",
+      "title": "Clip",
+      "page": "https://example.com",
+      "selector": "body &gt; p:nth-of-type(1)",
+      "width": 1312
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Focus</span><span class="tpl-watch">A focus timer: 25 minutes of focus, 5 of break, no data source.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: timer icon, value 25:00"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0z" /> <path d="M14.5 10.5l-2.5 2.5" /> <path d="M17 8l1 -1" /> <path d="M14 3h-4" /></svg><span class="bar-val">25:00</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Pins the timer, starting at 25:00.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">focus.json</span>
+            <button type="button" class="copy" data-target="src-focus">Copy</button>
+          </div>
+          <pre id="src-focus" tabindex="0"><code>{
+  "name": "Focus",
+  "icon": "timer",
+  "bar": {
+    "blocks": [
+      "timer"
+    ]
+  },
+  "blocks": [
+    {
+      "id": "timer",
+      "type": "timer",
+      "title": "Focus",
+      "focus": "25m",
+      "break": "5m",
+      "goal": 6
+    }
+  ],
+  "hotkey": "option+shift+f"
+}</code></pre>
+        </details>
+      </div>
+    </details>
+  </section>
+</main>
+<footer class="foot">
+  <a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="install.html">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a><span>MIT</span>
+</footer>
+<script src="pages.js" defer></script>
+</body>
+</html>

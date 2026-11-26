@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotter: quiet until it matters</title>
+<meta name="description" content="Spotter pins anything you watch to the Mac menu bar and speaks up only when it crosses a line you set. Every spotter is a plain JSON file you or your agent can edit.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#get">Skip to install</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M4 15l4-6 4 2 4-5 4 4"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/></symbol>
+ <symbol id="agent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l3 3-3 3M13 15h3M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 8v8M9 18h6a2 2 0 0 0 2-2v-5"/></symbol>
+ <symbol id="bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 3v7h6l-8 11v-7H5l8-11"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 5.5l1.5 1.5 2.5-2.5M3.5 11.5l1.5 1.5 2.5-2.5M3.5 17.5l1.5 1.5 2.5-2.5M11 6h9M11 12h9M11 18h9"/></symbol>
+ <symbol id="run" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0M12 8v4l2.5 2.5"/></symbol>
+ <symbol id="mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l9 6 9-6"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10 20z" fill="#1d1d1f" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+ <symbol id="github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+</defs></svg>
+<nav class="nav wait" id="nav" aria-label="Main"><a class="wm" href="#top" aria-label="Spotter, back to top">Spotter<span class="dot"></span></a><a href="#glance">Features</a><a class="hide-s" href="install.html#agents">Agents</a><a href="docs.html">Docs</a><a class="go" href="#get">Get Spotter</a></nav>
+<main id="top">
+<section class="show" id="features" aria-label="What Spotter does">
+  <span class="notch" style="top:0"></span><span class="notch" id="glance" style="top:130vh"></span><span class="notch" style="top:230vh"></span><span class="notch" style="top:330vh"></span><span class="notch" style="top:430vh"></span>
+  <div class="stage" id="stage" data-n="0">
+    <div class="wall" aria-label="Sample spotters"></div>
+    <h1 class="hl" id="hl">Quiet until it matters<span class="per">.</span></h1>
+    <p class="hint"><b>Click any spotter</b> to see what it does.</p>
+    <p class="cp" id="cp">Every spotter waits in the menu bar. You hear from it only when it crosses a line you set.</p>
+    <div class="caps" id="caps"><div class="steps" id="steps" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div class="cap"><h2>It speaks up.</h2><p>Cross the line you set and it hops, tints and says one word. Then it goes quiet again.</p></div><div class="cap"><h2>Your agents ask.</h2><p>Claude Code or Codex wants to run something. Allow or deny it from the bar. Try it.</p></div><div class="cap"><h2>Plain files.</h2><p>Every spotter is a small JSON file. The rule that called is one line in it. Edit it yourself, or ask your agent to.</p></div></div>
+    <div class="dkw" id="dkw"></div>
+    <span class="fd" id="fd" aria-hidden="true"></span>
+  </div>
+</section>
+<section class="get" id="get">
+  <h2>Get Spotter.</h2>
+  <p>A small native app for the Mac menu bar. macOS 26 or later.</p>
+  <div class="brew" data-copy="brew install samarthpatel24/tap/spotter"><code>brew install samarthpatel24/tap/spotter</code><button type="button">Copy</button></div>
+  <a class="gh" href="https://github.com/samarthpatel24/Spotter"><svg aria-hidden="true"><use href="#github"/></svg>View on GitHub</a>
+</section>
+</main>
+<footer class="foot"><a class="wm" href="#top">Spotter<span class="dot"></span></a><nav aria-label="Footer"><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="templates.html">Templates</a><a href="install.html">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav><small>MIT licence</small></footer>
+<script src="site.js"></script>
+</body>
+</html>
