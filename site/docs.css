@@ -102,4 +102,12 @@ code,kbd,pre{font-family:var(--mono);letter-spacing:0}
 @view-transition{navigation:auto}
 .nav{view-transition-name:nav}.nav a[aria-current]{view-transition-name:nav-tab}
 ::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+/* P3 lift: the old page settles back and fades, the new one rises into place, its title a beat ahead of the rest */
+h1{view-transition-name:title}
+::view-transition-group(title){animation:none}
+::view-transition-old(root),::view-transition-old(title){animation:.3s ease-in both vt-out}
+::view-transition-new(title){animation:.56s cubic-bezier(.16,1,.3,1) .06s both vt-in}
+::view-transition-new(root){animation:.56s cubic-bezier(.16,1,.3,1) .16s both vt-in}
+@keyframes vt-out{to{opacity:0;transform:scale(.97)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(18px)}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

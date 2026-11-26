@@ -184,6 +184,11 @@ const frame=()=>{s=Math.max(0,-show.getBoundingClientRect().top);const p=clamp(s
 
 let fr=0;addEventListener('scroll',()=>{if(!fr)fr=requestAnimationFrame(()=>{fr=0;frame()})},{passive:true});
 addEventListener('resize',layout);layout();if(atTop())hero.start();
+/* W1 arrival: the wall ripples in from the headline, each box a small scale-up, then the headline comes into focus */
+if(atTop()&&!reduce){const hr=hl.getBoundingClientRect(),cx=hr.left+hr.width/2,cy=hr.top+hr.height/2,E='cubic-bezier(.16,1,.3,1)';
+  hero.ps.filter(p=>!p.hidden).forEach(p=>{const r=p.getBoundingClientRect();p.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:520,delay:Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy),easing:E,fill:'backwards'})});
+  hl.animate([{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0)'}],{duration:700,delay:150,easing:E,fill:'backwards'});
+  hint.animate([{opacity:0},{opacity:1}],{duration:500,delay:1000,fill:'backwards'})}
 
 /* copy the install command */
 for(const b of $$('.brew')){const btn=$('button',b);btn.addEventListener('click',async()=>{
