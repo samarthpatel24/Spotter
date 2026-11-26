@@ -30,10 +30,11 @@ swift test           # Swift Testing
 | --- | --- | --- |
 | N1 Core | Files, folder watching, sources, values and expressions, state, alerts, settings, Claude events | Tested against real spotter files |
 | N2 Shell | Menu bar items, glass popovers, quick switcher, hotkeys, notifications, right-click menus, open at login | Your spotters live in the bar |
-| N3 Blocks | All 13 block types (Swift Charts; web views only where a web page is the content) | Every template works |
-| N4 Window | Welcome, New spotter, Settings, Edit, file editor | Everything the current app does |
-| N5 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
-| N6 Cut-over | Remove `app/` and `web/`, Homebrew formula | One native app |
+| N3 Agents | `spotter mcp`: a stdio MCP server in the app, built on `SpotterStore` and `Spotter.check`. Tools: `list`, `get`, `check`, `save`, `remove`, `state` (live values) | Claude Code and Claude Desktop can read live values and make spotters that are checked before they save |
+| N4 Blocks | All 13 block types (Swift Charts; web views only where a web page is the content) | Every template works |
+| N5 Window | Welcome, New spotter, Settings, Edit, file editor | Everything the current app does |
+| N6 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
+| N7 Cut-over | Remove `app/` and `web/`, Homebrew formula | One native app |
 
 ## Lessons taken from SwiftBar
 
