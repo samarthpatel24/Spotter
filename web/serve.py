@@ -29,6 +29,20 @@ MAX = 256 * 1024
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh) Spotter/0.1"}
 
 
+def revision(path):
+    """FNV-1a of the file's bytes, as the page computes it, or "none" for a missing or empty file."""
+    try:
+        data = open(path, "rb").read()
+    except OSError:
+        return "none"
+    if not data:
+        return "none"
+    h = 0x811C9DC5
+    for b in data:
+        h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+    return format(h, "x")
+
+
 def frameable(url):
     """False when X-Frame-Options or CSP frame-ancestors forbid embedding the page elsewhere."""
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=5) as r:
@@ -118,7 +132,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_json(200, {"dir": DIR.replace(os.path.expanduser("~"), "~", 1), "fresh": fresh, "files": files, "settings": settings})
 
     def write_json(self, path):
-        """Write the request body to path, atomically, if it is one JSON object of at most 256 KB."""
+        """Write the request body to path, atomically, if it is one JSON object of at most 256 KB
+        and the file is still at the revision the page edited (X-Spotter-Expect)."""
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
             return self.send_json(415, {"error": "send JSON"})
         n = int(self.headers.get("Content-Length") or 0)
@@ -130,6 +145,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 raise ValueError
         except ValueError:
             return self.send_json(400, {"error": "the file must hold one JSON object"})
+        expect = self.headers.get("X-Spotter-Expect")
+        if expect is not None and expect != revision(path):
+            return self.send_json(409, {"error": "the file changed on disk"})
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = os.path.join(os.path.dirname(path), "." + os.path.basename(path) + ".tmp")
         with open(tmp, "w", encoding="utf-8") as f:

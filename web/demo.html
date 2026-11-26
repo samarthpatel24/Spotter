@@ -354,13 +354,18 @@ const SET_DEF={order:[],switcher:'option+space',quiet_hours:'',theme:'native',ev
 /* ⌥1–9 by bar order; off for keyboard layouts that type characters with ⌥ and a digit */
 const slotOf=i=>SETTINGS.slots!==false&&i<9?'⌥'+(i+1):'';
 let SETTINGS={...SET_DEF,...store.get('spotter-demo-settings',{})};
-function saveSettings(){if(!FILES.on)return store.set('spotter-demo-settings',SETTINGS);const t=JSON.stringify(SETTINGS,null,2)+'\n';FILES.settings=t;FILES.gen++;
- fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:t}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast('Could not save settings.json'))}
+function saveSettings(){if(!FILES.on)return store.set('spotter-demo-settings',SETTINGS);const t=JSON.stringify(SETTINGS,null,2)+'\n',was=FILES.settings;FILES.settings=t;FILES.gen++;
+ fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json','X-Spotter-Expect':rev(was)},body:t}).then(r=>{if(r.status===409){FILES.settings=null;toast('settings.json changed on disk, so this change was not saved');return watchFiles()}if(!r.ok)throw 0}).catch(()=>toast('Could not save settings.json'))}
 function order(){const O=SETTINGS.order,at=id=>{const i=O.indexOf(id);return i<0?1e6:i};PANELS.sort((a,b)=>at(a.id)-at(b.id)||a.id.localeCompare(b.id));
  const ids=PANELS.filter(p=>!p._ph).map(p=>p.id);if(ids.join()!==O.filter(id=>ids.includes(id)).join()||ids.some(id=>!O.includes(id))){SETTINGS.order=ids;saveSettings()}}
-async function api(method,id,body){const r=await fetch('/api/spotters'+(id?'/'+encodeURIComponent(id):''),{method,cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
-function writeFile(p){if(!FILES.on)return save();const t=toText(p);FILES.text[p.id]=t;FILES.gen++;api('PUT',p.id,t).catch(e=>toast(`Could not save ${p.id}.json: ${e.message}`))}
+/* a file's revision: FNV-1a of its UTF-8 text, or "none" for no file. A save names the revision it replaces; the server refuses it (409) if the file changed since */
+const rev=t=>{if(!t)return'none';let h=0x811c9dc5;for(const b of new TextEncoder().encode(t)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};
+async function api(method,id,body,expect){const h=body?{'Content-Type':'application/json'}:{};if(expect!==undefined)h['X-Spotter-Expect']=rev(expect);
+ const r=await fetch('/api/spotters'+(id?'/'+encodeURIComponent(id):''),{method,cache:'no-store',headers:h,body});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.status);e.status=r.status;throw e}return j}
+/* resolves true once the file is on disk. A newer file on disk wins: this edit is dropped and the newer file shows */
+function writeFile(p){if(!FILES.on){save();return Promise.resolve(true)}const t=toText(p),was=FILES.text[p.id];FILES.text[p.id]=t;FILES.gen++;
+ return api('PUT',p.id,t,was??'').then(()=>true,e=>{if(e.status===409){delete FILES.text[p.id];toast(`${p.id}.json changed on disk, so this edit was not saved. Showing the newer file.`);watchFiles()}else toast(`Could not save ${p.id}.json: ${e.message}`);return false})}
 function removeFile(id){if(!FILES.on)return save();delete FILES.text[id];FILES.gen++;api('DELETE',id).then(()=>toast(`Moved ${id}.json to .trash`)).catch(e=>toast(`Could not remove ${id}.json: ${e.message}`))}
 async function loadFiles(){try{const j=await api('GET');FILES.on=true;FILES.dir=j.dir;syncFiles(j.files,true,j.settings)}
  catch{FILES.on=false;PANELS=store.get('spotter-demo-spotters',null)||[]}
@@ -660,7 +665,7 @@ function openEd(p,scope,idx,draft){const obj=scope==='panel'?strip(p):draft||p.b
  ui.ed={pid:p.id,scope,idx,isNew:!!draft,orig:text,text};renderPop();$('#edt')?.focus();tipMaybe('file')}
 const setEdText=t=>{ui.ed.text=t;$('#edt').value=t;$('#edinfo').innerHTML=edInfo()};
 function newBlock(p,type,draft){let id=type,k=1;while(p.blocks.some(x=>x.id===id))id=`${type}${++k}`;return openEd(p,'block',p.blocks.length,{id,...draft})}
-function commit(np,ds){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;writeFile(np);markChange(np,ds,'Saved')}
+function commit(np,ds){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;writeFile(np).then(ok=>{if(ok)markChange(np,ds,'Saved')})}
 function markChange(np,ds,verb){const ids=new Set();let bar=false;
  for(const[k]of ds){const m=/^blocks\[(\d+)\]/.exec(k);if(m&&np.blocks[+m[1]])ids.add(np.blocks[+m[1]].id);if(/^(bar|status|icon)/.test(k))bar=true}
  if([...ids].some(id=>np.bar?.blocks?.includes(id)))bar=true;flash={pid:np.id,ids,until:Date.now()+3000};

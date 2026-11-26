@@ -18,6 +18,11 @@ let debug = ProcessInfo.processInfo.environment["SPOTTER_DEBUG"] != nil
 let idPattern = try! NSRegularExpression(pattern: "^[a-z0-9][a-z0-9_-]{0,63}$")
 func validID(_ s: String) -> Bool { idPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
 func isObject(_ d: Data) -> Bool { (try? JSONSerialization.jsonObject(with: d)) is [String: Any] }
+/// A file's revision: FNV-1a of its bytes (as the page computes it), or "none" for a missing or empty file.
+func revision(_ u: URL) -> String {
+    guard let d = try? Data(contentsOf: u), !d.isEmpty else { return "none" }
+    return String(d.reduce(UInt32(0x811c9dc5)) { ($0 ^ UInt32($1)) &* 0x01000193 }, radix: 16)
+}
 func readText(_ u: URL) -> String { (try? Data(contentsOf: u)).map { String(decoding: $0.prefix(maxBytes), as: UTF8.self) } ?? "" }
 
 /// Serves spotter://app/: the bundled page, and the same /api routes the dev server has.
@@ -62,6 +67,10 @@ final class Server: NSObject, WKURLSchemeHandler {
                 let body = task.request.httpBody ?? task.request.httpBodyStream.map(readStream) ?? Data()
                 guard body.count <= maxBytes else { return json(413, ["error": "a spotter file is at most 256 KB"]) }
                 guard isObject(body) else { return json(400, ["error": "the file must hold one JSON object"]) }
+                // the page names the revision it edited; a file changed since (by hand or by an agent) is never overwritten
+                if let expect = task.request.value(forHTTPHeaderField: "X-Spotter-Expect"), expect != revision(file) {
+                    return json(409, ["error": "the file changed on disk"])
+                }
                 do {
                     try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try body.write(to: file, options: .atomic)  // a watcher never sees half a file

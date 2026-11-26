@@ -83,6 +83,15 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         #expect(try String(contentsOf: dir.appending(path: "focus.json"), encoding: .utf8) == sp.raw.pretty())
         #expect(!FileManager.default.fileExists(atPath: dir.appending(path: ".focus.json.tmp").path))
 
+        try put(ok("By hand"), dir.appending(path: "focus.json"))  // changed since the store loaded it
+        var stale = sp
+        stale.raw.set("name", .string("Mine"))
+        #expect(throws: SpotterStore.Failure.self) { try s.save(stale) }
+        #expect(try String(contentsOf: dir.appending(path: "focus.json"), encoding: .utf8) == ok("By hand"))
+        s.reload()
+        try s.save(stale)  // after a reload it saves
+        #expect(throws: SpotterStore.Failure.self) { try s.save(Spotter(id: "focus", raw: stale.raw), expecting: "old text") }
+
         sp.raw.set("blocks", .string("no"))
         #expect(throws: SpotterStore.Failure.self) { try s.save(sp) }
         #expect(throws: SpotterStore.Failure.self) { try s.save(Spotter(id: "../x", raw: try JSON.parse(ok("X")))) }

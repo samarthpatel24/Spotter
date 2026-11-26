@@ -165,11 +165,15 @@ public struct Settings: Equatable, Sendable {
 
     // MARK: writing
 
-    /// Checks and writes a spotter file, then reloads. A file with a problem is not written.
-    public func save(_ s: Spotter) throws(Failure) {
+    /// Checks and writes a spotter file, then reloads. A file with a problem is not written, and neither is one that
+    /// changed on disk since `expecting` (the text the edit started from; by default, the text the store last loaded),
+    /// so an edit never overwrites newer work by hand or by an agent.
+    public func save(_ s: Spotter, expecting: String? = nil) throws(Failure) {
         guard Self.isID(s.id) else { throw Failure(message: "a spotter id is lowercase letters, digits, - and _") }
         if let problem = Spotter.check(s.raw) { throw Failure(message: problem) }
-        try write(s.raw.pretty(), to: dir.appending(path: s.id + ".json"))
+        let url = dir.appending(path: s.id + ".json")
+        guard read(url) == (expecting ?? texts[s.id]) else { throw Failure(message: "\(s.id).json changed on disk; reload it before saving") }
+        try write(s.raw.pretty(), to: url)
         reload()
     }
 
