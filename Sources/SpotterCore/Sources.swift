@@ -1,0 +1,166 @@
+import Foundation
+import Observation
+
+/// Runs every spotter's sources on one shared timer and keeps what each last returned.
+/// A source runs one at a time and rearms only when its run ends; failures back off. When a spotter's sources
+/// change, its readings reset and any run still out for the old ones is dropped (a generation per spotter).
+@MainActor @Observable public final class SourceRunner {
+    public struct Reading: Equatable, Sendable {
+        /// The last good reply.
+        public var data: JSON?
+        /// When `data` arrived.
+        public var at: Date?
+        /// Why the last run failed; nil once one succeeds.
+        public var error: String?
+        public var failures = 0
+    }
+    public typealias Fetch = @Sendable (URL) async throws -> JSON
+    /// An internal `app://<name>` source.
+    public typealias App = @MainActor () async throws -> JSON
+
+    /// By spotter id, then source key.
+    public private(set) var readings: [String: [String: Reading]] = [:]
+
+    @ObservationIgnored public let store: SpotterStore
+    @ObservationIgnored public var apps: [String: App] = [:]
+    @ObservationIgnored let fetch: Fetch
+    @ObservationIgnored private var known: [String: [Spotter.Source]] = [:]
+    @ObservationIgnored private var due: [Key: Date] = [:]
+    @ObservationIgnored private var busy: Set<Key> = []
+    @ObservationIgnored private var gen: [String: Int] = [:]
+    @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored public private(set) var paused = true
+
+    struct Key: Hashable { let id: String, key: String }
+
+    public init(store: SpotterStore, fetch: @escaping Fetch = SourceRunner.http) {
+        self.store = store
+        self.fetch = fetch
+    }
+
+    public func reading(_ id: String, _ key: String) -> Reading? { readings[id]?[key] }
+
+    // MARK: control
+
+    public func start() { paused = false; sync() }
+
+    /// Stops starting runs (the Mac is going to sleep). Runs already out still land.
+    public func pause() { paused = true; timer?.cancel(); timer = nil }
+
+    /// After wake: everything runs now, so time asleep never reads as stale data.
+    public func resume() { due = [:]; start() }
+
+    /// Run a spotter's sources now (after an action on one of its rows).
+    public func refresh(_ id: String) { due = due.filter { $0.key.id != id }; schedule() }
+
+    /// Call after the store reloads: starts new spotters, resets ones whose sources changed, drops removed ones.
+    public func sync() {
+        var seen = Set<String>()
+        for s in store.spotters {
+            seen.insert(s.id)
+            let srcs = s.sources
+            if known[s.id] != srcs { forget(s.id); known[s.id] = srcs }
+        }
+        for id in known.keys where !seen.contains(id) { forget(id); known[id] = nil }
+        schedule()
+    }
+
+    private func forget(_ id: String) {
+        gen[id, default: 0] += 1
+        readings[id] = nil
+        due = due.filter { $0.key.id != id }
+    }
+
+    // MARK: timing
+
+    /// The source's `every`, else settings.json's.
+    func every(_ s: Spotter.Source) -> Double { Value.duration(s.every).flatMap { $0 > 0 ? $0 : nil } ?? store.settings.every }
+
+    /// every, 2×, 4×… after repeated failures, up to 5 minutes (or `every`, if that is longer).
+    static func delay(every: Double, failures: Int) -> Double {
+        failures == 0 ? every : min(every * pow(2, Double(min(failures - 1, 16))), max(every, 300))
+    }
+
+    private func schedule() {
+        timer?.cancel(); timer = nil
+        guard !paused else { return }
+        var next: Date?
+        for (id, srcs) in known {
+            for s in srcs where !busy.contains(Key(id: id, key: s.key)) {
+                let d = due[Key(id: id, key: s.key)] ?? .distantPast
+                if next == nil || d < next! { next = d }
+            }
+        }
+        guard let next else { return }
+        let wait = next.timeIntervalSinceNow
+        timer = Task { [weak self] in
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard !Task.isCancelled else { return }
+            self?.tick()
+        }
+    }
+
+    private func tick() {
+        let now = Date()
+        for (id, srcs) in known {
+            for s in srcs {
+                let k = Key(id: id, key: s.key)
+                if busy.contains(k) || (due[k] ?? .distantPast) > now { continue }
+                run(k, s)
+            }
+        }
+        schedule()
+    }
+
+    // MARK: running
+
+    private func run(_ k: Key, _ s: Spotter.Source) {
+        busy.insert(k)
+        let g = gen[k.id, default: 0]
+        Task { [weak self] in
+            guard let self else { return }
+            var result: Result<JSON, any Error>
+            do { result = .success(try await self.load(s.url)) } catch { result = .failure(error) }
+            self.finish(k, s, g, result)
+        }
+    }
+
+    private func load(_ url: String) async throws -> JSON {
+        if url.hasPrefix("app://") {
+            let name = String(url.dropFirst(6).prefix { $0 != "/" && $0 != "?" })
+            guard let app = apps[name] else { throw SpotterStore.Failure(message: "Spotter can't read \(url)") }
+            return try await app()
+        }
+        guard Spotter.isWeb(url), let u = URL(string: url) else { throw SpotterStore.Failure(message: "\(url) only runs in the web prototype") }
+        return try await fetch(u)
+    }
+
+    private func finish(_ k: Key, _ s: Spotter.Source, _ g: Int, _ result: Result<JSON, any Error>) {
+        busy.remove(k)
+        guard g == gen[k.id, default: 0] else { return schedule() }  // the spotter's sources changed meanwhile
+        var r = readings[k.id]?[k.key] ?? Reading()
+        switch result {
+        case let .success(j): r = Reading(data: j, at: Date())
+        case let .failure(e):
+            r.failures += 1
+            r.error = (e as? SpotterStore.Failure)?.message ?? (e as? JSON.ParseError).map { "the reply is not JSON: \($0.message)" } ?? e.localizedDescription
+        }
+        readings[k.id, default: [:]][k.key] = r
+        due[k] = Date().addingTimeInterval(Self.delay(every: every(s), failures: r.failures))
+        schedule()
+    }
+
+    /// GET a JSON source. A non-2xx status, or a reply with an "error" (as the web engine reads it), is a failure.
+    public static let http: Fetch = { url in
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
+        req.setValue("Mozilla/5.0 (Macintosh) Spotter/0.1", forHTTPHeaderField: "User-Agent")
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) { throw SpotterStore.Failure(message: "HTTP \(h.statusCode)") }
+        let j = try JSON.parse(data)
+        switch j["error"] {
+        case let .string(e)? where !e.isEmpty: throw SpotterStore.Failure(message: e)
+        case .bool(true)?: throw SpotterStore.Failure(message: "the source reports an error")
+        default: return j
+        }
+    }
+}

@@ -1,0 +1,87 @@
+import Foundation
+import Testing
+@testable import SpotterCore
+
+/// Counts calls per URL. `http://t/ok` answers {"n": call}, `http://t/slow` does too after 0.3 s, anything else fails.
+actor FakeWeb {
+    var calls: [String: Int] = [:]
+    func count(_ u: String) -> Int { calls[u, default: 0] }
+    func hit(_ url: URL) async throws -> JSON {
+        let u = url.absoluteString
+        calls[u, default: 0] += 1
+        let n = calls[u]!
+        if u.hasSuffix("/slow") { try await Task.sleep(for: .milliseconds(300)) }
+        guard u.hasSuffix("/ok") || u.hasSuffix("/slow") else { throw URLError(.cannotConnectToHost) }
+        return .object([("n", .number(Double(n))), ("url", .string(u))])
+    }
+}
+
+func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sources)},"blocks":[]}"# }
+
+@MainActor @Suite struct SourceTests {
+    @Test func backOffDoublesUpToFiveMinutes() {
+        #expect(SourceRunner.delay(every: 5, failures: 0) == 5)
+        #expect(SourceRunner.delay(every: 5, failures: 1) == 5)
+        #expect(SourceRunner.delay(every: 5, failures: 3) == 20)
+        #expect(SourceRunner.delay(every: 5, failures: 99) == 300)
+        #expect(SourceRunner.delay(every: 600, failures: 4) == 600)
+    }
+
+    @Test func runsSourcesBacksOffFailuresAndFallsBackToSettingsEvery() async throws {
+        let dir = tempFolder()
+        try put(spotterFile(#""a":{"url":"http://t/ok","every":"0.1s"},"b":{"url":"http://t/down","every":"0.1s"},"c":{"url":"http://t/ok?c"}"#), dir.appending(path: "t.json"))
+        try put(#"{"every":"10s"}"#, dir.deletingLastPathComponent().appending(path: "settings.json"))
+        let web = FakeWeb()
+        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0) })
+        r.start()
+        try await Task.sleep(for: .milliseconds(1000))
+        r.pause()
+        try await Task.sleep(for: .milliseconds(50))  // runs already out land
+
+        let ok = await web.count("http://t/ok"), down = await web.count("http://t/down"), c = await web.count("http://t/ok?c")
+        #expect(ok >= 6)                 // every 0.1 s, rearmed after each run
+        #expect(down >= 3 && down <= 5)  // 0.1, 0.2, 0.4, 0.8 s apart
+        #expect(c == 1)                  // settings.json says every 10 s
+        #expect(r.reading("t", "a")?.data?["n"]?.number == Double(ok) && r.reading("t", "a")?.error == nil)
+        #expect(r.reading("t", "b")?.data == nil && r.reading("t", "b")?.error != nil && (r.reading("t", "b")?.failures ?? 0) >= 3)
+
+        try await Task.sleep(for: .milliseconds(300))  // paused: nothing more starts
+        #expect(await web.count("http://t/ok") == ok)
+        r.resume()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await web.count("http://t/ok?c") == 2)  // wake runs everything at once
+        r.pause()
+    }
+
+    @Test func changedSourcesResetAndDropStaleRuns() async throws {
+        let dir = tempFolder()
+        try put(spotterFile(#""a":{"url":"http://t/slow","every":"5s"}"#), dir.appending(path: "t.json"))
+        let store = SpotterStore(dir: dir), web = FakeWeb()
+        let r = SourceRunner(store: store, fetch: { try await web.hit($0) })
+        r.start()
+        try await Task.sleep(for: .milliseconds(100))  // the slow run is out
+        try put(spotterFile(#""a":{"url":"http://t/ok","every":"5s"}"#), dir.appending(path: "t.json"))
+        store.reload(); r.sync()
+        #expect(r.readings["t"] == nil)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(r.reading("t", "a")?.data?["url"]?.string == "http://t/ok")  // not the stale slow reply
+
+        try FileManager.default.removeItem(at: dir.appending(path: "t.json"))
+        store.reload(); r.sync()
+        #expect(r.readings.isEmpty)
+        r.pause()
+    }
+
+    @Test func appSourcesAndPrototypeOnlySources() async throws {
+        let dir = tempFolder()
+        try put(spotterFile(#""cc":{"url":"app://claude","every":"5s"},"wa":{"url":"app://whatsapp"},"ci":{"url":"demo://ci"}"#), dir.appending(path: "t.json"))
+        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { _ in .null })
+        r.apps["claude"] = { .object([("sessions", .array([]))]) }
+        r.start()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(r.reading("t", "cc")?.data?["sessions"] != nil)
+        #expect(r.reading("t", "wa")?.error == "Spotter can't read app://whatsapp")
+        #expect(r.reading("t", "ci")?.error == "demo://ci only runs in the web prototype")
+        r.pause()
+    }
+}
