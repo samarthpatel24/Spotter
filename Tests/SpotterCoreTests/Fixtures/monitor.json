@@ -1,0 +1,41 @@
+{
+  "name": "Monitor",
+  "icon": "chart",
+  "sources": {
+    "data": {
+      "url": "https://www.githubstatus.com/api/v2/summary.json"
+    }
+  },
+  "bar": {
+    "blocks": []
+  },
+  "alerts": [
+    {
+      "offline": true,
+      "for": "1m",
+      "say": "{name} is offline"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "components",
+      "type": "table",
+      "title": "Components",
+      "rows": "components",
+      "columns": [
+        {
+          "label": "Id",
+          "value": "id"
+        },
+        {
+          "label": "Name",
+          "value": "name"
+        },
+        {
+          "label": "Status",
+          "value": "status"
+        }
+      ]
+    }
+  ]
+}

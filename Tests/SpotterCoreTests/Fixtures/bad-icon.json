@@ -1,0 +1,39 @@
+{
+  "name": "Routine",
+  "icon": "check",
+  "bar": {
+    "blocks": [
+      "water"
+    ],
+    "icon": "nope"
+  },
+  "blocks": [
+    {
+      "id": "water",
+      "type": "counter",
+      "title": "Water",
+      "goal": 8,
+      "step": 1,
+      "unit": "glasses"
+    },
+    {
+      "id": "reading",
+      "type": "counter",
+      "title": "Reading",
+      "goal": 30,
+      "step": 5,
+      "unit": "min"
+    },
+    {
+      "id": "morning",
+      "type": "checklist",
+      "title": "Morning routine",
+      "items": [
+        "Meds",
+        "Stretch 10 min",
+        "Journal",
+        "Plan top 3"
+      ]
+    }
+  ]
+}

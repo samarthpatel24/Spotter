@@ -1,0 +1,46 @@
+{
+  "name": "GitHub status",
+  "icon": "globe",
+  "link": "https://www.githubstatus.com",
+  "sources": {
+    "gh": {
+      "url": "https://www.githubstatus.com/api/v2/summary.json",
+      "every": "1m"
+    }
+  },
+  "status": {
+    "word": "status.description",
+    "tone": "status.indicator"
+  },
+  "bar": {
+    "blocks": [
+      "issues"
+    ]
+  },
+  "blocks": [
+    {
+      "id": "issues",
+      "type": "value",
+      "title": "Components with issues",
+      "value": "= d.components.filter(c => c.status != 'operational').length"
+    },
+    {
+      "id": "components",
+      "type": "table",
+      "title": "Components",
+      "rows": "= d.components.filter(c => !c.name.startsWith('Visit'))",
+      "columns": [
+        {
+          "label": "Component",
+          "value": "name"
+        },
+        {
+          "label": "Status",
+          "value": "status",
+          "fmt": "badge",
+          "align": "right"
+        }
+      ]
+    }
+  ]
+}

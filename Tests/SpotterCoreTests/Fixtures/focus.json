@@ -1,0 +1,20 @@
+{
+  "name": "Focus",
+  "icon": "timer",
+  "bar": {
+    "blocks": [
+      "timer"
+    ]
+  },
+  "blocks": [
+    {
+      "id": "timer",
+      "type": "timer",
+      "title": "Focus",
+      "focus": "25m",
+      "break": "5m",
+      "goal": 6
+    }
+  ],
+  "hotkey": "option+shift+f"
+}

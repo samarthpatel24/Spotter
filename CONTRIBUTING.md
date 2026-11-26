@@ -10,6 +10,8 @@ Thanks for looking. Spotter is small on purpose: plain files, few moving parts, 
 - **`web/spotter.css`** and **`web/kit.js`** are the design system and shared builders.
 - **`claude-plugin/`** is the Claude Code plugin; `.claude-plugin/marketplace.json` lets `/plugin` install it from this repo.
 
+**The native SwiftUI app is in progress** in `Package.swift`, `Sources/` and `Tests/`: see [docs/native.md](docs/native.md) (`swift build`, `swift test`).
+
 ## Run it
 
 ```

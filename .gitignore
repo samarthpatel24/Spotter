@@ -10,3 +10,7 @@ HANDOFF.md
 PRODUCT.md
 /DESIGN.md
 design/
+
+# Swift package
+.build/
+.swiftpm/

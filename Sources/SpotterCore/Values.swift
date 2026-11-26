@@ -1,0 +1,115 @@
+import Foundation
+import JavaScriptCore
+
+/// How a spotter file names a value: a path such as `evals[-1][2]` or `sessions[*].status`,
+/// or a JavaScript expression starting with `=`, where `d` is the source data and `r` a table row.
+public enum Value {
+    /// `losses[-1][0]`, `run.epochs`, `sessions[*].status`. Negative indexes count from the end; `[*]` maps the rest over a list.
+    public static func path(_ data: JSON?, _ path: String) -> JSON? {
+        let tokens = tokenize(path)
+        return walk(data, tokens[...])
+    }
+
+    static func tokenize(_ s: String) -> [String] {
+        // the same split as the web engine: names, [n], [-n] and [*]
+        var out: [String] = [], cur = ""
+        var it = s.makeIterator()
+        while let c = it.next() {
+            switch c {
+            case ".": if !cur.isEmpty { out.append(cur); cur = "" }
+            case "[":
+                if !cur.isEmpty { out.append(cur); cur = "" }
+                var inner = ""
+                while let d = it.next(), d != "]" { inner.append(d) }
+                if inner == "*" || Int(inner) != nil { out.append("[\(inner)]") } else if !inner.isEmpty { out.append(inner) }
+            case "]": break
+            default: cur.append(c)
+            }
+        }
+        if !cur.isEmpty { out.append(cur) }
+        return out
+    }
+
+    static func walk(_ data: JSON?, _ tokens: ArraySlice<String>) -> JSON? {
+        var cur = data
+        var rest = tokens
+        while let k = rest.first {
+            guard let c = cur, !c.isNull else { return nil }
+            rest = rest.dropFirst()
+            if k == "[*]" {
+                guard case let .array(items) = c else { return nil }
+                return .array(items.map { rest.isEmpty ? $0 : walk($0, rest) ?? .null })
+            }
+            if k.hasPrefix("["), let n = Int(k.dropFirst().dropLast()) { cur = c[n] } else { cur = c[k] }
+        }
+        return cur
+    }
+
+    /// "5s", "2m", "1.5h", "1d" in seconds, or nil.
+    public static func duration(_ s: String?) -> Double? {
+        guard let s = s?.trimmingCharacters(in: .whitespaces), let unit = s.last, let mult = ["s": 1.0, "m": 60, "h": 3600, "d": 86400][unit],
+              let n = Double(s.dropLast().trimmingCharacters(in: .whitespaces)), n >= 0 else { return nil }
+        return n * mult
+    }
+
+    /// "needs_you" → "Needs you".
+    public static func human(_ s: String) -> String {
+        let t = s.replacingOccurrences(of: "_", with: " ")
+        return t.prefix(1).uppercased() + t.dropFirst()
+    }
+
+    /// Words a source may use, mapped to the state a look colours.
+    public static let tone: [String: Tone] = [
+        "operational": .good, "none": .good, "degraded_performance": .warn, "partial_outage": .warn, "minor": .warn,
+        "major_outage": .bad, "major": .bad, "critical": .bad, "working": .run, "running": .run, "needs_you": .warn,
+        "waiting": .warn, "done": .good, "passed": .good, "pass": .good, "ok": .good, "stopped": .bad, "failed": .bad,
+        "fail": .bad, "error": .bad, "best": .best, "good": .good, "warn": .warn, "bad": .bad, "run": .run, "idle": .idle, "live": .live,
+    ]
+}
+
+public enum Tone: String, Sendable { case good, warn, bad, run, best, idle, live }
+
+/// Runs `=` expressions in JavaScriptCore: no page, no network, no files. Each expression is compiled once.
+/// ponytail: no time limit on an expression (JavaScriptCore only offers one through private API); a runaway loop in a
+/// spotter file would stall evaluation. Upgrade path: run expressions on their own thread with a watchdog.
+@MainActor
+public final class Evaluator {
+    private let context = JSContext()!
+    private var compiled: [String: JSValue] = [:]
+
+    public init() {}
+
+    /// A value from a spotter file against the source data `d` and, in a table, the row `r`.
+    public func value(_ expr: JSON?, data: JSON?, row: JSON? = nil) -> JSON? {
+        switch expr {
+        case nil, .null?: return nil
+        case let .string(s)?:
+            if s.isEmpty { return nil }
+            if s.hasPrefix("=") { return evaluate(String(s.dropFirst()), data: data, row: row) }
+            return Value.path(row ?? data, s)
+        case let other?: return other  // a number, a list… used as is
+        }
+    }
+
+    func evaluate(_ code: String, data: JSON?, row: JSON?) -> JSON? {
+        let fn: JSValue
+        if let f = compiled[code] { fn = f } else {
+            context.exception = nil
+            guard let f = context.evaluateScript("(function(d, r) { \"use strict\"; return (\(code)); })"), context.exception == nil, !f.isUndefined else {
+                context.exception = nil
+                return nil
+            }
+            compiled[code] = f
+            fn = f
+        }
+        context.exception = nil
+        let result = fn.call(withArguments: [data?.foundation ?? NSNull(), row?.foundation ?? NSNull()])
+        defer { context.exception = nil }
+        guard context.exception == nil, let result, !result.isUndefined else { return nil }
+        if result.isNull { return .null }
+        if result.isBoolean { return .bool(result.toBool()) }
+        if result.isNumber { let n = result.toDouble(); return n.isFinite ? .number(n) : nil }
+        if result.isString { return .string(result.toString()) }
+        return JSON(foundation: result.toObject())
+    }
+}
