@@ -1,4 +1,4 @@
-// Tiny Chrome driver for checks: node cdp.mjs <url> <steps.json> ; steps: [["key","Space",{"alt":1}],["type","cla"],["wait",500],["eval","js"],["shot","out.png"],["click","css"]]
+// Tiny Chrome driver for checks: node cdp.mjs <url> <steps.json> ; steps: [["key","Space",{"alt":1}],["type","cla"],["wait",500],["eval","js"],["shot","out.png"],["click","css"],["size",390,800]]
 import {spawn} from 'node:child_process';
 import {writeFileSync,readFileSync,mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -25,5 +25,6 @@ for(const [kind,a,b] of steps){
  else if(kind==='type'){await send('Input.insertText',{text:a});await wait(150)}
  else if(kind==='click'){await send('Runtime.evaluate',{expression:`document.querySelector(${JSON.stringify(a)}).click()`});await wait(300)}
  else if(kind==='eval'){const r=await send('Runtime.evaluate',{expression:a,returnByValue:true});console.log(a.slice(0,60),'=>',JSON.stringify(r.result?.result?.value??r.result?.exceptionDetails?.text))}
+ else if(kind==='size'){await send('Emulation.setDeviceMetricsOverride',{width:a,height:b,deviceScaleFactor:1,mobile:false});await wait(300)}
  else if(kind==='shot'){const r=await send('Page.captureScreenshot',{format:'png'});writeFileSync(a,Buffer.from(r.result.data,'base64'))}}
 console.log('errors:',logs.length?logs:'none');ws.close();ch.kill();process.exit(0);
