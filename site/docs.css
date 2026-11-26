@@ -127,3 +127,14 @@ h1{view-transition-name:title}
 .prose td:first-child{white-space:nowrap}
 @media (max-width:860px){.prose .ey{margin-top:56px}}
 
+
+/* V4: popover pictures beside the text they explain; code, tables and new sections start below them */
+.shot{float:right;width:252px;margin:4px 0 24px 36px}
+.shot img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 22px 44px -22px rgba(0,0,0,.4)}
+.prose h2,.prose .ey,.prose .scroll{clear:both}
+.shot figcaption{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.shot figcaption button{padding:4px 10px;border:0;border-radius:999px;background:var(--tint);color:var(--ink-2);font:500 12.5px var(--sans);cursor:pointer;transition:background-color .2s,color .2s}
+.shot figcaption button:hover{background:#ebebef}
+.shot figcaption button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.shot figcaption button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:860px){.shot{float:none;width:min(320px,100%);margin:20px auto 28px}}

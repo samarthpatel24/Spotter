@@ -6,7 +6,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 const root=new URL('..',import.meta.url).pathname,read=p=>readFileSync(root+p,'utf8');
 const REPO='https://github.com/samarthpatel24/Spotter/blob/main/';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const slug=s=>s.toLowerCase().replace(/<[^>]+>|&[a-z]+;/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+/* GitHub's heading ids, so the same #links work on GitHub and on the site */
+const slug=s=>s.toLowerCase().replace(/<[^>]+>|&[a-z]+;/g,'').replace(/[^\w\- ]/g,'').trim().replace(/ /g,'-');
 const link=(href,from)=>/^[a-z]+:|^#/.test(href)?href:REPO+new URL(href,'file:///'+from).pathname.slice(1);
 const inline=(s,from)=>{const codes=[];s=s.replace(/`([^`]+)`/g,(_,c)=>`\u0000${codes.push(esc(c))-1}\u0000`);
   s=esc(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>')
@@ -14,7 +15,10 @@ const inline=(s,from)=>{const codes=[];s=s.replace(/`([^`]+)`/g,(_,c)=>`\u0000${
   return s.replace(/\u0000(\d+)\u0000/g,(_,i)=>`<code>${codes[i]}</code>`)};
 
 /* small labels over the docs' sections (headings ending "(native app)" get "Native app") */
-const EY={'settings-json':'Setup','the-file':'Format','block-types':'Reference','states':'Reference'};
+const EY={'overview':'Get started','quick-start':'Get started','the-file':'Format','sources-and-values':'Format','settingsjson':'Setup','blocks':'Reference','alerts':'Reference','looks-and-states':'Reference','command-line':'Reference'};
+const LOOKS=[['system','System'],['pitwall','Pit wall'],['paper','Paper'],['night','Night'],['papaya','Papaya'],['green','Racing green'],['graphite','Graphite'],['dune','Dune'],['signal','Signal']];
+/* a site/ path in the markdown (../site/media/x.webp) is served from the site root (/media/x.webp) */
+const asset=(href,from)=>{const p=new URL(href,'file:///'+from).pathname.slice(1);return p.startsWith('site/')?p.slice(4):link(href,from)};
 /* JSON colours, as on the landing: keys, strings, numbers and literals; one pass so nothing inside a string is touched */
 const paint=c=>c.replace(/("(?:[^"\\\n]|\\.)*")(\s*:)?|\b(-?\d+(?:\.\d+)?|true|false|null)\b/g,(m,str,colon,lit)=>str?(colon?`<span class="k">${str}</span>${colon}`:`<span class="s">${str}</span>`):`<span class="n">${lit}</span>`);
 function md(src,from){
@@ -25,6 +29,10 @@ function md(src,from){
       const code=esc(b.join('\n'));out.push(`<pre><code${lang?` class="lang-${lang}"`:''}>${lang==='json'||/^\s*[{[]/.test(code)?paint(code):code}</code></pre>`);continue}
     if(/^>\s?/.test(l)){flush();const b=[];while(i<L.length&&/^>\s?/.test(L[i]))b.push(L[i++].replace(/^>\s?/,''));   // > **Tip:** / > **Note:** become callouts
       const t=b.join(' '),m=t.match(/^\*\*(Tip|Note):\*\*\s*(.*)/);out.push(m?`<aside class="call ${m[1].toLowerCase()}"><b>${m[1]}</b><div>${inline(m[2],from)}</div></aside>`:`<blockquote>${inline(t,from)}</blockquote>`);continue}
+    /* ![alt](src) on its own line: a popover picture beside the text; title "looks" adds a switch for every look */
+    const im=l.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]+)")?\)$/);
+    if(im){flush();const src=asset(im[2],from);
+      out.push(`<figure class="shot${im[3]==='looks'?' looks':''}"><img src="${esc(src)}" alt="${esc(im[1])}" loading="lazy" decoding="async">${im[3]==='looks'?`<figcaption role="group" aria-label="Looks">${LOOKS.map(([id,n],k)=>`<button type="button" data-look="${id}" aria-pressed="${!k}">${n}</button>`).join('')}</figcaption>`:''}</figure>`);i++;continue}
     const h=l.match(/^(#{1,3})\s+(.*)/);
     if(h){flush();const n=h[1].length;let t=inline(h[2],from);const id=slug(t);let ey=EY[id]||'';   // the id keeps the full heading, so old links still land
       if(n===2&&/\s*\(native app\)$/.test(t)){t=t.replace(/\s*\(native app\)$/,'');ey='Native app'}
@@ -78,13 +86,16 @@ ${body}
 <footer class="foot"><a class="wm" href="/">Spotter<span class="dot" aria-hidden="true"></span></a><nav aria-label="Footer"><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/templates">Templates</a><a href="/install">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav><small>MIT licence</small></footer>
 ${current==='docs'?`<script>/* highlight the section in view */
 const as=[...document.querySelectorAll('.toc a')],io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)as.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))},{rootMargin:'-20% 0px -70% 0px'});
-document.querySelectorAll('.prose h2[id]').forEach(h=>io.observe(h));</script>`:''}
+document.querySelectorAll('.prose h2[id]').forEach(h=>io.observe(h));
+/* the look switch under the Looks picture */
+for(const f of document.querySelectorAll('.shot.looks')){const img=f.querySelector('img'),bs=[...f.querySelectorAll('button')];
+  bs.forEach(b=>b.onclick=()=>{img.src=img.src.replace(/[a-z]+(-[a-z]+\.webp)$/,b.dataset.look+'$1');img.alt='The CI popover in the '+b.textContent+' look';bs.forEach(x=>x.setAttribute('aria-pressed',x===b))})}</script>`:''}
 </body>
 </html>
 `;
 
 const docs=md(read('docs/spotter-files.md'),'docs/spotter-files.md');
-writeFileSync(root+'site/docs.html',page('Spotter docs: spotter files','The spotter file format: sources, bar, blocks, alerts, background jobs and coding agent hooks.','docs',
+writeFileSync(root+'site/docs.html',page('Spotter docs','Every field of a spotter file, sources and values, blocks, alerts, looks, settings.json, background jobs, coding agent hooks and the command line.','docs',
   `<main id="main" class="doc"><nav class="toc" aria-label="On this page"><b>On this page</b>${docs.toc.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</nav><article class="prose">${docs.html}</article></main>`));
 const log=md(read('CHANGELOG.md'),'CHANGELOG.md');
 writeFileSync(root+'site/changelog.html',page('Spotter changelog','What changed in each version of Spotter.','changelog',

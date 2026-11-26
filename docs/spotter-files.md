@@ -1,15 +1,269 @@
-# Spotter files
+# Spotter docs
 
-Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). Edit it by hand, in the built-in editor, or ask your coding agent to: Spotter notices the change within a second, applies it and flashes what moved. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
+Everything Spotter reads and writes: the spotter file and every field in it, sources, values, blocks, alerts, looks,
+settings, background jobs, coding agent hooks and the command line.
+
+## Overview
+
+Spotter pins anything you watch to the Mac menu bar and stays quiet until it matters.
+
+![The CI popover in the System look: a build time figure, a table of stages and a list of recent builds.](../site/media/looks/system-ci.webp)
+
+Each item in the bar is a **spotter**: one JSON file that says where its data comes from (**sources**), what the bar
+shows (**bar**), what the popover shows when you click it (**blocks**), when it speaks up (**alerts**) and how it looks
+(**look**). Edit the file in the app, in any editor, or ask your coding agent to. Spotter notices the change within a
+second, applies it and flashes what moved.
+
+A spotter stays quiet while things are normal. When a value crosses a line you set, its bar item hops, takes a tint
+and says one short word, and if you ask, a banner appears. Nothing fires for something that was already true when
+Spotter started.
+
+| Part | What it is |
+|---|---|
+| Spotter | One file in `~/.config/spotter/spotters/`, one item in the bar |
+| Source | Where data comes from: a URL, a file or a command, checked on an interval |
+| Value | A path into a source's data (`evals[-1][2]`) or an expression (`= d.done / d.total`) |
+| Bar | The small item in the menu bar: an icon, pinned figures, a badge, a word |
+| Block | One part of the popover: a figure, a chart, a table, a log, agent sessions… |
+| Alert | A rule that makes the item speak up when a value changes |
+| Look | The popover's theme. The menu bar itself is never restyled |
+
+## Quick start
+
+Your first spotter, in the app or by hand.
+
+**In the app.** Click the Spotter icon in the bar (or open the Spotter window) and press **New spotter**. Pick a start
+such as **Monitor**, give it a name, an icon and a URL, press **Check** to see the fields the URL returns, pick what to
+show, then **Add to menu bar**. Click the new item to open it; **Edit** adds blocks, alerts, a look, a bar icon and a
+shortcut, and **File** shows the JSON.
+
+**By hand.** Save this as `~/.config/spotter/spotters/api.json`. It checks a health URL every 30 seconds, shows the
+latency in the bar, and says "Slow" once it has stayed over 800 ms for two minutes:
+
+```json
+{
+  "name": "API health",
+  "icon": "globe",
+  "sources": { "api": { "url": "https://api.example.com/health", "every": "30s" } },
+  "bar": { "blocks": ["latency"] },
+  "blocks": [
+    { "id": "latency", "type": "value", "title": "Latency", "value": "latency_ms", "unit": "ms",
+      "history": "recent_ms", "better": "lower" }
+  ],
+  "alerts": [
+    { "when": "latency_ms", "above": 800, "for": "2m", "say": "Slow" }
+  ]
+}
+```
+
+> **Tip:** Tell your coding agent once, in `CLAUDE.md` or `AGENTS.md`: *"Spotter shows things in my menu bar. To add one,
+> write a JSON file to `~/.config/spotter/spotters/` in the format at spotter.sammatrix.in/docs."*
+
+## The file
+
+Each spotter is one JSON object in `~/.config/spotter/spotters/<id>.json`. The file name, without `.json`, is its id.
+
+Set `SPOTTER_DIR` to use another folder. A file with an error shows **File error** in the bar and keeps its last good
+version until it's fixed; a file that never loaded shows by its id only. Removing a spotter moves its file to
+`.trash/<id>-YYYYmmdd-HHMMSS.json` in the same folder. Spotter writes files whole (to a temporary file, then renamed
+over), keeps keys in the order you wrote them, keeps fields it doesn't know about, and never saves over a file that
+changed on disk since it was read, so an edit in the app never overwrites newer work by hand or by an agent.
+
+```json
+{
+  "name": "Training run",
+  "icon": "chart",
+  "hotkey": "option+shift+t",
+  "link": "http://127.0.0.1:8790/",
+  "subtitle": "run.name",
+  "look":    { "theme": "system", "figures": "plain", "accent": "#0a84ff" },
+  "sources": { "run": { "url": "http://127.0.0.1:8790/data", "every": "5s" } },
+  "status":  { "alive": "alive", "age": "log_age_s", "stale_after": "10m" },
+  "bar":     { "blocks": ["progress", "mrr"], "icon": "chart" },
+  "blocks": [
+    { "id": "progress", "type": "progress", "value": "losses[-1][0]", "total": "= d.epochs * d.train_groups" },
+    { "id": "mrr", "type": "value", "title": "MRR", "history": "evals[*][2]", "better": "higher", "baseline": "evals[0][2]" }
+  ],
+  "alerts": [
+    { "when": "losses[-1][1]", "above": 2, "for": "2m", "say": "Loss {value}" }
+  ]
+}
+```
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `name` | text | required | The name in the popover, and in the bar when nothing else shows |
+| `blocks` | list | required | What the popover shows, top to bottom. See [Blocks](#blocks) |
+| `icon` | icon name | none | The spotter's icon, also used in the bar unless `bar.icon` says otherwise. See [Icons](#icons) |
+| `sources` | object | none | Where data comes from, by name. The first one is the main source. See [Sources and values](#sources-and-values) |
+| `bar` | object | name only | What the menu bar item shows. See [The bar](#the-bar) |
+| `alerts` | list | none | When the item speaks up. See [Alerts](#alerts) |
+| `look` | object | the default look | Theme, figure style and accent for this spotter. See [Looks and states](#looks-and-states) |
+| `status` | object | none | Decides the status word (Live, Stale, Stopped…) and the dot in the bar. See [Status](#status) |
+| `hotkey` | shortcut | none | Opens this spotter from anywhere, like `"option+shift+t"`. See [Shortcuts](#shortcuts) |
+| `subtitle` | value | the source's address | The line under the name. With no source it reads "Saved on this Mac" |
+| `link` | URL | none | Adds an **Open** button to the popover's footer |
+
+### The bar
+
+What the menu bar item shows, left to right: the icon, the pinned blocks' figures, a badge and a label. A dot appears
+when the status warns. The item is never empty: with no icon and nothing pinned it shows the spotter's name.
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `bar.blocks` | list of block ids | none | Blocks whose compact form shows in the bar. Each id must be a block in this file |
+| `bar.icon` | icon name or `"none"` | the spotter's `icon` | The bar icon. `"none"` hides it; an unknown name shows a dot |
+| `bar.badge` | value | none | A count in a small badge, like unread chats. Shown when it is a number |
+| `bar.label` | text | none | A word after the figures. Also shown when nothing else is |
+| `bar.alert` | value | none | When it is true (not `false`, `0`, `""` or empty), the item reads **Needs you** |
+
+Only some blocks have a compact form in the bar:
+
+| Block type | In the bar |
+|---|---|
+| `value` | Its figure, formatted with the block's `fmt` and `digits` |
+| `progress` | A thin bar filled to `value / total` |
+| `table` | The number of rows |
+| `timer`, `counter`, `checklist` | The time left, the count, the items done |
+
+### Status
+
+The word under the spotter's name and the colour of its dot. Spotter works it out in this order; the first that
+applies wins:
+
+| State | When | Tone |
+|---|---|---|
+| File error | The file has an error | bad |
+| Offline | The main source's last run failed | bad |
+| Connecting | No reply from the main source yet | idle |
+| Stopped | `status.alive` is `false` | bad |
+| Stale | `status.age` (in seconds) is over `status.stale_after` | warn |
+| Needs you | `bar.alert` is true | warn |
+| The source's word | `status.word` gives one, like "Degraded performance" | from `status.tone`, or the word |
+| Live | The spotter has a source and none of the above | live |
+| Running | A spotter with no source whose timer runs | run |
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `status.alive` | value | none | When it is `false`, the state is Stopped |
+| `status.age` | value | none | How old the data is, in seconds |
+| `status.stale_after` | duration | `"10m"` | The age after which the state is Stale |
+| `status.word` | value | none | A word from the source to show as the state. `needs_you` reads "Needs you" |
+| `status.tone` | value | the word | Which tone colours the word, if it differs from the word |
+
+Words a source may use, and the tone each one gets:
+
+| Tone | Words |
+|---|---|
+| good | `operational`, `none`, `done`, `passed`, `pass`, `ok`, `good` |
+| warn | `degraded_performance`, `partial_outage`, `minor`, `needs_you`, `waiting`, `warn` |
+| bad | `major_outage`, `major`, `critical`, `stopped`, `failed`, `fail`, `error`, `lost`, `bad` |
+| run | `working`, `running`, `run` |
+| best, idle, live | `best`, `idle`, `live` |
+
+### Shortcuts
+
+`hotkey` is written as modifiers, then one key, joined by `+`: `"option+shift+t"`, `"cmd+option+1"`,
+`"control+space"`. It needs at least one of `cmd`, `option` or `control`.
+
+| Part | Accepted |
+|---|---|
+| Modifiers | `cmd` or `command`; `option`, `opt` or `alt`; `control` or `ctrl`; `shift` |
+| Key | A letter or digit, `space`, `f1` to `f19`, or one of `` - = [ ] ; ' , . / ` `` |
+
+Every spotter also opens with `⌥1` to `⌥9` by its place in the bar, and `⌥Space` opens the quick switcher. Both can be
+changed in [settings.json](#settingsjson). If your keyboard types characters with `⌥` and a digit, turn the slots off.
+
+### Icons
+
+Icon names for `icon` and `bar.icon`: `agent`, `back`, `bell`, `blank`, `bolt`, `branch`, `chart`, `chat`, `check`,
+`code`, `counter`, `crop`, `dot`, `drag`, `eye`, `file`, `folder`, `gear`, `globe`, `grid`, `info`, `key`, `link`,
+`list`, `lock`, `log`, `mail`, `mic`, `minus`, `more`, `muted`, `next`, `off`, `ok`, `page`, `palette`, `pause`, `pen`,
+`phone`, `photo`, `pin`, `play`, `plus`, `progress`, `qr`, `refresh`, `search`, `send`, `table`, `timer`, `trash`,
+`user`, `users`, `value`, `warn`, `x`. Pick one in **Edit › Look** to see them all.
+
+## Sources and values
+
+Where a spotter's data comes from, and how to pick one figure out of it.
+
+### Sources
+
+`sources` names each source. Every source has either a `url` or a `command`. The first source is the main one: it
+decides the status, and blocks read it unless they name another with `from`.
+
+```json
+"sources": {
+  "run":  { "url": "http://127.0.0.1:8790/data", "every": "5s" },
+  "evals": { "url": "file://~/runs/evals.jsonl", "lines": 200 },
+  "disk": { "command": ["~/bin/disk.sh", "--json"], "every": "1m" }
+}
+```
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `url` | URL | none | An `http://`, `https://` or `file://` address, or an `app://` source built into Spotter |
+| `command` | text or list | none | A program to run on this Mac that prints JSON (native app). Use `url` or `command`, not both |
+| `every` | duration | settings `every` (5 s) | How often to check it |
+| `lines` | number, 1 or more | all | For a `.jsonl` file: how many of the newest lines to read |
+
+| Kind | Example | What it reads |
+|---|---|---|
+| Web | `https://api.example.com/health` | A GET that returns JSON. Local (`http://127.0.0.1:…`) or online |
+| File (native app) | `file://~/stats.json`, `file:///Users/me/stats.json` | A JSON file |
+| JSON lines (native app) | `file://~/runs/evals.jsonl` | The newest `lines` lines that parse, as a list. Bad lines are skipped |
+| Folder (native app) | `file://~/.config/spotter/jobs` | Every `*.json` file directly in it, as a list, each with its file name as `_id` |
+| Command (native app) | `["~/bin/check.sh", "--json"]` | What the program prints |
+| Built in | `app://claude` | Data Spotter itself keeps, such as Claude Code sessions |
+
+How each kind is run:
+
+| Rule | Detail |
+|---|---|
+| Web | At most 1 MB and 10 s. A status outside 200–299, or a reply with an `"error"` field (text, or `true`), counts as a failure |
+| File | At most 1 MB. A folder reads at most 500 files and 4 MB, newest first, and says when it left older ones out. Links and subfolders are skipped |
+| Command | Run directly, never through a shell: a text command is split on spaces, a list is used as is. A bare name is looked up in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, `/bin`, `/usr/sbin`, `/sbin`; `~` is expanded. It runs in your home folder and is stopped after 20 s; output is capped at 1 MB |
+| Command environment | Only `PATH`, `HOME`, `LANG`, `USER`, `LOGNAME`, `TMPDIR`, and `SPOTTER=1`. Nothing else from Spotter's own environment is passed on |
+| Your OK | A command, or a file outside Spotter's folder, runs only after you allow it in the app. Spotter remembers the exact arguments and the contents of every file they name, so editing the script asks again. Approvals live in the app's own preferences, which spotter files and agents can't change |
+| Timing | At most 4 sources run at once. After repeated failures a source waits 2×, 4×… its `every`, up to 5 minutes (or `every`, if longer). While the Mac sleeps nothing runs; on wake everything runs at once, so sleep never reads as stale data |
+
+### Durations
+
+Durations are a number and a unit: `"30s"`, `"5m"`, `"1.5h"`, `"1d"`. They're used by `every`, `for`, `quiet`,
+`stale_after`, and the timer's `focus` and `break`.
+
+### Values
+
+Anywhere a field takes a value, write a **path** into the source's data, or an **expression** starting with `=`.
+A number or a list written directly is used as is.
+
+| Path | Reads |
+|---|---|
+| `latency_ms` | A field |
+| `run.epochs` | A field inside a field |
+| `evals[0]` | The first item of a list |
+| `evals[-1][2]` | The third item of the last item. Negative indexes count from the end |
+| `sessions[*].status` | A list: `status` from every item of `sessions` |
+| `losses[*][1]` | A list: the second item of every item |
+
+An expression is JavaScript that returns a value. `d` is the source's data and, inside a table column, `r` is the row:
+
+```json
+{ "id": "done", "type": "value", "value": "= Math.round(100 * d.done / d.total)", "unit": "%" }
+```
+
+Expressions run in a sandbox: no page, no network, no files, and at most 100 ms each (native app). A value that is
+missing reads as nothing, and a block shows "—" or a short "No value yet" note instead of breaking.
 
 ## settings.json
 
-`settings.json`, next to the spotters folder, holds the bar order (which also decides `⌥1`–`⌥9`), the switcher shortcut, quiet hours, the app theme, how often sources are checked (a source's own `every` wins) and whether the Spotter icon shows in the bar:
+App-wide settings, in `settings.json` next to the spotters folder (`~/.config/spotter/settings.json`). The Settings
+tabs in the Spotter window write all of these; you can also edit the file.
 
 ```json
 {
   "order": ["training", "claude"],
   "switcher": "option+space",
+  "slots": true,
   "quiet_hours": "22:00-07:00",
   "theme": "native",
   "every": "5s",
@@ -17,65 +271,307 @@ Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SP
 }
 ```
 
-It also holds `slots` (`false` turns off `⌥1`–`⌥9`). The Settings tabs in the Spotter window write all of these. Themes are `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft` and `quiet`; they restyle the popovers, the switcher and the Spotter window, never the menu bar.
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `order` | list of spotter ids | by id | Bar order, left to right. Spotters not listed follow, sorted by id. Spotter keeps this in step with the files |
+| `slots` | true or false | `true` | `⌥1` to `⌥9` open spotters by their place in `order` |
+| `switcher` | shortcut | `"option+space"` | Opens the quick switcher |
+| `quiet_hours` | `"HH:MM-HH:MM"` | none | During these hours alerts only tint. May wrap past midnight |
+| `theme` | app theme | `"native"` | The Spotter window, switcher and popover chrome: `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Never the menu bar |
+| `every` | duration | `"5s"` | How often a source without its own `every` is checked |
+| `show_icon` | true or false | `true` | Whether the Spotter icon itself shows in the bar |
 
-## The file
+## Blocks
 
+What a popover can show. Every block has an `id` and a `type`; the rest depends on the type.
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `id` | text | required | Unique in this file. `bar.blocks` uses it |
+| `type` | block type | required | One of the types below |
+| `title` | text | the id | The block's label |
+| `from` | source name | the first source | Which source this block reads |
+
+| Type | Shows | Reads a source |
+|---|---|---|
+| `value` | One figure, coloured against its own history | yes |
+| `progress` | A bar toward a total, with an ETA | yes |
+| `chart` | A line of `y` against `x` | yes |
+| `table` | Rows from a list, with optional buttons | yes |
+| `log` | The newest lines or events | yes |
+| `sessions` | Coding agent sessions, and their questions | yes |
+| `clip` | A crop of one element on a web page | no |
+| `page` | A whole web page | no |
+| `links` | Links you open often | no |
+| `timer` | A focus and break timer | no, kept on this Mac |
+| `counter` | A count toward a goal | no, kept on this Mac |
+| `checklist` | Items to tick off | no, kept on this Mac |
+| `webapp` | A web app Spotter hosts, such as WhatsApp | yes, `app://` |
+
+### value
+
+One figure. With a `history` it is coloured as best, better, worse or failing against its own past, and shows the best
+so far; with a `baseline` it shows the change.
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `value` | value | the last of `history` | The figure |
+| `history` | value (list of numbers) | none | Past figures, oldest first |
+| `better` | `"higher"` or `"lower"` | `"higher"` | Which direction is good |
+| `baseline` | value | none | A figure to compare with: shows "+0.4 vs base" |
+| `warn_above` | number | none | Marks the figure warn when over this |
+| `warn_below` | number | none | Marks the figure warn when under this |
+| `unit` | text | none | A unit after the figure, like `ms` |
+| `fmt` | `"mmss"` or `"k"` | none | `mmss`: seconds as `1:18`. `k`: `12.4k`, `1.20M` |
+| `digits` | number | 2 for fractions | Decimal places |
+
+### progress
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `value` | value | required | How far along |
+| `total` | value | required | The end. The bar fills to `value / total` |
+| `eta_min` | value | none | Minutes left: shows the finish time and minutes left |
+| `ticks` | value (list) | none | Marks along the bar, in the same units as `total` |
+
+### chart
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `y` | value (list) | required | The line's points. Needs two or more |
+| `x` | value (list) | 0, 1, 2… | Where each point sits |
+| `markers` | value (list) | none | Vertical marks at these `x` positions |
+| `better` | `"higher"` or `"lower"` | `"higher"` | Which direction is good |
+| `digits`, `fmt` | as in `value` | 2 | How figures on the chart read |
+
+### table
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `rows` | value (list) | required | One row per item |
+| `columns` | list | required | One column each. Fields below |
+| `actions` | list | none | Buttons under a row. Fields below |
+
+| Column field | Type | What it does |
+|---|---|---|
+| `label` | text | The column heading |
+| `value` | value | Read from the row (`r`) |
+| `fmt` | `"mmss"`, `"k"` or `"badge"` | `badge` shows the value as a coloured pill by its tone word |
+| `fig` | true | Shows the value as a large figure |
+| `cls` | value | A tone word (`good`, `warn`, `bad`, `run`, `best`) that colours the cell |
+| `sub` | value | A small second line under the value |
+| `align` | `"right"` | Right-aligns the column |
+| `digits` | number | Decimal places |
+
+| Action field | Type | What it does |
+|---|---|---|
+| `label` | text | The button's words |
+| `call` | text | What to send. Today this answers agent requests (`allow`, `deny`) on an `app://claude` source |
+| `primary` | true | Draws it as the main button |
+| `when` | value | Shows the button only for rows where this is true |
+
+### log
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `value` | value (list) | required | Lines as text, or objects with `text`, `t` (a time) and `cls` (a tone) |
+| `last` | number | 6 | How many of the newest lines to show |
+| `colors` | object | none | Regular expression → tone, like `{ "failed": "bad", "ok": "good" }`. The first match colours the line |
+
+### sessions
+
+Coding agent sessions, grouped as **Needs you** (with Deny, Always allow and Allow where the agent can wait for an
+answer), **Working** (expandable) and **Recent**. See [Coding agents](#coding-agents-native-app).
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `rows` | value (list) | `"sessions"` | The sessions |
+
+Each row may have: `project`, `branch`, `model`, `status` (`working`, `needs_you`, `done`, `idle`, `stopped`,
+`failed`), `tool`, `action`, `ask`, `cmd`, `waiting_s`, `elapsed_s`, `ended_s`, `context_pct`, `todo` (a list),
+`tasks_done`, `added`, `removed`, `files`, `say`, `summary`, and `rid` (a request that can be answered from here).
+
+### clip, page and links
+
+| Type | Field | Type | Default | What it does |
+|---|---|---|---|---|
+| `clip` | `page` | URL | required | An `http://` or `https://` page |
+| `clip` | `selector` | CSS selector | required | The element to show, like `#tower` |
+| `clip` | `width` | number | 1280 | The width the page is laid out at |
+| `clip` | `zoom` | number | fit | How much to scale the crop |
+| `page` | `url` | URL | required | An `http://` or `https://` page |
+| `page` | `height` | number | 300 | Height in the popover, in points |
+| `page` | `width` | number | 408 | The width the page is laid out at |
+| `page` | `zoom` | number | fit | Scale |
+| `links` | `items` | list | required | Each `{ "label": "Docs", "url": "https://…" }`. Every url must be `http://` or `https://` |
+
+A clip of a local page is live. A clip of an online page is a snapshot with scripts off. A page that refuses to be
+embedded shows an **Open** button instead.
+
+### timer, counter and checklist
+
+![The Routine popover: a water counter at 0 of 8 glasses, reading at 0 of 30 minutes, and a four-item morning checklist.](../site/media/looks/system-routine.webp)
+
+Kept on this Mac: these need no source, and their state stays in Spotter.
+
+A **timer** runs focus laps and breaks, with **Start** (or **Pause**), **Skip** and **Reset**, and counts laps toward
+today's goal. A **counter** adds its `step` each time you press its button and turns good when it reaches its goal. A
+**checklist** ticks items off and remembers when each one was ticked.
+
+Each can sit in the bar too: the time left, the count, or the items done.
+
+| Type | Field | Type | Default | What it does |
+|---|---|---|---|---|
+| `timer` | `focus` | duration | `"25m"` | Length of a focus lap |
+| `timer` | `break` | duration | `"5m"` | Length of a break |
+| `timer` | `goal` | number | none | Laps to aim for today |
+| `counter` | `goal` | number | none | The count to reach. The figure turns good when it does |
+| `counter` | `step` | number | 1 | How much each press adds |
+| `counter` | `unit` | text | none | Shown after the goal, like `glasses` |
+| `checklist` | `items` | list of text | required | The items. Each remembers when it was ticked |
+
+### webapp
+
+A web app Spotter hosts and summarises, such as WhatsApp Web: new messages by chat, without opening the app.
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `app` | text | required | Which web app, like `"whatsapp"` |
+| `url` | URL | none | Its address, like `https://web.whatsapp.com` |
+
+Its source is the matching `app://` source, like `{ "url": "app://whatsapp", "every": "2s" }`.
+
+## Alerts
+
+Rules that make a bar item speak up when a value changes.
+
+Each rule watches one value and fires when it **changes** to match, never for something already true when Spotter
+started or when the file was last changed. When it fires, the item hops, takes the rule's tint and says its word; with
+`"show": "banner"` a notification appears too. During `quiet_hours` in settings.json, and while a spotter is muted,
+alerts only tint.
 
 ```json
-{
-  "name": "Training run",
-  "look":    { "theme": "system", "figures": "plain", "accent": "#0a84ff" },
-  "sources": { "run": { "url": "http://127.0.0.1:8790/data", "every": "5s" } },
-  "status":  { "alive": "alive", "age": "log_age_s", "stale_after": "10m" },
-  "bar":     { "blocks": ["progress", "mrr"], "icon": "chart" },
-  "blocks": [
-    { "id": "progress", "type": "progress", "value": "losses[-1][0]", "total": "= d.run.epochs * d.run.train_groups" },
-    { "id": "mrr", "type": "value", "title": "MRR", "history": "evals[*][2]", "better": "higher", "baseline": "evals[0][2]" },
-    { "id": "tower", "type": "clip", "page": "http://127.0.0.1:8790/", "selector": "#tower" }
-  ]
+"alerts": [
+  { "when": "latency_ms", "above": 800, "for": "2m", "say": "Slow" },
+  { "when": "status", "is": "failed", "show": "banner", "tone": "bad", "say": "{name} failed" },
+  { "offline": true, "for": "1m" }
+]
+```
+
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `when` | value | required for `above`, `below`, `is`, `changes` | The value to watch |
+| `above` | number | none | Fires when the value goes over this |
+| `below` | number | none | Fires when the value goes under this |
+| `is` | any | none | Fires when the value becomes exactly this |
+| `changes` | `true` | none | Fires every time the value changes to something new (not to nothing) |
+| `offline` | `true` | none | Fires when the state becomes Offline or Stopped |
+| `needs_you` | `true` | none | Fires when the state becomes Needs you |
+| `for` | duration | `0` | How long it must hold before it fires |
+| `quiet` | duration | `"10m"` (`0` for `changes`) | The gap before it can fire again |
+| `show` | `peek`, `quiet` or `banner` | `peek` | `peek`: hop, tint and word. `quiet`: tint only. `banner`: peek plus a notification |
+| `tone` | `good`, `warn`, `bad` or `run` | `warn` (`run` for `changes`, `bad` for `offline`) | The tint |
+| `say` | text | `"{value}"` | The word. `{value}` is the value, `{name}` the spotter's name. Offline says "{name} is offline", needs_you "Needs you" |
+| `digits` | number | 2 for fractions | Decimal places for `{value}` |
+
+Use exactly one condition per rule: `above`, `below`, `is`, `changes`, `offline` or `needs_you`. Rules that read a value
+wait while the source has no data; `offline` and `needs_you` don't.
+
+How `for` and `quiet` play out, for `{ "when": "latency_ms", "above": 800, "for": "2m" }`:
+
+| What happens | Fires? |
+|---|---|
+| Latency is already over 800 when Spotter starts | No: already true at start |
+| It goes over 800 for one minute, then back | No: it didn't hold for 2 minutes |
+| It goes over 800 and stays there 2 minutes | Yes, once |
+| It stays over 800 for an hour | No more: it fires again only after it goes back under first |
+| It drops back, then goes over again 5 minutes after it fired | No: inside the 10-minute quiet gap |
+| It goes over again 12 minutes after it fired, and holds 2 minutes | Yes |
+
+## Looks and states
+
+How a popover looks, and how a figure shows it got better or worse.
+
+![The CI popover in each look.](../site/media/looks/system-ci.webp "looks")
+
+One line in the file picks a look for that spotter. The menu bar itself is never restyled.
+
+A look restyles the whole popover: its ground, type, figures, tables, buttons and the colours of its states. Pick one in
+**Edit › Look**, or write it in the file. Spotters that don't name a look use the default look, set in the Spotter
+window.
+
+`figures` sets how changed digits move: they roll (`plain`) or flip like a departures board (`flap`). `accent` tints
+buttons and highlights.
+
+```json
+"look": {
+  "theme": "papaya",
+  "figures": "flap",
+  "accent": "#ff9f0a"
 }
 ```
 
-- **hotkey**: an optional shortcut that opens this spotter from anywhere, written like `"option+shift+t"` (`cmd`, `option`, `control`, `shift`, then one key). Every spotter also opens with `⌥1`–`⌥9` by its place in the bar (turn this off in Settings › Shortcuts if your keyboard types characters with ⌥ and a digit), and `⌥Space` opens the quick switcher.
-- **bar**: what the menu bar item shows. `blocks` are the pinned blocks' values, `badge` a count (like unread chats), `label` a word, `alert` an expression that raises "Needs you", and `icon` the bar icon: an icon name such as `"bell"`, `"none"` for no icon, or left out to use the spotter's `icon`. With no icon and nothing pinned, the item shows the spotter's name, so it never disappears. Pick the icon in Edit › Look.
-- **look**: the theme, figure style (`flap` or `plain`) and accent colour for this spotter only. When it's left out, the default look applies.
-- **sources**: URLs polled on an interval. They can be local (`http://127.0.0.1:…`) or online (`https://…`).
-- **status**: decides the status word (Live, Stale, Stopped, Offline) and the dot on the bar item.
-- **alerts**: rules that make the bar item call (a small hop, a tint, a short word) and, if you ask, show a banner. Each rule watches one value and fires when it changes, never for something already true at start:
-  `{"when": "losses[-1][1]", "above": 2, "for": "2m", "say": "Loss {value}"}`. Conditions: `above`, `below`, `is`, `changes`, `offline`, `needs_you`. Optional: `for` (how long it must hold), `quiet` (gap before it can fire again, 10 min by default), `show` (`peek`, `quiet` for a tint only, or `banner`), `tone` (`good`, `warn`, `bad`, `run`). During `quiet_hours` in settings.json alerts only tint.
-- **Values** are paths such as `evals[-1][2]` or `sessions[*].status`, or JavaScript expressions starting with `=`. In an expression, `d` is the source data and `r` is a table row.
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `look.theme` | look name | the default look | `system`, `pitwall`, `paper`, `night`, `papaya`, `green`, `graphite`, `dune` or `signal` |
+| `look.figures` | `"plain"` or `"flap"` | `"plain"` | How changed digits move: they roll (`plain`) or flip like a departures board (`flap`) |
+| `look.accent` | colour | the look's | A colour like `#0a84ff` or `#38bdf8` |
 
-## Block types
-
-| Type | Shows |
+| Look | Name in the file |
 |---|---|
-| `value` | One figure, coloured against its own `history` |
-| `progress` | A bar toward a `total`, with optional `eta_min` and `ticks` |
-| `chart` | A line of `y` against `x`, with optional `markers` |
-| `table` | Rows from a list. Columns can use `fmt` (`mmss`, `k`, `badge`), `fig` and `cls`. Optional `actions` |
-| `log` | The latest lines or events. `colors` maps a regex to a state (`best`, `good`, `warn`, `bad`, `run`) |
-| `sessions` | Coding agent sessions: Needs you with Deny, Always allow and Allow; Working, expandable; Recent. Rows use `project`, `branch`, `model`, `status`, `tool`, `action`, `ask`, `cmd`, `todo`, `tasks_done`, `context_pct`, `added`, `removed` |
-| `webapp` | A web app the Mac app hosts, like WhatsApp Web: unread chats and previews from its own notifications. States: linked, previews off, not linked, logged out |
-| `clip` | A crop of one element on a web page: live for local pages, a snapshot (scripts off) for online ones |
-| `page` | Any web page, live, unless the site blocks embedding (then an Open button) |
-| `links` | Links you open often: resume, docs, dashboards |
-| `timer`, `counter`, `checklist` | Local state, no source needed |
+| System | `system` |
+| Pit wall | `pitwall` |
+| Paper | `paper` |
+| Night | `night` |
+| Papaya | `papaya` |
+| Racing green | `green` |
+| Graphite | `graphite` |
+| Dune | `dune` |
+| Signal | `signal` |
+
+### States
+
+A `value` block with a `history` compares its latest figure with the one before and marks it. Each look colours the
+states its own way.
+
+| State | When |
+|---|---|
+| best | The best figure in the history (highest, or lowest when `better` is `"lower"`) |
+| good | Better than the figure before |
+| warn | Worse than the figure before, or over `warn_above` / under `warn_below` |
+| plain | The same as before, or fewer than two figures |
+
+Tables, logs and status words add two more tones: **bad** (failing, offline) and **run** (in progress). See
+[Status](#status) for the words that map to each.
 
 ## Background jobs (native app)
 
-`spotter run` starts a command in the background so it outlives the shell (or coding agent) that started it, and keeps
-`~/.config/spotter/jobs/<id>.json` current: `name`, `command`, `folder`, `status` (`running`, `done`, `failed`,
-`stopped`, `lost`), `exit`, `started`, `ended`, `url`, `tail` (the last log lines) and `seen`, a heartbeat the supervisor
-rewrites every 5 s while the job runs. **One rule** for every reader: a `running` or `starting` job whose `seen` is over
-15 s old, or missing, is `lost` (its supervisor is gone, after a restart say). Nothing writes "lost"; `spotter jobs`, the
-Jobs spotter and the MCP all work it out the same way.
+`spotter run` starts a command in the background so it outlives the shell (or coding agent) that started it, and
+keeps a record Spotter can show.
 
 ```
 spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev
 spotter jobs
 spotter stop dev-server
 ```
+
+Each job is `~/.config/spotter/jobs/<id>.json`, and its output goes to `~/.config/spotter/jobs/<id>.log`.
+
+| Field | What it holds |
+|---|---|
+| `name` | The `--name` you gave, or the command |
+| `command` | The command and its arguments |
+| `folder` | Where it was started |
+| `status` | `starting`, `running`, `done`, `failed`, `stopped` or `lost` |
+| `exit` | The exit code, once it ends |
+| `started`, `ended` | When it started and ended |
+| `url` | The `--url` you gave, for an **Open** button |
+| `tail` | The last lines of its output |
+| `seen` | A heartbeat the supervisor rewrites every 5 s while the job runs |
+
+**One rule** for every reader: a `running` or `starting` job whose `seen` is over 15 s old, or missing, is `lost` (its
+supervisor is gone, after a restart say). Nothing writes "lost"; `spotter jobs`, the Jobs spotter and the MCP all work
+it out the same way. `spotter stop` stops the job and everything it started.
 
 A `file://` source that names a folder reads every `*.json` in it as a list (each with its file name as `_id`), so one
 spotter shows every job. A ready-made one, with a banner when a job fails:
@@ -86,10 +582,25 @@ spotter shows every job. A ready-made one, with a banner when a job fails:
 
 ## Coding agents (native app)
 
+See every coding agent session in the bar, and answer its permission requests from there.
+
+![The Claude Code popover: sessions that need you, with Deny and Allow, and sessions at work.](../site/media/looks/system-claude.webp)
+
 `spotter hook AGENT` is one hook for every agent below. Each event updates `~/.config/spotter/agents/<agent>-<session>.json`
 (readable only by you): agent, project, status (`idle`, `working`, `needs_you`, `done`), a short action ("Running npm
 test", "Editing list.ts"), files edited, and for a permission request what it asks to run (first 160 characters).
 Prompts, tool output and file contents are never written. Sessions untouched for a day are removed.
+
+> **Note:** Allow and Deny from the menu bar work where the agent has an event that fires only when it would ask you (Claude
+> Code and Codex): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says
+> "Allowed" only once the hook has taken the answer. The others are watched, never held up: Cursor and Gemini CLI only
+> have before-tool hooks, which fire on every call, and Copilot CLI's permissionRequest runs before its own rules (so
+> also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter:
+> [agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
+
+**Today's app** connects to Claude Code through its plugin instead. In Claude Code, run
+`/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. It logs each session event to
+`~/.config/spotter/claude` and never edits your Claude Code settings. Remove it with `/plugin uninstall spotter@spotter`.
 
 | Agent | Config file | Events to hook | Command |
 | --- | --- | --- | --- |
@@ -117,13 +628,39 @@ Copilot CLI names the event on the command line:
 {"version": 1, "hooks": {"preToolUse": [{"type": "command", "bash": "spotter hook copilot-cli preToolUse"}]}}
 ```
 
-> **Note:** Allow and Deny from the menu bar work where the agent has an event that fires only when it would ask you (Claude
-> Code and Codex): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says
-> "Allowed" only once the hook has taken the answer. The others are watched, never held up: Cursor and Gemini CLI only
-> have before-tool hooks, which fire on every call, and Copilot CLI's permissionRequest runs before its own rules (so
-> also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter:
-> [agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
 
-## States
+## Command line
 
-A block can compare a figure with its own `history` and mark it as best, better, worse or failing. How each state looks comes from the spotter's theme.
+The `spotter` command (native app). Run `spotter help` for this list.
+
+| Command | What it does |
+|---|---|
+| `spotter run [--name NAME] [--url URL] -- COMMAND [ARGS...]` | Starts COMMAND in the background so it outlives this shell, and shows it in Spotter. Prints the job's id; its output goes to `~/.config/spotter/jobs/<id>.log` |
+| `spotter jobs` | Lists jobs, one per line: id, status, name, and the exit code or URL |
+| `spotter jobs --json` | The same, as JSON, each with its `_id` |
+| `spotter stop ID` | Stops a job and everything it started |
+| `spotter hook AGENT [EVENT]` | For an agent's hook config: reads one hook event on stdin and keeps the session in `~/.config/spotter/agents`. AGENT is `claude-code`, `codex`, `gemini-cli`, `cursor` or `copilot-cli`. EVENT only for `copilot-cli`. It never gets in the agent's way: no output and exit 0 unless it has an answer to give |
+
+```
+$ spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev
+dev-server
+Started dev-server. Log: ~/.config/spotter/jobs/dev-server.log. Stop it with: spotter stop dev-server
+$ spotter jobs
+dev-server  running  Dev server  http://localhost:3000
+build  failed  Build  exit 1
+$ spotter stop dev-server
+Stopped dev-server
+```
+
+### Files and variables
+
+| Path or variable | What it is |
+|---|---|
+| `~/.config/spotter/spotters/<id>.json` | One file per spotter |
+| `~/.config/spotter/spotters/.trash/` | Removed spotters |
+| `~/.config/spotter/settings.json` | App-wide settings |
+| `~/.config/spotter/jobs/<id>.json`, `<id>.log` | Background jobs and their output |
+| `~/.config/spotter/agents/<agent>-<session>.json` | Coding agent sessions |
+| `~/.config/spotter/claude/` | Claude Code sessions from today's plugin |
+| `SPOTTER_DIR` | Use another folder for spotter files |
+| `SPOTTER=1` | Set for every command a source runs, so a script can tell |
