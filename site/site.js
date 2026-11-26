@@ -151,7 +151,7 @@ const desk=mkDesk(box,()=>{cur={...cur,ok:true};desk.set(cur)});
 const P3=[{lat:182},{lat:912,apiPop:1},{lat:912,ask:1,agentPop:1},{lat:912,file:1,rule:1}];
 const go=n=>{const from=cur.lat,to=P3[n].lat,t0=performance.now();cur={...P3[n],lat:from};stage.dataset.n=n;
   caps.forEach((c,i)=>c.classList.toggle('on',i===n-1));$$('b',steps).forEach((b,i)=>b.style.width=i<=n?'100%':'0');cancelAnimationFrame(raf);
-  const tick=now=>{const q=reduce?1:ease(clamp((now-t0)/400));cur.lat=lerp(from,to,q);desk.set(cur);nav.classList.toggle('call',cur.lat>800);if(q<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)};
+  const tick=now=>{const q=reduce?1:ease(clamp((now-t0)/400));cur.lat=lerp(from,to,q);desk.set(cur);if(q<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)};
 
 const layout=()=>{vh=innerHeight;fitRows($('.wall',stage),hero.ps,innerWidth<760?4:8,52);const W=document.documentElement.clientWidth,narrow=W<900;   // tablets stack too: side by side the desk is too small to read
   hl.style.fontSize='';hl.style.padding='0';fs0=parseFloat(getComputedStyle(hl).fontSize);w0=hl.getBoundingClientRect().width;hl.style.padding='';

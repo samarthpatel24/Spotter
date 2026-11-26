@@ -22,7 +22,6 @@ svg{flex:none}
 .nav .go{padding:7px 14px;border-radius:999px;background:var(--ink);color:#fff;transition:background-color .2s,scale .15s}.nav .go:hover{background:#000;color:#fff}.nav .go:active{scale:.96}
 .dot{display:inline-block;width:.34em;height:.34em;margin-left:.05em;border-radius:50%;background:#28c840;animation:live 2.4s ease-in-out infinite;transition:background-color .4s}
 @keyframes live{0%,100%{box-shadow:0 0 0 0 rgba(40,200,64,.45)}50%{box-shadow:0 0 0 .22em rgba(40,200,64,0)}}
-.nav.call .dot{background:#ff9f0a;animation:none;box-shadow:0 0 0 .18em rgba(255,159,10,.22)}
 .nav.wait .dot{visibility:hidden}
 .fd{position:fixed;left:0;top:0;z-index:51;border-radius:50%;background:var(--ink);opacity:0;pointer-events:none}
 
@@ -248,3 +247,18 @@ svg{flex:none}
 @media (max-height:860px) and (min-width:901px){.an-stage{padding:70px 0 24px}.an-h{font-size:clamp(30px,3.4vw,42px)}.file3{font-size:12px;line-height:1.55;padding:12px 18px}.an-in{gap:16px 36px}.log3{padding:10px 14px}.log3 ol{gap:2px}.log3 li{font-size:12.5px}.note{padding:10px 12px}.pv{min-height:0}}
 /* phones: swipe and the name strip move the looks (the arrows would cover the popover); the close command fits whole; close boxes show icon and value like the hero wall */
 @media (max-width:600px){.arr{display:none}.cc{padding:28px 16px}.close .brew{font-size:11.5px;padding-left:12px}.close .brew button{min-width:60px;padding:0 10px}.cbx span:first-of-type{display:none}}
+
+/* moving between pages: the nav stays and morphs, the active tab glides, the page crossfades (browsers without it just navigate) */
+@view-transition{navigation:auto}
+.nav{view-transition-name:nav}.nav a[aria-current]{view-transition-name:nav-tab}
+::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* the landing's nav matches the other pages' exactly (docs.css), so moving between pages it doesn't change shape */
+.nav{gap:2px;padding:0 5px 0 18px;font-size:13px;letter-spacing:-.01em}
+.nav .wm{margin-right:10px;font:700 16px/1 var(--display)}
+.nav a:not(.wm):not(.go){display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:999px;color:var(--ink2);transition:color .2s,background-color .2s}
+.nav a:not(.wm):not(.go):hover{color:var(--ink);background:rgba(0,0,0,.05)}
+.nav .go{display:inline-flex;align-items:center;height:34px;margin-left:8px;padding:0 16px;font-weight:500}
+@media (max-width:760px){.nav{gap:2px;padding-left:18px;font-size:13px}}
+@media (max-width:560px){.nav{gap:0;padding-left:14px}.nav .wm{margin-right:6px}.nav a:not(.wm):not(.go){padding:0 8px}.nav .go{margin-left:4px;padding:0 13px}}
+@media (max-width:440px){.nav a:not(.wm):not(.go).hide-xs{display:none}}

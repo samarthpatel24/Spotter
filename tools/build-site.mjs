@@ -55,10 +55,9 @@ const page=(title,desc,current,body)=>`<!doctype html>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <a class="wm" href="/" aria-label="Spotter home">Spotter<span class="dot" aria-hidden="true"></span></a>
-  <a class="hide-xs" href="/#features">Features</a>
   <a href="/docs"${current==='docs'?' aria-current="page"':''}>Docs</a>
   <a href="/changelog"${current==='changelog'?' aria-current="page"':''}>Changelog</a>
-  <a class="hide-s" href="https://github.com/samarthpatel24/Spotter">GitHub</a>
+  <a class="hide-xs" href="https://github.com/samarthpatel24/Spotter">GitHub</a>
   <a class="go" href="/#get-spotter">Get Spotter</a>
 </header>
 ${body}
