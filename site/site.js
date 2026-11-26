@@ -264,3 +264,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  sec.addEventListener('pointerleave',()=>ps.forEach(p=>p.style.setProperty('--l',0)));
  /* Copy sends a green wave out from the button through the wall */
  $('button',brew).addEventListener('click',()=>{if(reduce)return;const b=brew.getBoundingClientRect();ps.forEach(p=>{const pr=p.getBoundingClientRect(),dd=Math.hypot(pr.left+pr.width/2-b.left-b.width/2,pr.top+pr.height/2-b.top-b.height/2);setTimeout(()=>{p.classList.add('lit');setTimeout(()=>p.classList.remove('lit'),520)},dd*1.1)})})}
+
+/* clean addresses: links within the landing go to their spot without leaving #… in the address bar, and a link that arrives with one (/#get-spotter from the docs) lands, then the bar reads plain / */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]:not(.skip),a[href="/"]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  const h=a.getAttribute('href'),t=h==='/'?null:document.getElementById(h.slice(1));if(h!=='/'&&!t)return;e.preventDefault();t?t.scrollIntoView():scrollTo(0,0);if(location.hash)history.replaceState(null,'','/')});
+if(location.hash)addEventListener('load',()=>setTimeout(()=>history.replaceState(null,'',location.pathname+location.search),0));
