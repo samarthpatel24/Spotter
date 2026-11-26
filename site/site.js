@@ -172,3 +172,63 @@ addEventListener('resize',layout);layout();if(atTop())hero.start();
 for(const b of $$('.brew')){const btn=$('button',b);btn.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(b.dataset.copy);btn.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('code',b));getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Press ⌘C'}
   clearTimeout(b.t);b.t=setTimeout(()=>btn.textContent='Copy',1800)})}
+
+/* ---------- shared for the sections below ---------- */
+const win=(q,a,b)=>clamp((q-a)/(b-a)),seed=i=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
+const back=t=>{const c=1.70158,u=t-1;return 1+(c+1)*u*u*u+c*u*u},bounce=t=>{const n=7.5625,d=2.75;return t<1/d?n*t*t:t<2/d?n*(t-=1.5/d)*t+.75:t<2.5/d?n*(t-=2.25/d)*t+.9375:n*(t-=2.625/d)*t+.984375};
+const mixHex=(a,b,t)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`};
+const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()=>{if(!r)r=requestAnimationFrame(go)},{passive:true});addEventListener('resize',fn);fn()};
+
+/* ---------- agents: point at a name to see its line ---------- */
+{const rows=$$('.ag-row');rows.forEach(r=>{const go=()=>rows.forEach(x=>x.classList.toggle('on',x===r));r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)})}
+
+/* ---------- anatomy: the page dims to black, then the file writes itself and its menu bar item follows ---------- */
+{const sec=$('#anatomy'),inn=$('.an-in',sec),ag=$('#agents'),lns=$$('.ln',sec),notes=$$('.note',sec),byPart=k=>lns.filter(l=>+l.dataset.p===k);
+ const mi=$('.mi',sec),mv=$('.mv',sec),src=$('.src',sec),stw=$('.stw',sec),blk=$('.blk3',sec),fig=$('.fig3',sec),path=$('.sp3 path',sec),pop=$('.pop3',sec);
+ const light=k=>lns.forEach(l=>{const p=+l.dataset.p;l.classList.toggle('on',p===k||k===9&&p>=0);l.classList.toggle('dim',k>=0&&k<9&&p!==k)});
+ const live=q=>{const has=a=>q>=a;mi.style.opacity=pop.style.opacity=has(.06)?1:0;
+   src.textContent=has(.24)?'api.acme.dev/health · every 30 s':'no source yet';stw.classList.toggle('live',has(.24));
+   const lat=Math.round(has(.78)?182+730*ease(win(q,.8,.94)):182),slow=lat>800;
+   mv.textContent=has(.42)?lat+' ms':'API health';mi.classList.toggle('slow',slow);pop.classList.toggle('slow',slow);$('span',stw).textContent=slow?'Slow':has(.24)?'Live':'Waiting';
+   if(slow&&!mi._slow){mi.classList.remove('hop');void mi.offsetWidth;mi.classList.add('hop')}mi._slow=slow;
+   blk.classList.toggle('on',has(.6));fig.textContent=lat+' ms';
+   const H=[180,176,190,185,182,186,183,...Array.from({length:6},(_,i)=>182+(lat-182)*((i+1)/6))],mx=Math.max(400,...H);
+   path.setAttribute('d',H.map((v,i)=>(i?'L':'M')+(i*300/(H.length-1)).toFixed(1)+' '+(58-50*(v-170)/(mx-170)).toFixed(1)).join(' '))};
+ onScroll(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight,off=clamp((vh*.85-r.top)/(vh*.85)),on=clamp((vh-r.bottom)/(vh*.7)),dark=ease(off)*(1-ease(on));
+   document.body.style.backgroundColor=dark>0?mixHex('#ffffff','#0f1014',dark):'';
+   ag.style.opacity=1-clamp(off*1.4);ag.style.transform=off?`translateY(${-off*60}px)`:'';
+   inn.style.opacity=reduce?1:win(off,.55,1)*(1-ease(on));
+   const q=reduce?1:clamp(-r.top/(r.height-vh)),k=Math.min(4,Math.floor(q/.18));
+   lns.forEach(l=>{const pk=+l.dataset.p,own=pk<0?(l===lns[0]?0:4):pk,ls=pk<0?[l]:byPart(pk);l.style.setProperty('--r',clamp((q-.02-own*.18-ls.indexOf(l)*.03)/.05).toFixed(3))});
+   light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)})}
+
+/* ---------- looks: nine slides, scroll sideways ---------- */
+{const f=$('#lk'),trk=$('.track',f),names=$('.names',f),L=$('.arr.l',f),R=$('.arr.r',f),sl=$$('.slide',f),bs=$$('button',names);let cur=0,lock=0;
+ const mark=i=>{cur=i;f.style.setProperty('--bg',sl[i].dataset.bg);bs.forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-pressed',k===i)});L.disabled=i===0;R.disabled=i===sl.length-1;
+   names.scrollTo({left:bs[i].offsetLeft-names.clientWidth/2+bs[i].offsetWidth/2,behavior:'smooth'})};
+ const go=i=>{i=clamp(i,0,sl.length-1);mark(i);clearTimeout(lock);lock=setTimeout(()=>lock=0,700);trk.scrollTo({left:i*trk.clientWidth,behavior:reduce?'auto':'smooth'})};
+ names.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});L.onclick=()=>go(cur-1);R.onclick=()=>go(cur+1);
+ trk.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+ trk.addEventListener('scroll',()=>{if(lock)return;const i=Math.round(trk.scrollLeft/trk.clientWidth);if(i!==cur)mark(i)},{passive:true});
+ addEventListener('resize',()=>trk.scrollTo({left:cur*trk.clientWidth}));mark(0)}
+
+/* ---------- the close: the wall flies home, the logo's dot drops in as the full stop, the command unrolls ---------- */
+{const sec=$('#close'),w=$('.cwall',sec),cc=$('.cc',sec),hh=$('.hh',sec),dot=$('.bigdot',hh),sub=$('.sub',sec),brew=$('.brew',sec),code=$('code',brew),gh=$('.gh',sec);
+ const WP=[['globe','API','182 ms'],['branch','CI','3:12'],['agent','Claude','2'],['chart','Train','62%'],['bolt','Deploy','Live'],['mail','Inbox','3'],['check','Today','3/5'],['run','Jobs','2']];
+ const cols=innerWidth<900?4:8,N=cols*5;
+ w.innerHTML=Array.from({length:N},(_,i)=>{const p=WP[(i*3)%WP.length];return`<div class="cbx">${ic(p[0])}<span>${p[1]}</span><span>${p[2]}</span></div>`}).join('');const ps=$$('.cbx',w);
+ hh.setAttribute('aria-label','Get Spotter');hh.firstChild.replaceWith(...[...'Get Spotter'].map(c=>{const s=document.createElement('span');s.className='ch';s.setAttribute('aria-hidden','true');s.innerHTML=c===' '?'&nbsp;':c;return s}));
+ sub.innerHTML=sub.textContent.split(' ').map(x=>`<span class="wm2"><span class="wi">${x}</span></span>`).join(' ');
+ const chs=$$('.ch',hh),swi=$$('.wi',sub),sched=ps.map((_,i)=>({s:.02+seed(i+7)*.42,d:.16,dx:(seed(i)-.5)*1100,dy:180+seed(i+3)*420,rot:(seed(i+5)-.5)*120}));
+ let fullW=0;
+ onScroll(()=>{const r=sec.getBoundingClientRect(),q=reduce?1:clamp((innerHeight-r.top)/r.height);if(!fullW){brew.style.maxWidth='';fullW=brew.scrollWidth}
+   ps.forEach((p,i)=>{const s=sched[i],t=clamp((q-s.s)/s.d);if(t<=0){p.style.opacity=0;return}const ex=ease(t),ey=back(t);p.style.opacity=Math.min(1,t*2.5);p.style.transform=t>=1?'':`translate(${(1-ex)*s.dx}px,${(1-ey)*s.dy}px) rotate(${(1-ex)*s.rot}deg)`});
+   cc.style.setProperty('--halo',ease(win(q,.46,.72)).toFixed(3));   // the soft halo behind the words grows in with them
+   chs.forEach((el,j)=>{const t=clamp((q-.5-j*.01)/.08);el.style.cssText=`opacity:${t};filter:blur(${(1-t)*8}px);transform:translateY(${(1-ease(t))*.25}em)`});
+   const d=win(q,.66,.78),sq=d>=1?Math.max(0,1-(q-.78)/.03):0;dot.style.opacity=d>0?1:0;dot.style.transform=`translateY(${(1-bounce(d))*-4}em) scale(${1+sq*.35},${1-sq*.3})`;
+   swi.forEach((el,j)=>{el.style.transform=`translateY(${(1-ease(clamp((q-.76-j*.008)/.06)))*110}%)`});
+   const u=win(q,.82,.94),eu=ease(u);brew.style.opacity=Math.min(1,u*5);brew.style.maxWidth=eu>=.999?'':(44+(fullW-44)*eu)+'px';code.style.opacity=win(q,.88,.95);gh.style.opacity=win(q,.94,.99)});
+ sec.addEventListener('pointermove',e=>ps.forEach(p=>{const b=p.getBoundingClientRect(),dd=Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY);p.style.setProperty('--l',Math.max(0,1-dd/200).toFixed(2))}),{passive:true});
+ sec.addEventListener('pointerleave',()=>ps.forEach(p=>p.style.setProperty('--l',0)));
+ /* Copy sends a green wave out from the button through the wall */
+ $('button',brew).addEventListener('click',()=>{if(reduce)return;const b=brew.getBoundingClientRect();ps.forEach(p=>{const pr=p.getBoundingClientRect(),dd=Math.hypot(pr.left+pr.width/2-b.left-b.width/2,pr.top+pr.height/2-b.top-b.height/2);setTimeout(()=>{p.classList.add('lit');setTimeout(()=>p.classList.remove('lit'),520)},dd*1.1)})})}

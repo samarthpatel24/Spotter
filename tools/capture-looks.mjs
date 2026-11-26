@@ -27,7 +27,7 @@ const load=async()=>{await send('Page.navigate',{url:`http://127.0.0.1:${P}/demo
   await js(`(()=>{try{const t0=toast;toast=m=>/^POST /.test(m)||t0(m)}catch{}try{Object.keys(TIPS).forEach(k=>TIP_SEEN[k]=1);store.set('spotter-tips',TIP_SEEN)}catch{}return 1})()`)};
 
 const html=readFileSync(root+'web/demo.html','utf8'),TPL=new Function(`const IN_APP=false;${html.slice(html.indexOf('const TPL='),html.indexOf('/* simulated edits'))};return TPL`)();
-const LOOKS=new Function(`return ${html.match(/const LOOKS=(\[[^;]*\]);/)[1]}`)(),PICK=['ci','claude','routine'];
+const LOOKS=new Function(`return ${html.match(/const LOOKS=(\[[^;]*\]);/)[1]}`)(),PICK=['ci','claude','routine','focus'];
 writeFileSync(join(tmp,'settings.json'),JSON.stringify({order:PICK}));
 const write=look=>PICK.forEach(t=>writeFileSync(join(dir,t+'.json'),JSON.stringify({...TPL[t].cfg,look:{...TPL[t].cfg.look,theme:look}},null,2)));
 write('system');await load();await js(`(()=>{document.querySelector('#appear [data-a=light]')?.click();return 1})()`);
