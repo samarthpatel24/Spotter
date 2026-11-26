@@ -284,8 +284,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    out if you only nudged it), and a section top that stops near the top of the window lines up. Free scrolling elsewhere. */
 if($('#anatomy')&&!reduce){let last=scrollY,t=0,held=false;
  const top=el=>el.getBoundingClientRect().top+scrollY,
-  settle=()=>{if(held)return;const y=scrollY,vh=innerHeight,an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,s0=top(show),c0=top($('#close')),ag=top($('#agents')),lk=top($('#looks'));
-   const zones=[[s0,s0+1.3*vh],[s0+4.3*vh,ag],[a0-.85*vh,a0],[a1-.6*vh,a1],[c0-vh,c0+.7*vh]],dir=Math.sign(y-last);let to=null;   // same ranges the scroll handlers above animate over
+  settle=()=>{if(held)return;const y=scrollY,vh=innerHeight,an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,s0=top(show),cl=$("#close"),c0=top(cl),ag=top($('#agents')),lk=top($('#looks'));
+   const zones=[[s0,s0+1.3*vh],[s0+4.3*vh,ag],[a0-.85*vh,a0],[a1-.6*vh,a1],[c0-vh,c0+cl.offsetHeight-vh]],dir=Math.sign(y-last);let to=null;   // same ranges the scroll handlers above animate over
    for(const[a,b]of zones)if(y>a+2&&y<b-2){const p=(y-a)/(b-a);to=dir>=0?(p>.2?b:a):(p<.8?a:b);break}
    if(to===null)for(const s of[ag,lk])if(Math.abs(y-s)<vh*.12){to=s;break}
    last=to??y;if(to!==null&&Math.abs(to-y)>2)scrollTo({top:to,behavior:'smooth'})},

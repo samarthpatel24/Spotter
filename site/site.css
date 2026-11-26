@@ -208,8 +208,8 @@ svg{flex:none}
 .names button.on{background:#1d1d1f;color:#fff}.names button.on i{box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}   /* dark swatches stay visible on the dark pill */
 
 /* ---- the close: the wall flies home, the logo's dot lands as the full stop ---- */
-.close{position:relative;height:170vh}
-.close .anchor{position:absolute;left:0;top:70vh;width:1px;height:1px}
+.close{position:relative;height:130vh}
+.close .anchor{position:absolute;left:0;top:30vh;width:1px;height:1px}
 .cl-stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden;text-align:center}
 .cwall{position:absolute;inset:14vh max(5vw,24px) 14vh;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
 .cbx{--l:0;display:flex;align-items:center;gap:7px;height:40px;padding:0 11px;border-radius:11px;background:color-mix(in srgb,#fff calc(var(--l)*100%),#f5f5f7);color:color-mix(in srgb,var(--ink) calc(var(--l)*100%),#c7c7cc);font:600 13px var(--sans);white-space:nowrap;overflow:hidden;opacity:0;will-change:transform}
