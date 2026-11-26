@@ -40,10 +40,33 @@ const popRich=(i,extra='')=>{const s=S[i],d=D[i],[c]=C[s[4]],t=TILE[s[4]];
   <div class="big">${d.code?`<span class="v code">${d.code}</span>`:`<span class="v">${d.fig}</span>`}<small>${d.fl}</small></div>${spark(d.h,t)}
   <div class="rows">${d.rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
   <div class="acts"><span class="meta">Updated 2 s ago</span>${extra}${d.act.map((a,k)=>`<button class="${k===d.act.length-1?'pri':''}" data-a="${a}">${a}</button>`).join('')}</div></div>`};
-/* buttons inside a popover answer like the app would */
+/* a card's own action changes the card, as it would in Spotter: the build restarts, the agent gets to work, the tint drains */
+const tone=(rp,c,t)=>{rp.style.setProperty('--c',c);rp.style.setProperty('--tile',t)};
+const say=(rp,w)=>{const st=$('.st',rp);st.lastChild.textContent=w;st.classList.remove('hop');void st.offsetWidth;st.classList.add('hop')};
+const acts=(rp,names)=>{const a=$('.acts',rp),fl=$('.fl2',a);a.innerHTML=`<span class="meta">just now</span>${names.map((n,k)=>`<button type="button" class="${k===names.length-1?'pri':''}">${n}</button>`).join('')}`;if(fl)a.prepend(fl)};
+const tick=(rp,fn,ms)=>{const t=setInterval(()=>rp.isConnected?fn():clearInterval(t),ms);setTimeout(()=>clearInterval(t),2600)};
+const ACT={
+ 'Re-run':rp=>{tone(rp,C.run[0],TILE.run);say(rp,'Running');$('.big small',rp).textContent='Build #483 · started just now';const rs=$$('.rows b',rp);
+  rs.forEach((b,k)=>{b.textContent=k?'waiting':'running…';b.style.color='var(--ink3)'});acts(rp,['Open log','Stop']);
+  let n=0;const v=$('.big .v',rp);tick(rp,()=>v.textContent='0:'+String(++n).padStart(2,'0'),120);
+  setTimeout(()=>{rs[0].textContent='passed 0:18';rs[0].style.color='var(--good)';rs[1].textContent='running…';rs[1].style.color='var(--run)'},900)},
+ 'Allow':rp=>{tone(rp,C.run[0],TILE.run);say(rp,'Working');$('.big small',rp).textContent='Running the command you allowed';const r=$('.rows div',rp);
+  $('span',r).textContent='Running for';let n=0;tick(rp,()=>$('b',r).textContent=++n+' s',1000);$('b',r).textContent='0 s';acts(rp,['Open in terminal'])},
+ 'Deny':rp=>{tone(rp,'var(--ink3)','#aeaeb2');say(rp,'Told not to');$('.big small',rp).textContent='Denied: it carries on without running it';acts(rp,['Open in terminal'])},
+ 'Mute 1 h':rp=>{tone(rp,'var(--ink3)','#aeaeb2');say(rp,'Muted until 15:05');$$('svg.sp path,svg.sp circle',rp).forEach(x=>{for(const k of ['stroke','fill'])if(x.getAttribute(k)&&x.getAttribute(k)!=='none')x.setAttribute(k,'#aeaeb2')});acts(rp,['Unmute'])}};
+/* a card with a history opens calm and replays its moment: the figure climbs, the chart draws on, and as it crosses the line the status hops to its word */
+const replay=(rp,i)=>{const d=D[i],h=d.h,a=Math.floor(h.length/2),from=h[a],to=h.at(-1),v=$('.big .v',rp),sp=$('svg.sp',rp),st=$('.st',rp),word=st.lastChild.textContent,keep=[rp.style.getPropertyValue('--c'),rp.style.getPropertyValue('--tile')];
+ const m=d.fig.match(/[\d,.]+/)[0],dec=(m.split('.')[1]||'').length,show=x=>d.fig.replace(m,m.includes(',')?Math.round(x).toLocaleString('en-US'):x.toFixed(dec));
+ const paint=c=>$$('path,circle',sp).forEach(x=>{for(const k of ['stroke','fill']){const o=x.dataset[k]??=x.getAttribute(k)||'';if(o&&o!=='none')x.setAttribute(k,c||o)}});
+ const reveal=t=>sp.style.clipPath=`inset(-4px ${(100*(1-t)).toFixed(2)}% -4px -4px)`;
+ tone(rp,C.good[0],TILE.good);st.lastChild.textContent='Live';v.style.color='var(--ink)';v.textContent=show(from);paint('#aeaeb2');reveal(a/(h.length-1));
+ return()=>{const line=d.rule.above??from+(to-from)*.7,t0=performance.now();let crossed=false;
+  const f=now=>{if(!rp.isConnected)return;const q=clamp((now-t0)/1800),x=from+(to-from)*ease(q);v.textContent=show(x);reveal((a+(h.length-1-a)*q)/(h.length-1));
+   if(!crossed&&x>=line){crossed=true;tone(rp,...keep);v.style.color='';paint();say(rp,word)}if(q<1)requestAnimationFrame(f);else v.textContent=d.fig};requestAnimationFrame(f)}};
+/* buttons inside a popover answer like the app would: a real action changes the card; one that would open another app says so */
 document.addEventListener('click',e=>{const b=e.target.closest('.rp .acts button[data-a]');if(!b)return;e.stopPropagation();const rp=b.closest('.rp'),a=b.dataset.a;
- const msg={Allow:'Allowed. It’s running the command.',Deny:'Denied. It was told not to run it.','Re-run':'Re-running build #483…','Mute 1 h':'Muted until 15:05.'}[a]||`Opens ${a.replace(/^Open /,'')} in your browser.`;
- $('.acts',rp).outerHTML=`<div class="done" style="${a==='Deny'?'color:var(--ink2)':''}">${msg}</div>`});
+ if(ACT[a])return ACT[a](rp);
+ $('.acts',rp).outerHTML=`<div class="done">Opens ${a.replace(/^Open /,'')} in your browser.</div>`});
 /* the wall: spotlight + the nearest box comes to the cursor */
 function wall(h,onPick){const w=$('.wall',h),ps=fill(w,(innerWidth<760?4:8)*rowsFor(.76,52));let rects=[];
  const cache=()=>{const hr=h.getBoundingClientRect();rects=ps.map(p=>{const r=p.getBoundingClientRect();return[r.left-hr.left+r.width/2-(+p.dataset.tx||0),r.top-hr.top+r.height/2-(+p.dataset.ty||0)]})};
@@ -132,10 +155,12 @@ const atTop=()=>s<8;
 const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources','bar','blocks','alerts'];
   const later=(fn,ms)=>tm.push(setTimeout(fn,ms)),stop=()=>{tm.forEach(clearTimeout);tm=[]},arm=ms=>{stop();if(!reduce)later(cycle,ms)};
   const pick=(p,user)=>{const i=+p.dataset.i,d=D[i],t=TILE[S[i][4]];
-    heroClose=openOver(stage,p,`<div class="tell" style="--tile:${t}"><div class="flip"><div class="inner">${popRich(i,'<button type="button" class="fl2" data-flip>See the file</button>')}<div class="file"><div class="fh"><span>~/.config/spotter/spotters/${slug(d.t)}.json</span><button type="button" data-flip>Back</button></div><pre>${fileHTML(i)}</pre></div></div></div>
+    /* Z3: a spotter with no history or command opens compact and widens when it flips to its file; the rest open full */
+    heroClose=openOver(stage,p,`<div class="tell" style="--tile:${t}"><div class="flip${d.h||d.code?'':' c'}"><div class="inner">${popRich(i,'<button type="button" class="fl2" data-flip>See the file</button>')}<div class="file"><div class="fh"><span>~/.config/spotter/spotters/${slug(d.t)}.json</span><button type="button" data-flip>Back</button></div><pre>${fileHTML(i)}</pre></div></div></div>
       <div><div class="tl"><h3>What happened</h3>${d.tl.map(([tm,x],k)=>`<div class="step${k===d.tl.length-1?' hot':''}"><time>${tm}</time><span>${x}</span></div>`).join('')}</div><div class="rule"><h3>The rule that called it</h3><pre>"alerts": [${paint(one(d.rule))}]</pre></div></div></div>`,
     o=>{$$('.step',o).forEach((x,k)=>setTimeout(()=>x.classList.add('in'),137+k*158));setTimeout(()=>$('.rule',o).classList.add('in'),137+d.tl.length*158);
-      const f=$('.flip',o),face=()=>{const b=f.classList.contains('back');$('.rp',f).inert=b;$('.file',f).inert=!b;return b};face();   // only the face you can see takes focus
+      const f=$('.flip',o);if(f.classList.contains('c'))$('.inner',f).style.height=$('.inner',f).offsetHeight+'px';   // a set height, so the flip can grow it
+      const face=()=>{const b=f.classList.contains('back');$('.rp',f).inert=b;$('.file',f).inert=!b;return b};face();   // only the face you can see takes focus
       new MutationObserver(()=>{const b=face();if(o.contains(document.activeElement)||document.activeElement===document.body&&user)$(b?'.file [data-flip]':'.rp [data-flip]',f)?.focus({preventScroll:true})}).observe(f,{attributes:true,attributeFilter:['class']});
       o.addEventListener('click',e=>{if(e.target.closest('[data-flip]'))f.classList.toggle('back')})},user)};
   const ps=wall(stage,p=>{if(atTop())pick(p,true)});
@@ -144,15 +169,18 @@ const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources'
     if(stage._open){heroClose?.();later(cycle,600);return}
     const vis=ps.filter(p=>!p.hidden);
     let k;do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
-    /* two kinds of play, never the same twice running: flip to the file and light one part of it, or press the card's own button */
-    const mode=lastMode==='act'||Math.random()<.65?'file':'act',sec=FOCUS[(FOCUS.indexOf(lastSec)+1+Math.floor(Math.random()*(FOCUS.length-1)))%FOCUS.length];lastMode=mode;
+    /* three kinds of play: flip to the file and light one part of it (any card); press an action that does something in Spotter
+       (Re-run, Allow, Mute); or replay a card's moment (cards with a history). A card that can't act or replay always flips */
+    const ci=+ps[k].dataset.i,real=D[ci].act.find(a=>ACT[a]&&a!=='Deny'),can=real?'act':D[ci].h&&D[ci].rule.offline==null?'watch':'';
+    const mode=can&&(lastMode==='file'||Math.random()<.5)?can:'file',sec=FOCUS[(FOCUS.indexOf(lastSec)+1+Math.floor(Math.random()*(FOCUS.length-1)))%FOCUS.length];lastMode=mode;
     if(mode==='file'){lastSec=sec;
       later(()=>{$$('.file .ln',ov).forEach(l=>l.classList.toggle('hlt',l.dataset.sec===sec));$('.flip',ov).classList.add('back')},1500);
       later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre);if(!ls.length)return;const pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
         pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2100);
       later(()=>heroClose(),3800);later(cycle,5400)}
-    else{later(()=>{const b=$('.rp .acts button.pri',ov)||$('.rp .acts button[data-a]',ov);if(!b)return;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');b.click()},240)},1700);
-      later(()=>heroClose(),3700);later(cycle,5300)}};
+    else if(mode==='act'){later(()=>{const b=$$('.rp .acts button[data-a]',ov).find(x=>x.dataset.a===real);if(!b)return;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');b.click()},240)},1700);
+      later(()=>heroClose(),4900);later(cycle,6500)}
+    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),4900);later(cycle,6500)}};
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});

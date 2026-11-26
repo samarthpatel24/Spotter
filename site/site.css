@@ -93,7 +93,7 @@ svg{flex:none}
 .ov{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(255,255,255,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);cursor:pointer;transition:background-color .43s,backdrop-filter .43s,-webkit-backdrop-filter .43s}
 .ov.on{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .tell>div:last-child{transition:opacity .25s}.ov:not(.on) .tell>div:last-child{opacity:0}
-.tell{display:grid;grid-template-columns:420px 420px;gap:22px;align-items:start}
+.tell{display:grid;grid-template-columns:auto 420px;gap:22px;align-items:start}
 .tl{display:grid;gap:8px}
 .tl h3,.rule h3{margin:0 0 4px;text-transform:uppercase;font:600 12px var(--sans);letter-spacing:.02em;color:var(--ink3)}
 .step{display:flex;gap:12px;padding:10px 12px;border-radius:12px;background:#fff;box-shadow:0 0 0 .5px var(--line),0 8px 20px -12px rgba(0,0,0,.25);opacity:0;translate:0 8px;transition:opacity .28s,translate .4s var(--ease)}
@@ -101,7 +101,14 @@ svg{flex:none}
 .rule{margin-top:14px;opacity:0;transition:opacity .34s}.rule.in{opacity:1}
 .rule pre{margin:0;padding:12px 14px;border-radius:12px;background:#1d1d1f;color:#e5e5ea;font:12px/1.6 var(--mono);white-space:pre-wrap}
 .k{color:#ff9eda}.s{color:#9ee6a8}.n{color:#8ac7ff}
-.flip{perspective:1400px}.flip .inner{position:relative;width:420px;transform-style:preserve-3d;transition:transform .57s cubic-bezier(.3,.7,.1,1)}
+.flip{perspective:1400px}.flip .inner{position:relative;width:460px;transform-style:preserve-3d;transition:transform .57s cubic-bezier(.3,.7,.1,1)}
+/* Z3 two sizes: compact cards (no history, no command) widen into the file as they flip */
+.flip .rp{width:100%}
+.flip.c .inner{width:300px;transition:transform .57s cubic-bezier(.3,.7,.1,1),width .57s cubic-bezier(.3,.7,.1,1),height .57s cubic-bezier(.3,.7,.1,1)}
+.flip.c.back .inner{width:420px;height:380px!important}
+.flip.c .rows{display:none}
+.rp .st.hop{animation:sthop .5s var(--ease)}@keyframes sthop{30%{translate:0 -5px}}
+.rp .st,.rp .big .v,.rp .tile{transition:color .5s,background-color .5s}
 .flip.back .inner{transform:rotateY(180deg)}
 .flip .rp{backface-visibility:hidden}
 .flip .acts .meta{display:none}.flip .acts .fl2{margin-right:auto}
@@ -128,7 +135,7 @@ svg{flex:none}
 .foot nav{display:flex;gap:22px;flex-wrap:wrap;margin-right:auto}.foot nav a:hover{color:var(--ink)}
 .foot .wm{font-size:16px}
 
-@media (max-width:900px){.tell{grid-template-columns:min(420px,92vw)}.tell>div:last-child{display:none}.flip .inner,.rp{width:min(420px,92vw)}}
+@media (max-width:900px){.tell{grid-template-columns:min(460px,92vw)}.tell>div:last-child{display:none}.flip .inner,.rp{width:min(420px,92vw)}.flip .inner{width:min(460px,92vw)}.flip.c .inner{width:min(300px,92vw)}.flip.c.back .inner{width:min(420px,92vw)}}
 @media (max-width:760px){.wall{grid-template-columns:repeat(4,1fr);inset:14vh 16px}.pill .nm{display:none}.nav{gap:14px;padding-left:14px;font-size:13px}.nav .hide-s{display:none}.cp,.caps p{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
 .get>*{max-width:100%}
