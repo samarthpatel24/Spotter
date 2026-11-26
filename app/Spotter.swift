@@ -169,9 +169,50 @@ final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-let symbols = ["chart": "chart.xyaxis.line", "agent": "terminal", "chat": "message", "branch": "arrow.triangle.branch", "timer": "timer",
-               "check": "checklist", "globe": "globe", "link": "link", "crop": "crop", "blank": "square.dashed", "file": "doc.text",
-               "counter": "plus.circle", "page": "macwindow", "value": "gauge.medium", "dot": "circle.fill"]
+/// A spotter's Tabler glyph (SVG from the page, stroke in currentColor) as a 15 pt template image. Cached by its markup.
+var glyphs: [String: NSImage] = [:]
+func glyph(_ svg: String) -> NSImage? {
+    if let g = glyphs[svg] { return g }
+    let s = svg.replacingOccurrences(of: "<svg ", with: #"<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" "#).replacingOccurrences(of: "currentColor", with: "black")
+    guard let img = NSImage(data: Data(s.utf8)) else { return nil }
+    img.isTemplate = true
+    img.size = NSSize(width: 15, height: 15)
+    glyphs[svg] = img
+    return img
+}
+
+/// An image inline in a status item title, centred on the cap height of `font`.
+func inline(_ img: NSImage, _ font: NSFont) -> NSAttributedString {
+    let a = NSTextAttachment()
+    a.image = img
+    a.bounds = NSRect(x: 0, y: ((font.capHeight - img.size.height) / 2).rounded(), width: img.size.width, height: img.size.height)
+    return NSAttributedString(attachment: a)
+}
+func gap(_ w: CGFloat) -> NSAttributedString { inline(NSImage(size: NSSize(width: w, height: 1)), NSFont.systemFont(ofSize: 13)) }
+/// Drawn at draw time, so the sliver follows the menu bar's own light or dark text colour.
+func sliver(_ frac: Double) -> NSImage {
+    let img = NSImage(size: NSSize(width: 20, height: 4), flipped: false) { r in
+        let track = NSBezierPath(roundedRect: r, xRadius: 2, yRadius: 2)
+        NSColor.labelColor.withAlphaComponent(0.22).setFill(); track.fill()
+        track.addClip()
+        NSColor.labelColor.setFill(); NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: r.width * min(1, max(0, frac)), height: r.height), xRadius: 2, yRadius: 2).fill()
+        return true
+    }
+    img.cacheMode = .never
+    return img
+}
+func dot(_ c: NSColor) -> NSImage {
+    NSImage(size: NSSize(width: 6, height: 6), flipped: false) { r in c.setFill(); NSBezierPath(ovalIn: r).fill(); return true }
+}
+/// The unread count: white on system red, 16 pt high.
+func badge(_ n: Int) -> NSImage {
+    let t = NSAttributedString(string: "\(n)", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .bold), .foregroundColor: NSColor.white])
+    let w = max(16, ceil(t.size().width) + 8)
+    return NSImage(size: NSSize(width: w, height: 16), flipped: false) { r in
+        NSColor.systemRed.setFill(); NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8).fill()
+        let s = t.size(); t.draw(at: NSPoint(x: (r.width - s.width) / 2, y: (r.height - s.height) / 2 + 0.5)); return true
+    }
+}
 
 /// The Track S logo, as a template image for the menu bar.
 let logoImage: NSImage = {
@@ -181,6 +222,13 @@ let logoImage: NSImage = {
     img.size = NSSize(width: 18, height: 18)
     return img
 }()
+
+/// SPOTTER_SHOTS=<dir>: save each bar item as <id>.png when it is drawn (checks without Screen Recording permission)
+func shoot(_ v: NSView, to dir: String, as id: String) {
+    guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+    v.cacheDisplay(in: v.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(id + ".png"))
+}
 
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, UNUserNotificationCenterDelegate {
     static var shared: App!
@@ -291,21 +339,27 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func draw(_ id: String, peek: String = "", tone: String = "") {
         guard let b = bars[id], let button = items[id]?.button else { return }
-        let icon = b["icon"] as? String ?? "dot", text = b["text"] as? String ?? "", state = b["state"] as? String ?? ""
-        let badge = b["badge"] as? Int ?? 0
-        button.image = NSImage(systemSymbolName: symbols[icon] ?? "circle.fill", accessibilityDescription: b["name"] as? String)
-        button.image?.isTemplate = true
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
-        let title = NSMutableAttributedString(string: text.isEmpty ? "" : " " + text, attributes: [.font: font])
-        if badge > 0 { title.append(NSAttributedString(string: " \(badge)", attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold), .foregroundColor: NSColor.systemRed])) }
-        if state == "warn" || state == "bad" { title.append(NSAttributedString(string: " ●", attributes: [.font: NSFont.systemFont(ofSize: 8), .foregroundColor: state == "bad" ? NSColor.systemRed : NSColor.systemYellow, .baselineOffset: 1.5])) }
+        let state = b["state"] as? String ?? "", count = b["badge"] as? Int ?? 0
+        button.image = glyph(b["svg"] as? String ?? "") ?? NSImage(systemSymbolName: "circle", accessibilityDescription: nil)
+        // the parts the page drew in its bar item, left to right: value, progress sliver, label; then the badge and the state dot
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)
+        let title = NSMutableAttributedString()
+        func add(_ s: NSAttributedString) { title.append(gap(title.length == 0 ? 3 : 5)); title.append(s) }
+        for p in b["parts"] as? [[String: Any]] ?? [] {
+            if let v = p["n"] as? String { add(NSAttributedString(string: v, attributes: [.font: font])) }
+            if let f = p["sliver"] as? Double { add(inline(sliver(f), font)) }
+            if let l = p["l"] as? String { add(NSAttributedString(string: l, attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])) }
+        }
+        if count > 0 { add(inline(badge(count), font)) }
+        if state == "warn" || state == "bad" { add(inline(dot(state == "bad" ? .systemRed : .systemYellow), font)) }
         if !peek.isEmpty {
             let colors: [String: NSColor] = ["warn": .systemOrange, "bad": .systemRed, "good": .systemGreen, "run": .controlAccentColor]
-            title.append(NSAttributedString(string: "  " + peek, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: colors[tone] ?? NSColor.labelColor]))
+            add(NSAttributedString(string: peek, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: colors[tone] ?? NSColor.labelColor]))
         }
         button.attributedTitle = title
         button.imagePosition = title.length == 0 ? .imageOnly : .imageLeft
-        button.alphaValue = (b["loading"] as? Bool ?? false) ? 0.55 : 1
+        if let dir = ProcessInfo.processInfo.environment["SPOTTER_SHOTS"] { DispatchQueue.main.async { shoot(button, to: dir, as: id) } }
+        button.alphaValue = (b["loading"] as? Bool ?? false) || state == "idle" ? 0.55 : 1  // loading, paused or not linked
         button.setAccessibilityLabel("\(b["name"] as? String ?? id): \(b["word"] as? String ?? "")")
     }
 

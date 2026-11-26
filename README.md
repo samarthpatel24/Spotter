@@ -14,7 +14,7 @@ app/build.sh && open app/build/Spotter.app
 
 This builds `Spotter.app` from source with Apple's free Command Line Tools (`xcode-select --install`). An app built on your own Mac opens without the "unverified developer" warning, so no paid Apple account is needed. Each spotter in `~/.config/spotter/spotters` becomes a real menu bar item; the Spotter icon at the right has New Spotter, Quick Switcher and Open Spotters Folder. `⌥Space` opens the switcher and `⌥1`–`⌥9` open spotters from any app. Banners from alert rules go through Notification Center.
 
-The app reuses the prototype page (`web/demo.html?app=1`) as its engine and popover, and serves the same `/api` routes itself, so there is no Python and no server. Set `SPOTTER_DEBUG=1` and run `app/build/Spotter.app/Contents/MacOS/Spotter` to print what the page sends the app.
+The app reuses the prototype page (`web/demo.html?app=1`) as its engine and popover, and serves the same `/api` routes itself, so there is no Python and no server. Set `SPOTTER_DEBUG=1` and run `app/build/Spotter.app/Contents/MacOS/Spotter` to print what the page sends the app. Add `SPOTTER_SHOTS=<folder>` to save each menu bar item as `<id>.png` whenever it is drawn (no Screen Recording permission needed).
 
 In the app, WhatsApp and Claude Code are live: WhatsApp Web runs in its own window (open it from the WhatsApp spotter to link your phone; Spotter only reads, never sends), and **Connect Claude Code** in the Claude Code spotter adds hooks to `~/.claude/settings.json` (backup saved) so sessions, permission requests and Allow/Deny work from the menu bar. Not in the app yet: clipping local pages, a settings window, launch at login and an app icon.
 
