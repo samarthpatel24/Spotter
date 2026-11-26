@@ -25,6 +25,8 @@ A macOS menu bar app that pins anything you keep an eye on: a training run, a de
 | WhatsApp | **Spotter never sends** and never marks read. Photos and previews come from WhatsApp Web's own notifications. Look close to WhatsApp Web (photos, green unread, chips, chat bubbles); **Reply in WhatsApp** opens the real window. Never whatsapp-web.js or Baileys |
 | Files | `~/.config/spotter/spotters/<id>.json` (or `SPOTTER_DIR`); `settings.json` next to the folder holds `order`, `switcher`, `quiet_hours`. Writes are atomic; removing moves to `.trash/` |
 | Shortcuts | `⌥Space` switcher, `⌥1–9` by bar order, `"hotkey": "option+shift+t"` per file |
+| First launch | **Nothing is added automatically.** Spotters are templates: the welcome window's "Pick a few to start" and New Spotter's gallery create files only when the user picks them. An empty bar shows only the Spotter icon with the designed "No spotters yet" menu. (The prototype still seeds three starters on a fresh folder: remove that.) |
+| Menu bar look | **Each spotter's bar item is customisable by the user**, in its file and in the editor's Menu bar tab: icon (any glyph, or none), what it shows (icon only, value, label, progress, badge), which blocks are pinned, a short label, and order. The bar keeps macOS's own colours; only the dot and badge carry state colour. Exact options to confirm with the user |
 | Distribution | **Open source, built from source** (Homebrew tap formula that runs `app/build.sh`, or clone and build). No $99 Apple account for now: locally built apps open without the Gatekeeper warning. Pay for signing later only if non-technical users need a download |
 
 ## Files
@@ -53,7 +55,9 @@ Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never r
   3. The browser prototype keeps sample feeds for both (templates switch on `?app=1`).
   4. Homebrew tap formula, app icon, launch at login, settings window / first-run window, right-click item menus, clipping local pages (no mirror in the app), file watching with DispatchSource instead of 1 s polling.
 - **Next: polish pass (asked by the user).** The working app is rough next to the design pages. Bring it up to `system.html` / `app.html`: real menu bar items (Tabler glyphs instead of SF Symbols, the sliver, dot and badge as designed, the hop and peek), popover spacing and states in the app, the switcher, banners, Edit mode density, the New spotter gallery, field cards and the editor. Compare screenshot by screenshot.
-- **Open questions for the user:** Claude Code plugin or `/hooks`; keep WhatsApp; a free self-signed certificate so keychain "Always Allow" survives rebuilds.
+- **Next after polish:** no auto-added spotters on first launch (templates only, first-run picker); a Menu bar tab in the editor for the bar item's look (see Decisions).
+- **Decided by the user:** Claude Code connects through a **Claude Code plugin** installed with `/plugin` (replace the Connect button with those steps). WhatsApp: the user asked for the trade-offs; recommendation given was keep it opt-in and off by default, add no feed sites (X, Instagram, LinkedIn), and use APIs with Keychain-stored keys for Slack, Gmail and GitHub. Waiting for their pick.
+- **Open question:** a free self-signed certificate so keychain "Always Allow" survives rebuilds.
 - The Bitcoin spotter was removed at the user's request (it is in `spotters/.trash/`). No crypto anything.
 - The user's folder has claude/whatsapp (now `app://` sources), training (live, run finished), github, quakes (live public JSON) and a clip spotter they made. claude/training/whatsapp have no `alerts` lists yet.
 
