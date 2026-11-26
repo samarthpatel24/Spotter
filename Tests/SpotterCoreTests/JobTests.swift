@@ -49,18 +49,6 @@ import Testing
         #expect(eval.value(s.alerts[0].when, data: readings["jobs"]?.data) == .string("T"))
     }
 
-    @Test func stopNeverClaimsSuccessItCannotConfirm() throws {
-        let dir = folder()
-        try job(["x"], in: dir)
-        let pid = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)  // a job nobody supervises
-        Jobs.update("t", in: dir) { $0.set("status", .string("running")); $0.set("pid", .number(Double(pid))) }
-        #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }  // ended, but no record of it
-        #expect(kill(pid, 0) != 0 || { var s: Int32 = 0; return waitpid(pid, &s, WNOHANG) == pid }())
-        for bad in [0, 1] {
-            Jobs.update("t", in: dir) { $0.set("pid", .number(Double(bad))) }
-            #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }  // refused before any signal
-        }
-    }
 
     @MainActor @Test func aStaleHeartbeatReadsAsLost() throws {
         let dir = folder()
@@ -75,42 +63,76 @@ import Testing
         #expect(s.subtitle(placeholder: false, readings: readings, eval: eval) == "0 running")
     }
 
-    @Test func aProcessIsItsPidAndStartTime() throws {
-        let me = Double(getpid()), start = try #require(Jobs.started(getpid()))
-        #expect(Jobs.same(me, start) && Jobs.same(me, nil))
-        #expect(!Jobs.same(me, start - 60))  // same pid, another process: a reused pid
-        #expect(!Jobs.same(999_999, nil) && !Jobs.same(1, nil))
+
+
+
+    /// A process in its own group, as a job's command runs, for tests: (pid, start time).
+    func sleeper(_ dir: URL) throws -> (Double, Double) {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let pid = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)
+        return (Double(pid), try #require(Jobs.started(pid)))
     }
 
-    @Test func cleanupKeepsAJobThatMayStillRun() throws {
+    @Test func aProcessIsItsPidAndItsStartTime() throws {
+        let me = Double(getpid()), start = try #require(Jobs.started(getpid()))
+        #expect(Jobs.process(me, started: start) == .alive)
+        #expect(Jobs.process(me, started: start - 60) == .gone)  // same pid, another process: a reused pid
+        #expect(Jobs.process(me, started: nil) == .unknown)      // an old record can't tell
+        #expect(Jobs.process(999_999, started: nil) == .gone && Jobs.process(1, started: nil) == .gone)
+    }
+
+    @Test func cleanupDeletesOnlyWhatIsConfirmedGone() throws {
         let dir = folder()
         let old = Date().timeIntervalSince1970 - 3 * 86400, me = Double(getpid()), start = try #require(Jobs.started(getpid()))
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let sleeper = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)
-        defer { kill(-sleeper, SIGKILL) }
+        let (pid, pidStart) = try sleeper(dir)
+        defer { kill(-pid_t(pid), SIGKILL) }
+        let gone: [(String, JSON)] = [("supervisor", .number(999_999)), ("pid", .number(999_998))]
         let cases: [(String, [(String, JSON)], Bool)] = [
-            ("asleep", [("status", .string("running")), ("supervisor", .number(me)), ("supervisor_started", .number(start))], true),  // stale heartbeat, live supervisor
-            ("orphan", [("status", .string("running")), ("supervisor", .number(999_999)), ("pid", .number(Double(sleeper))), ("pid_started", .number(Jobs.started(sleeper)!))], true),
-            ("gone", [("status", .string("running")), ("supervisor", .number(999_999)), ("pid", .number(999_998))], false),
-            ("reused", [("status", .string("done")), ("supervisor", .number(me)), ("supervisor_started", .number(start - 60)), ("pid", .number(999_998))], false),
+            ("asleep", [("supervisor", .number(me)), ("supervisor_started", .number(start))], true),  // stale heartbeat, live supervisor
+            ("orphan", [("supervisor", .number(999_999)), ("pid", .number(pid)), ("pid_started", .number(pidStart))], true),
+            ("legacy", [("supervisor", .number(me)), ("pid", .number(999_998))], true),  // can't verify: kept
+            ("legacy-group", [("supervisor", .number(999_999)), ("pid", .number(pid))], true),
+            ("gone", gone, false),
+            ("reused", [("supervisor", .number(me)), ("supervisor_started", .number(start - 60)), ("pid", .number(999_998))], false),
         ]
-        for (id, fields, _) in cases { Jobs.write(.object([("name", .string(id)), ("started", .number(old)), ("seen", .number(old))] + fields), id, in: dir) }
+        for (id, fields, _) in cases {
+            Jobs.write(.object([("name", .string(id)), ("status", .string("running")), ("started", .number(old)), ("seen", .number(old))] + fields), id, in: dir)
+        }
         Jobs.cleanUp(in: dir)
         for (id, _, kept) in cases { #expect((Jobs.read(id, in: dir) != nil) == kept, "\(id)") }
     }
 
-    @Test func stopEndsAJobWhoseSupervisorDied() throws {
+    @Test func stopSignalsOnlyAVerifiedGroup() throws {
         let dir = folder()
         try job(["x"], in: dir)
-        let pid = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)
-        Jobs.update("t", in: dir) {
-            $0.set("status", .string("running")); $0.set("supervisor", .number(999_999))
-            $0.set("pid", .number(Double(pid))); $0.set("pid_started", .number(Jobs.started(pid)!))
+        let (pid, pidStart) = try sleeper(dir)
+        defer { kill(-pid_t(pid), SIGKILL) }
+        Jobs.update("t", in: dir) { $0.set("status", .string("running")); $0.set("supervisor", .number(999_999)); $0.set("pid", .number(pid)) }
+        #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }  // an old record: never signalled
+        #expect(Jobs.started(pid_t(pid)) != nil)
+        Jobs.update("t", in: dir) { $0.set("pid_started", .number(pidStart - 60)) }  // the pid now belongs to another process
+        #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }
+        #expect(Jobs.started(pid_t(pid)) != nil)
+        for bad in [0, 1] {
+            Jobs.update("t", in: dir) { $0.set("pid", .number(Double(bad))) }
+            #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }
         }
+        // verified, with its supervisor gone: stopped, and recorded by stop itself
+        Jobs.update("t", in: dir) { $0.set("pid", .number(pid)); $0.set("pid_started", .number(pidStart)) }
         try Jobs.stop("t", in: dir)
-        var s: Int32 = 0
-        _ = waitpid(pid, &s, 0)
-        #expect(Jobs.read("t", in: dir)?["status"]?.string == "stopped" && Jobs.read("t", in: dir)?["ended"] != nil)
+        var st: Int32 = 0
+        _ = waitpid(pid_t(pid), &st, 0)
+        #expect(Jobs.read("t", in: dir)?["status"]?.string == "stopped")
+    }
+
+    @Test func stopEndsWhatAJobLeftRunning() throws {
+        let dir = folder()
+        try job(["sh", "-c", "sleep 30 & exit 0"], in: dir)  // its first process ends at once; the sleep stays
+        Jobs.supervise("t", in: dir)
+        let j = try #require(Jobs.read("t", in: dir))
+        #expect(j["status"]?.string == "done" && Jobs.group(j) == .alive)  // in the job's group and session
+        try Jobs.stop("t", in: dir)
+        #expect(Jobs.group(j) == .gone)
     }
 
     /// The CLI (Swift) and the Jobs spotter (JavaScript) must read every record the same way.
