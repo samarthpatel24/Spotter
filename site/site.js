@@ -153,11 +153,11 @@ const go=n=>{const from=cur.lat,to=P3[n].lat,t0=performance.now();cur={...P3[n],
   caps.forEach((c,i)=>c.classList.toggle('on',i===n-1));$$('b',steps).forEach((b,i)=>b.style.width=i<=n?'100%':'0');cancelAnimationFrame(raf);
   const tick=now=>{const q=reduce?1:ease(clamp((now-t0)/400));cur.lat=lerp(from,to,q);desk.set(cur);nav.classList.toggle('call',cur.lat>800);if(q<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)};
 
-const layout=()=>{vh=innerHeight;fitRows($('.wall',stage),hero.ps,innerWidth<760?4:8,52);const W=document.documentElement.clientWidth,narrow=W<760;
+const layout=()=>{vh=innerHeight;fitRows($('.wall',stage),hero.ps,innerWidth<760?4:8,52);const W=document.documentElement.clientWidth,narrow=W<900;   // tablets stack too: side by side the desk is too small to read
   hl.style.fontSize='';hl.style.padding='0';fs0=parseFloat(getComputedStyle(hl).fontSize);w0=hl.getBoundingClientRect().width;hl.style.padding='';
-  const x=narrow?20:Math.max(W*.05,40),dw=narrow?W-40:Math.min(Math.max(W*.5,W-2*x-616),(vh-130)*900/560,1200),dh=dw*560/900,colW=narrow?W-40:W-dw-2*x-56;
+  const x=narrow?Math.max(20,W*.05):Math.max(W*.05,40),dw=narrow?W-2*x:Math.min(Math.max(W*.5,W-2*x-616),(vh-130)*900/560,1200),dh=dw*560/900,colW=narrow?W-2*x:W-dw-2*x-56;
   L={W,x,fsE:Math.min(narrow?44:64,fs0*colW/w0),capTop:narrow?vh*.13:vh*.34};
-  Object.assign(box.style,{width:dw+'px',left:(narrow?20:W-dw-x)+'px',top:(narrow?vh-dh-Math.max(vh*.06,24):(vh-dh)/2+24)+'px'});
+  Object.assign(box.style,{width:dw+'px',left:(narrow?x:W-dw-x)+'px',top:(narrow?vh-dh-Math.max(vh*.06,24):(vh-dh)/2+24)+'px'});
   Object.assign(capsEl.style,{left:x+'px',top:L.capTop+'px',width:colW+'px'});capsEl.style.setProperty('--fs',L.fsE+'px');cp.style.left=x+'px';frame()};
 
 /* the hand-off: the wall folds away, the headline becomes the first caption, its full stop becomes the nav's live dot */

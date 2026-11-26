@@ -44,7 +44,7 @@ h1 {
   font-size: 14px;
   color: var(--pg-muted);
 }
-.meta a, .read a, .foot a { color: var(--pg-ink); text-decoration-color: var(--pg-hair); text-underline-offset: 3px; }
+.meta a, .read a { color: var(--pg-ink); text-decoration-color: var(--pg-hair); text-underline-offset: 3px; }
 
 code, pre {
   font-family: var(--pg-mono);
@@ -301,16 +301,6 @@ pre.code code {
 
 /* ---- Footer ---- */
 
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  justify-content: center;
-  padding: 32px 16px 48px;
-  border-top: 1px solid var(--pg-hair);
-  font-size: 13px;
-  color: var(--pg-muted);
-}
 
 /* ---- Phone ---- */
 
@@ -327,7 +317,7 @@ pre.code code {
   .cmd .copy { align-self: flex-end; }
   .cmd code { white-space: normal; font-size: 14px; overflow-wrap: anywhere; }
   /* The nav is 6 items; on a phone keep Docs, Changelog and Get Spotter. */
-  body.page .nav a[href="index.html#features"],
+  body.page .nav a[href="index.html#glance"],
   body.page .nav a[href="https://github.com/samarthpatel24/Spotter"] { display: none; }
   /* Tables become labelled blocks instead of scrolling sideways. */
   .tbl-wrap { overflow: visible; }

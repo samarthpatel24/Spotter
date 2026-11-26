@@ -78,11 +78,11 @@ code,kbd,pre{font-family:var(--mono);letter-spacing:0}
 .prose td:last-child,.prose th:last-child{padding-right:0}
 
 /* ---------- footer ---------- */
-.foot{border-top:.5px solid var(--line);padding:32px 0 48px;font-size:13px;letter-spacing:-.01em;color:var(--ink-3)}
-.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px}
-.foot nav{display:flex;flex-wrap:wrap;gap:4px 20px}
-.foot a{color:var(--ink-3)}
-.foot a:hover{color:var(--ink);text-decoration:none}
+.foot{display:flex;align-items:center;gap:28px;flex-wrap:wrap;max-width:1200px;margin:0 auto;padding:28px 24px 40px;border-top:.5px solid var(--line);font-size:14px;color:var(--ink-3)}   /* same footer as the landing */
+.foot nav{display:flex;gap:22px;flex-wrap:wrap;margin-right:auto}
+.foot a{color:inherit;text-decoration:none}.foot nav a:hover{color:var(--ink)}
+.foot .wm{display:inline-flex;align-items:baseline;font:700 16px var(--display);letter-spacing:-.03em;color:var(--ink)}
+.foot .dot{display:inline-block;width:.34em;height:.34em;margin-left:.05em;border-radius:50%;background:var(--live)}
 
 /* ---------- narrow screens: contents become a block above the text ---------- */
 @media (max-width:860px){

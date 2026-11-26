@@ -50,19 +50,14 @@ const page=(title,desc,current,body)=>`<!doctype html>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <a class="wm" href="./" aria-label="Spotter home">Spotter<span class="dot" aria-hidden="true"></span></a>
-  <a class="hide-xs" href="index.html#features">Features</a>
+  <a class="hide-xs" href="index.html#glance">Features</a>
   <a href="docs.html"${current==='docs'?' aria-current="page"':''}>Docs</a>
   <a href="changelog.html"${current==='changelog'?' aria-current="page"':''}>Changelog</a>
   <a class="hide-s" href="https://github.com/samarthpatel24/Spotter">GitHub</a>
   <a class="go" href="index.html#get">Get Spotter</a>
 </header>
 ${body}
-<footer class="foot">
-  <div class="wrap">
-    <span>Spotter · MIT License</span>
-    <nav><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav>
-  </div>
-</footer>
+<footer class="foot"><a class="wm" href="index.html">Spotter<span class="dot" aria-hidden="true"></span></a><nav aria-label="Footer"><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="templates.html">Templates</a><a href="install.html">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav><small>MIT licence</small></footer>
 ${current==='docs'?`<script>/* highlight the section in view */
 const as=[...document.querySelectorAll('.toc a')],io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)as.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))},{rootMargin:'-20% 0px -70% 0px'});
 document.querySelectorAll('.prose h2[id]').forEach(h=>io.observe(h));</script>`:''}

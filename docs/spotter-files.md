@@ -1,6 +1,6 @@
 # Spotter files
 
-Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). Edit it by hand, in the built-in editor, or ask Claude Code to: Spotter notices the change within a second, applies it and flashes what moved. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
+Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). Edit it by hand, in the built-in editor, or ask your coding agent to: Spotter notices the change within a second, applies it and flashes what moved. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
 
 ## settings.json
 

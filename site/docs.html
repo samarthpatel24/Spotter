@@ -14,14 +14,14 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <a class="wm" href="./" aria-label="Spotter home">Spotter<span class="dot" aria-hidden="true"></span></a>
-  <a class="hide-xs" href="index.html#features">Features</a>
+  <a class="hide-xs" href="index.html#glance">Features</a>
   <a href="docs.html" aria-current="page">Docs</a>
   <a href="changelog.html">Changelog</a>
   <a class="hide-s" href="https://github.com/samarthpatel24/Spotter">GitHub</a>
   <a class="go" href="index.html#get">Get Spotter</a>
 </header>
 <main id="main" class="doc"><nav class="toc" aria-label="On this page"><b>On this page</b><a href="#settings-json">settings.json</a><a href="#the-file">The file</a><a href="#block-types">Block types</a><a href="#background-jobs-native-app">Background jobs (native app)</a><a href="#coding-agents-native-app">Coding agents (native app)</a><a href="#states">States</a></nav><article class="prose"><h1>Spotter files</h1>
-<p>Each spotter is one JSON file in <code>~/.config/spotter/spotters/&lt;id&gt;.json</code> (set <code>SPOTTER_DIR</code> to use another folder). Edit it by hand, in the built-in editor, or ask Claude Code to: Spotter notices the change within a second, applies it and flashes what moved. A file with an error shows <strong>File error</strong> and keeps its last good version until it is fixed. Removing a spotter moves its file to <code>.trash/</code> in the same folder.</p>
+<p>Each spotter is one JSON file in <code>~/.config/spotter/spotters/&lt;id&gt;.json</code> (set <code>SPOTTER_DIR</code> to use another folder). Edit it by hand, in the built-in editor, or ask your coding agent to: Spotter notices the change within a second, applies it and flashes what moved. A file with an error shows <strong>File error</strong> and keeps its last good version until it is fixed. Removing a spotter moves its file to <code>.trash/</code> in the same folder.</p>
 <h2 id="settings-json">settings.json</h2>
 <p><code>settings.json</code>, next to the spotters folder, holds the bar order (which also decides <code>⌥1</code>–<code>⌥9</code>), the switcher shortcut, quiet hours, the app theme, how often sources are checked (a source's own <code>every</code> wins) and whether the Spotter icon shows in the bar: <code>{"order": ["training", "claude"], "switcher": "option+space", "quiet_hours": "22:00-07:00", "theme": "native", "every": "5s", "show_icon": true}</code>. It also holds <code>slots</code> (<code>false</code> turns off <code>⌥1</code>–<code>⌥9</code>). The Settings tabs in the Spotter window write all of these. Themes are <code>native</code>, <code>instrument</code>, <code>editorial</code>, <code>glass</code>, <code>terminal</code>, <code>swiss</code>, <code>soft</code> and <code>quiet</code>; they restyle the popovers, the switcher and the Spotter window, never the menu bar.</p>
 <h2 id="the-file">The file</h2>
@@ -56,12 +56,7 @@ spotter stop dev-server</code></pre>
 <p><strong>Allow and Deny from the menu bar</strong> work where the agent has an event that fires only when it would ask you (Claude Code and Codex): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says "Allowed" only once the hook has taken the answer. The others are watched, never held up: Cursor and Gemini CLI only have before-tool hooks, which fire on every call, and Copilot CLI's permissionRequest runs before its own rules (so also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter: <a href="https://github.com/samarthpatel24/Spotter/blob/main/Tests/SpotterCoreTests/Fixtures/agents.json">agents.json</a>.</p>
 <h2 id="states">States</h2>
 <p>A block can compare a figure with its own <code>history</code> and mark it as best, better, worse or failing. How each state looks comes from the spotter's theme.</p></article></main>
-<footer class="foot">
-  <div class="wrap">
-    <span>Spotter · MIT License</span>
-    <nav><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav>
-  </div>
-</footer>
+<footer class="foot"><a class="wm" href="index.html">Spotter<span class="dot" aria-hidden="true"></span></a><nav aria-label="Footer"><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="templates.html">Templates</a><a href="install.html">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav><small>MIT licence</small></footer>
 <script>/* highlight the section in view */
 const as=[...document.querySelectorAll('.toc a')],io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)as.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))},{rootMargin:'-20% 0px -70% 0px'});
 document.querySelectorAll('.prose h2[id]').forEach(h=>io.observe(h));</script>
