@@ -54,8 +54,9 @@ Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SP
 `spotter run` starts a command in the background so it outlives the shell (or coding agent) that started it, and keeps
 `~/.config/spotter/jobs/<id>.json` current: `name`, `command`, `folder`, `status` (`running`, `done`, `failed`,
 `stopped`, `lost`), `exit`, `started`, `ended`, `url`, `tail` (the last log lines) and `seen`, a heartbeat the supervisor
-rewrites every 5 s while the job runs: a `running` job whose `seen` is over 15 s old lost its supervisor (a restart, say),
-so any reader can tell without asking the job. `spotter jobs` marks such jobs `lost`.
+rewrites every 5 s while the job runs. **One rule** for every reader: a `running` or `starting` job whose `seen` is over
+15 s old, or missing, is `lost` (its supervisor is gone, after a restart say). Nothing writes "lost"; `spotter jobs`, the
+Jobs spotter and the MCP all work it out the same way.
 
 ```
 spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev

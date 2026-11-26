@@ -33,6 +33,21 @@ public enum Jobs {
 
     static var now: JSON { .number((Date().timeIntervalSince1970 * 1000).rounded() / 1000) }
 
+    /// The supervisor rewrites `seen` this often while a job runs.
+    public static let heartbeat = 5.0
+    public static let staleAfter = 15.0
+
+    /// A job's status, the same for every reader (menu bar, CLI, MCP): a `running` or `starting` job is current only
+    /// while its heartbeat (`seen`) is at most 15 s old. A stale or missing one (a supervisor gone, or a record from
+    /// before heartbeats) reads as `lost`. Nothing writes "lost": it is worked out, so a live job is never marked lost.
+    /// The Jobs spotter (Fixtures/jobs.json) states the same rule in its expressions; a test keeps the two in step.
+    public static func status(_ j: JSON, now: Double = Date().timeIntervalSince1970) -> String {
+        let s = j["status"]?.string ?? "lost"
+        guard s == "running" || s == "starting" else { return s }
+        guard let seen = j["seen"]?.number, now - seen <= staleAfter else { return "lost" }
+        return s
+    }
+
     /// "dev server" → "dev-server", then -2, -3…: the first id nobody holds, claimed by creating its file exclusively
     /// (O_EXCL) with `job` in it, so two launches at once never share an id, a record or a log.
     static func reserve(_ name: String, _ job: JSON, in dir: URL) throws -> String {
@@ -65,7 +80,7 @@ public enum Jobs {
         cleanUp(in: dir)
         let name = name ?? argv.prefix(3).joined(separator: " ")
         var j = JSON.object([("name", .string(name)), ("command", .array(argv.map(JSON.string))), ("folder", .string(cwd)),
-                             ("status", .string("starting")), ("started", now)])
+                             ("status", .string("starting")), ("started", now), ("seen", now)])
         if let url { j.set("url", .string(url)) }
         let id = try reserve(name, j, in: dir)
         do { _ = try spawn([supervisor, "__supervise", id, dir.path], cwd: cwd, newSession: true, quiet: true) }
@@ -123,7 +138,7 @@ public enum Jobs {
             trimLog(fd: fd, path: logPath)
             update(id, in: dir) {
                 $0.set("tail", .array(tail(logPath).map(JSON.string)))
-                if n % 25 == 0 { $0.set("seen", now) }  // the heartbeat: any reader can tell a lost job by a stale "seen"
+                if n % Int(heartbeat / 0.2) == 0 { $0.set("seen", now) }  // the heartbeat
             }
         }
         let signalled = status & 0x7f != 0, code = (status >> 8) & 0xff
@@ -162,17 +177,13 @@ public enum Jobs {
 
     static func alive(_ pid: Double?) -> Bool { pid.map { kill(pid_t($0), 0) == 0 || errno == EPERM } ?? false }
 
-    /// Every job, oldest first. A running job whose supervisor is gone (a restart) is marked lost.
+    /// Every job, oldest first, with `status` as `status(_:)` works it out. Reads only.
     public static func list(in dir: URL = dir) -> [(id: String, job: JSON)] {
         let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }
         return names.compactMap { n -> (String, JSON)? in
             let id = String(n.dropLast(5))
             guard var j = read(id, in: dir) else { return nil }
-            if ["running", "starting"].contains(j["status"]?.string ?? ""), !alive(j["supervisor"]?.number),
-               j["started"]?.number.map({ Date().timeIntervalSince1970 - $0 > 5 }) ?? true {
-                update(id, in: dir) { $0.set("status", .string("lost")); $0.set("ended", now) }
-                j = read(id, in: dir) ?? j
-            }
+            j.set("status", .string(status(j)))
             return (id, j)
         }.sorted { ($0.1["started"]?.number ?? 0) < ($1.1["started"]?.number ?? 0) }
     }
@@ -193,10 +204,11 @@ public enum Jobs {
         if read(id, in: dir)?["status"]?.string == "running" { throw SpotterStore.Failure(message: "\(id) ended, but its record wasn't updated; see spotter jobs") }
     }
 
-    /// Removes jobs that ended over a day ago, with their logs.
+    /// Removes jobs that are over (done, failed, stopped or lost) and were last heard of a day ago, with their logs.
     static func cleanUp(in dir: URL) {
         let day = Date().timeIntervalSince1970 - 86400
-        for (id, j) in list(in: dir) where (j["ended"]?.number ?? .infinity) < day {
+        for (id, j) in list(in: dir) where !["running", "starting"].contains(j["status"]?.string ?? "")
+            && (j["ended"]?.number ?? j["seen"]?.number ?? j["started"]?.number ?? 0) < day {
             try? FileManager.default.removeItem(at: file(id, in: dir))
             try? FileManager.default.removeItem(at: log(id, in: dir))
         }

@@ -7,12 +7,12 @@
       "every": "2s"
     }
   },
-  "subtitle": "= d.filter(j => (j.status === 'running' && Date.now() / 1000 - j.seen > 15 ? 'lost' : j.status) === 'running').length + ' running'",
+  "subtitle": "= d.filter(j => (['running', 'starting'].includes(j.status) && !(Date.now() / 1000 - j.seen <= 15) ? 'lost' : j.status) === 'running').length + ' running'",
   "status": {
-    "word": "= d.some(j => ['failed', 'lost'].includes((j.status === 'running' && Date.now() / 1000 - j.seen > 15 ? 'lost' : j.status))) ? 'failed' : d.some(j => (j.status === 'running' && Date.now() / 1000 - j.seen > 15 ? 'lost' : j.status) === 'running') ? 'running' : 'idle'"
+    "word": "= d.some(j => ['failed', 'lost'].includes((['running', 'starting'].includes(j.status) && !(Date.now() / 1000 - j.seen <= 15) ? 'lost' : j.status))) ? 'failed' : d.some(j => (['running', 'starting'].includes(j.status) && !(Date.now() / 1000 - j.seen <= 15) ? 'lost' : j.status) === 'running') ? 'running' : 'idle'"
   },
   "bar": {
-    "badge": "= d.filter(j => (j.status === 'running' && Date.now() / 1000 - j.seen > 15 ? 'lost' : j.status) === 'running').length"
+    "badge": "= d.filter(j => (['running', 'starting'].includes(j.status) && !(Date.now() / 1000 - j.seen <= 15) ? 'lost' : j.status) === 'running').length"
   },
   "blocks": [
     {
@@ -27,7 +27,7 @@
         },
         {
           "label": "Status",
-          "value": "= r.status === 'running' && Date.now() / 1000 - r.seen > 15 ? 'lost' : r.status",
+          "value": "= ['running', 'starting'].includes(r.status) && !(Date.now() / 1000 - r.seen <= 15) ? 'lost' : r.status",
           "fmt": "badge"
         },
         {
@@ -39,7 +39,7 @@
   ],
   "alerts": [
     {
-      "when": "= d.filter(j => ['failed', 'lost'].includes((j.status === 'running' && Date.now() / 1000 - j.seen > 15 ? 'lost' : j.status))).map(j => j.name).join(', ')",
+      "when": "= d.filter(j => ['failed', 'lost'].includes((['running', 'starting'].includes(j.status) && !(Date.now() / 1000 - j.seen <= 15) ? 'lost' : j.status))).map(j => j.name).join(', ')",
       "changes": true,
       "say": "Stopped working: {value}",
       "show": "banner"

@@ -669,8 +669,10 @@ const setEdText=t=>{ui.ed.text=t;$('#edt').value=t;$('#edinfo').innerHTML=edInfo
 function newBlock(p,type,draft){let id=type,k=1;while(p.blocks.some(x=>x.id===id))id=`${type}${++k}`;return openEd(p,'block',p.blocks.length,{id,...draft})}
 /* `ed`: the open editor this came from. Its draft stays open on a conflict, so nothing typed is lost */
 /* the running spotter (and its sources) changes only once the file is on disk; a draft never runs */
-function commit(np,ds,ed){return writeFile(np,ed?.base).then(r=>{
- if(r==='ok'){const i=PANELS.findIndex(x=>x.id===np.id);if(i>=0)PANELS[i]=np;if(!FILES.on)save();markChange(np,ds,'Saved');if(ed&&ui.ed===ed){ui.ed=null;renderPop()}return}
+function commit(np,ds,ed){const sent=ed?.text;return writeFile(np,ed?.base).then(r=>{
+ if(r==='ok'){const i=PANELS.findIndex(x=>x.id===np.id);if(i>=0)PANELS[i]=np;if(!FILES.on)save();markChange(np,ds,'Saved');
+  /* typed while it saved: stay open on top of what was just saved, so nothing is lost */
+  if(ed&&ui.ed===ed){if(ed.text===sent){ui.ed=null;renderPop()}else{ed.base=FILES.text[np.id];ed.conflict=false;if($('#edinfo'))$('#edinfo').innerHTML=edInfo()}}return}
  if(r!=='conflict')return;if(!ed)return toast(`${np.id}.json changed on disk, so this edit was not saved. Showing the newer file.`);
  ed.conflict=true;ed.base=undefined;if(ui.ed===ed)renderPop()})}
 function markChange(np,ds,verb){const ids=new Set();let bar=false;
@@ -737,11 +739,14 @@ const copyText=t=>{NATIVE.on?NATIVE.post({type:'copy',text:t}):navigator.clipboa
 function newInWindow(){closeSwitcher();hide(false);if(NATIVE.on)return NATIVE.post({type:'homeGo',view:'new'});$('#home')?.contentWindow?.postMessage({spotterGo:'new'},location.origin)}
 const armed=p=>ui.del===p.id&&Date.now()-ui.delAt<4000;
 function removePanel(p){PANELS=PANELS.filter(x=>x!==p);removeFile(p.id);order();if(ui.id===p.id)hide(false);syncItems()}
-function newPanel(t,fix,base=t){let id=base,k=1;while(byId(id))id=`${base}-${++k}`;const p=mk(t,id);fix?.(p);PANELS.push(p);if(!FILES.on)save();
- writeFile(p).then(r=>{if(r==='ok')return;PANELS=PANELS.filter(x=>x!==p);if(ui.id===id)hide(false);syncItems();if(r==='conflict')toast(`${id}.json already exists on disk, so nothing was created`)});welcome();return id}
-function addTemplates(ids){ids.filter(t=>TPL[t]).forEach(t=>newPanel(t));welcome();order();syncItems()}
-function create(t){const id=newPanel(t),p=byId(id);order();syncItems();
- hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(id)}`)}
+/* a new spotter joins the bar, and starts polling, only once its file is written. Resolves the spotter, or null */
+function newPanel(t,fix,base=t){let id=base,k=1;while(byId(id))id=`${base}-${++k}`;const p=mk(t,id);fix?.(p);
+ return writeFile(p).then(r=>{if(r!=='ok'){if(r==='conflict')toast(`${id}.json already exists on disk, so nothing was created`);return null}
+  PANELS.push(p);if(!FILES.on)save();welcome();order();syncItems();return p})}
+/* one at a time, so two of the same template get different ids */
+function addTemplates(ids){return ids.filter(t=>TPL[t]).reduce((done,t)=>done.then(()=>newPanel(t)),Promise.resolve())}
+function create(t){return newPanel(t).then(p=>{if(!p)return;
+ hide(false);show(p.id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(p.id)}`)})}
 
 /* ---------------- data ---------------- */
 function poll(p){const r=R(p.id),now=Date.now();
@@ -947,7 +952,7 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'open':closeSwitcher();if(ui.id!==id)show(id);return;
  case'edit':closeSwitcher();if(ui.id!==id)show(id);ui.edit=true;ui.tab='blocks';renderPop();return tipMaybe('edit');
  case'new':return newInWindow();
- case'create':addTemplates(m.ids||[]);return homeSync();
+ case'create':return addTemplates(m.ids||[]).then(homeSync);
  case'welcomed':welcome();return homeSync();
  case'tour':{TIP_SEEN={};store.set('spotter-tips',{});const p=PANELS.find(x=>!x._ph);if(!p)return;closeSwitcher();if(ui.id===p.id)tipStart('tour');else show(p.id);return}
  case'switcher':return openSwitcher();
@@ -969,12 +974,12 @@ function homeCmd(m){const id=m.id;switch(m.do){
    .catch(()=>{PROBE={url,err:1}}).finally(homeSync);return}
  case'add':{const t=m.t,name=String(m.name||'').trim().slice(0,60),url=String(m.url||'').trim();if(!TPL[t]||url&&!/^https?:\/\/./.test(url))return;
   const F=PROBE?.url===url&&PROBE.raw||[],pick=F.filter(f=>(m.fields||[]).includes(f.path));
-  const nid=newPanel(t,p=>{if(name)p.name=name;if(m.icon in I)p.icon=m.icon;
+  return newPanel(t,p=>{if(name)p.name=name;if(m.icon in I)p.icon=m.icon;
    if(url){const k=firstSrc(p);if(k)p.sources[k].url=url;else p.sources={data:{url}}}
    for(const f of pick){let bid=f.path.replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'').toLowerCase()||'field';while(p.blocks.some(b=>b.id===bid))bid+='_2';
     p.blocks.push(f.kind==='table'?{id:bid,type:'table',title:f.label,rows:f.path,columns:f.cols.map(c=>({label:human(c),value:c}))}:f.kind==='log'?{id:bid,type:'log',title:f.label,value:f.path,last:6}:{id:bid,type:'value',title:f.label,value:f.path})}
-   const n=pick.find(f=>f.kind==='value'&&/^[-+]?[\d.,:]+\s?[a-z%]*$/i.test(f.v));if(n&&!p.bar.blocks.length)p.bar.blocks=[p.blocks.find(b=>b.value===n.path).id]},name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||t);
-  PROBE=null;order();syncItems();show(nid);const p=byId(nid);if(!p.blocks.length||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);return toast(`Created ${fileOf(nid)}`)}}}
+   const n=pick.find(f=>f.kind==='value'&&/^[-+]?[\d.,:]+\s?[a-z%]*$/i.test(f.v));if(n&&!p.bar.blocks.length)p.bar.blocks=[p.blocks.find(b=>b.value===n.path).id]},name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||t).then(p=>{if(!p)return;
+  PROBE=null;show(p.id);if(!p.blocks.length||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(p.id)}`)})}}}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterHome)homeCmd(e.data.spotterHome)});
 /* a click in the home frame is a click outside the popover */
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===$('#home'))hide(false)}));

@@ -75,11 +75,28 @@ import Testing
         #expect(s.subtitle(placeholder: false, readings: readings, eval: eval) == "0 running")
     }
 
-    @Test func runningJobWithoutItsSupervisorIsLost() throws {
+    /// The CLI (Swift) and the Jobs spotter (JavaScript) must read every record the same way.
+    @MainActor @Test func everyReaderAgreesOnAJobsStatus() throws {
+        let now = Date().timeIntervalSince1970
+        let records: [(String, String)] = [
+            (#"{"status":"running","seen":\#(now - 2)}"#, "running"), (#"{"status":"running","seen":\#(now - 60)}"#, "lost"),
+            (#"{"status":"running"}"#, "lost"), (#"{"status":"starting"}"#, "lost"), (#"{"status":"starting","seen":\#(now)}"#, "starting"),
+            (#"{"status":"done","seen":1}"#, "done"), (#"{"status":"failed"}"#, "failed"),
+        ]
+        let text = try #require(fixtures().first { $0.0 == "jobs.json" }?.1)
+        let column = try #require(Spotter(id: "jobs", raw: try JSON.parse(text)).blocks[0]["columns"]?[1]?["value"])
+        let eval = Evaluator()
+        for (r, want) in records {
+            let j = try JSON.parse(r)
+            #expect(Jobs.status(j, now: now) == want, "\(r)")
+            #expect(eval.value(column, data: nil, row: j)?.string == want, "\(r)")
+        }
+        // listing reads only: a record from before heartbeats reads lost but stays as written
         let dir = folder()
         try job(["x"], in: dir)
-        Jobs.update("t", in: dir) { $0.set("status", .string("running")); $0.set("supervisor", .number(99999)); $0.set("started", .number(1)) }
+        Jobs.update("t", in: dir) { $0.set("status", .string("running")) }
         #expect(Jobs.list(in: dir).first?.job["status"]?.string == "lost")
+        #expect(Jobs.read("t", in: dir)?["status"]?.string == "running")
     }
 
     @Test func idsAreClaimedOnceEvenAtTheSameMoment() throws {
