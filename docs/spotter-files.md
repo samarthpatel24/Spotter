@@ -81,7 +81,7 @@ Prompts, tool output and file contents are never written. Sessions untouched for
 | Codex | `~/.codex/hooks.json` | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Stop, SessionEnd | `spotter hook codex` |
 | Gemini CLI | `~/.gemini/settings.json` | SessionStart, BeforeAgent, BeforeTool, AfterTool, AfterAgent, SessionEnd | `spotter hook gemini-cli` |
 | Cursor | `~/.cursor/hooks.json` | sessionStart, beforeSubmitPrompt, preToolUse, postToolUse, stop, sessionEnd | `spotter hook cursor` |
-| Copilot CLI | `~/.copilot/hooks/spotter.json` | sessionStart, userPromptSubmitted, preToolUse, postToolUse, permissionRequest, agentStop, sessionEnd | `spotter hook copilot-cli EVENT` |
+| Copilot CLI | `~/.copilot/hooks/spotter.json` | sessionStart, userPromptSubmitted, preToolUse, postToolUse, notification, agentStop, sessionEnd | `spotter hook copilot-cli EVENT` |
 
 Claude Code, Codex and Gemini CLI use the same shape (one entry per event):
 
@@ -92,10 +92,11 @@ Claude Code, Codex and Gemini CLI use the same shape (one entry per event):
 Cursor: `{"version": 1, "hooks": {"preToolUse": [{"command": "spotter hook cursor"}]}}`.
 Copilot CLI names the event on the command line: `{"version": 1, "hooks": {"preToolUse": [{"type": "command", "bash": "spotter hook copilot-cli preToolUse"}]}}`.
 
-**Allow and Deny from the menu bar** work where the agent has a permission-request event (Claude Code, Codex, Copilot
-CLI): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says "Allowed"
-only once the hook has taken the answer. Cursor and Gemini CLI only have before-tool hooks, which fire on every tool
-call, so Spotter shows those sessions but never holds them up. A ready-made spotter:
+**Allow and Deny from the menu bar** work where the agent has an event that fires only when it would ask you (Claude
+Code and Codex): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says
+"Allowed" only once the hook has taken the answer. The others are watched, never held up: Cursor and Gemini CLI only
+have before-tool hooks, which fire on every call, and Copilot CLI's permissionRequest runs before its own rules (so
+also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter:
 [agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
 
 ## States

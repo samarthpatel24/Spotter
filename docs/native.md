@@ -69,13 +69,20 @@ each event to `spotter hook opencode`.
   terminal". No "always allow".
 
 **The MCP server** (`spotter mcp`, stdio).
+- **Only after the Jobs and Agents views work in the native menu bar**, checked end to end: a job finishing, a lost
+  supervisor, an agent request that times out.
 - **Read-only first:** `list`, `get`, `check`, `state`. It opens the folder with `SpotterStore(readOnly: true)` and
-  never polls: `state` reads the running app's snapshot (state word, last good poll, freshness, last error), so sources
-  aren't fetched twice. Live values are shared only for spotters that opt in with `"share": true`.
+  never polls: `state` reads the running app's snapshot, so sources aren't fetched twice.
+- **Small by default:** `state` returns status, timestamps and exit codes only. Command and search snippets, job
+  arguments, log tails and source values stay out unless you turn sharing on in the app's settings (never a field in a
+  spotter file, which an agent could write).
 - **Writes later, after:** checks for block types, source references and polling bounds; saves that name the revision
   they edited (already in `SpotterStore.save`); showing the diff and any new network destination or command before it
   applies. Agent-written files start with field paths and bounded transforms; `=` JavaScript needs your trust.
-- **Never over MCP:** Claude approvals, WhatsApp previews, raw prompts.
+- **Never over MCP:** agent approvals, WhatsApp previews, raw prompts.
+
+**The legacy Claude path** (`claude-plugin/`, read by the current app) logs whole hook payloads. It goes at cut-over;
+the plugin then calls `spotter hook claude-code` instead. Until then, prefer `spotter hook` in your settings.
 
 **Local sources are gated.** A `command`, or a `file://` outside `~/.config/spotter`, runs only after you approve it in
 the app (approvals live in the app's preferences, which no spotter file, agent or MCP call can write). Commands run

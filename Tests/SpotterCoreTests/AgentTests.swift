@@ -53,13 +53,15 @@ import Testing
         _ = Agents.hook(agent: "cursor", input: Data(#"{"hook_event_name":"preToolUse","conversation_id":"c9","workspace_roots":["/w/site"],"tool_name":"Shell","tool_input":{"command":"pnpm build"}}"#.utf8), in: dir)
         let c = try #require(Agents.read("cursor-c9", in: dir))
         #expect(c["project"]?.string == "site" && c["action"]?.string == "Running pnpm build" && c["agent"]?.string == "cursor")
-        // Copilot CLI: the event comes from the command line, arguments as JSON text, its own reply shape
-        let ask = Task.detached { Agents.hook(agent: "copilot-cli", event: "permissionRequest", input: Data(#"{"sessionId":"p1","cwd":"/w/api","toolName":"bash","toolArgs":"{\"command\":\"git push\"}"}"#.utf8), in: dir, wait: 2) }
-        var rid: String?
-        for _ in 0..<40 where rid == nil { try await Task.sleep(for: .milliseconds(50)); rid = Agents.read("copilot-cli-p1", in: dir)?["rid"]?.string }
-        #expect(Agents.read("copilot-cli-p1", in: dir)?["cmd"]?.string == "git push")
-        #expect(Agents.answer(rid: try #require(rid), allow: false, in: dir))
-        #expect(await ask.value == #"{"behavior":"deny","message":"Denied from the Spotter menu bar"}"#)
+        // Copilot CLI: the event comes from the command line, arguments as JSON text; its permissionRequest runs before
+        // Copilot's own rules, so Spotter never waits on it; the permission_prompt notification shows "needs you"
+        _ = Agents.hook(agent: "copilot-cli", event: "preToolUse", input: Data(#"{"sessionId":"p1","cwd":"/w/api","toolName":"bash","toolArgs":"{\"command\":\"git push\"}"}"#.utf8), in: dir)
+        #expect(Agents.read("copilot-cli-p1", in: dir)?["action"]?.string == "Running git push")
+        let t = Date()
+        #expect(Agents.hook(agent: "copilot-cli", event: "permissionRequest", input: Data(#"{"sessionId":"p1","toolName":"bash"}"#.utf8), in: dir, wait: 2) == "")
+        #expect(Date().timeIntervalSince(t) < 0.5)
+        _ = Agents.hook(agent: "copilot-cli", event: "notification", input: Data(#"{"sessionId":"p1","notification_type":"permission_prompt","message":"Allow git push?"}"#.utf8), in: dir)
+        #expect(Agents.read("copilot-cli-p1", in: dir)?["status"]?.string == "needs_you" && Agents.read("copilot-cli-p1", in: dir)?["rid"] == .null)
         // Gemini CLI: has no permission event, so nothing waits
         #expect(Agents.hook(agent: "gemini-cli", input: Data(#"{"hook_event_name":"BeforeTool","session_id":"g1","cwd":"/w/x","tool_name":"write_file","tool_input":{"file_path":"/w/x/a.py"}}"#.utf8), in: dir) == "")
         #expect(Agents.read("gemini-cli-g1", in: dir)?["action"]?.string == "Editing a.py")

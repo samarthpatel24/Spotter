@@ -30,8 +30,9 @@ public enum Agents {
     public enum Kind: String, Sendable { case start, prompt, tool, toolDone, ask, notify, stop, end }
 
     /// From each agent's hook reference (Nov 2026). Approvals only where the agent has an event that fires just when it
-    /// would ask the user (Claude Code, Codex and Copilot CLI's permission requests); Cursor's and Gemini CLI's before-tool
-    /// hooks fire on every call, so Spotter only watches them. OpenCode hooks are JS plugins, not commands: not here yet.
+    /// would ask the user (Claude Code's and Codex's PermissionRequest). Cursor's and Gemini CLI's before-tool hooks fire on
+    /// every call, and Copilot CLI's permissionRequest fires before its own rules run (so also for calls it already
+    /// allows): Spotter only watches those, or a wait would hold up routine calls. OpenCode hooks are JS plugins: not yet.
     public static let table: [String: Adapter] = [
         "claude-code": Adapter(
             events: ["SessionStart": .start, "UserPromptSubmit": .prompt, "PreToolUse": .tool, "PostToolUse": .toolDone,
@@ -53,13 +54,15 @@ public enum Agents {
         "cursor": Adapter(
             events: ["sessionStart": .start, "beforeSubmitPrompt": .prompt, "preToolUse": .tool, "postToolUse": .toolDone,
                      "stop": .stop, "sessionEnd": .end]),
-        // https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-hooks-reference: sessionId, toolName,
-        // toolArgs; the event name isn't documented in the payload, so the config passes it: spotter hook copilot-cli preToolUse
+        // https://docs.github.com/en/copilot/reference/hooks-reference: sessionId, toolName, toolArgs. The camelCase payloads
+        // don't name their event, so the config passes it (spotter hook copilot-cli preToolUse); VS Code-format payloads
+        // carry hook_event_name in PascalCase. "Needs you" comes from its permission_prompt notification; Copilot decides.
         "copilot-cli": Adapter(
             events: ["sessionStart": .start, "userPromptSubmitted": .prompt, "preToolUse": .tool, "postToolUse": .toolDone,
-                     "permissionRequest": .ask, "agentStop": .stop, "Stop": .stop, "sessionEnd": .end],
-            allow: #"{"behavior":"allow"}"#,
-            deny: #"{"behavior":"deny","message":"Denied from the Spotter menu bar"}"#),
+                     "notification": .notify, "agentStop": .stop, "sessionEnd": .end,
+                     "SessionStart": .start, "UserPromptSubmit": .prompt, "PreToolUse": .tool, "PostToolUse": .toolDone,
+                     "Notification": .notify, "Stop": .stop, "SessionEnd": .end],
+            asking: ("notification_type", "permission_prompt")),
     ]
 
     // MARK: the hook
