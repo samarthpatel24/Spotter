@@ -236,6 +236,13 @@ function drawProbe(){const box=$('#probe');if(!box)return;const P=ST.probe,url=$
  if(P.err)return box.innerHTML=`<div class="notice bad">${I.off}<div>No JSON came back from that address. Check the URL, or that the page is running.</div></div>`;
  const F=P.fields||[];if(!ST.all.find(x=>x.id===NEW.t)?.fields)return box.innerHTML=`<p class="pane-p">It answered with ${F.length} field${F.length===1?'':'s'}.</p>`;
  box.innerHTML=F.length?`<p class="pane-p">Pick what to show. The first number also goes in the menu bar.</p><div class="chips">${F.map(f=>`<button class="chip" type="button" data-nf="${esc(f.path)}" aria-pressed="${NEW.fields.has(f.path)}" title="${esc(f.path)}"><b>${esc(f.label)}</b> ${esc(f.v)}</button>`).join('')}</div>`:'<p class="pane-p">It answered, but with nothing Spotter can show yet. Add it anyway and add blocks in the popover.</p>'}
+/* the source field: "sammatrix.in" means https://sammatrix.in (http:// for this Mac); anything unusable gets a plain message, never silence.
+   Returns the address, '' when empty, or null when it can't be used */
+function srcUrl(){const u=$('#nu');if(!u)return'';let v=u.value.trim();
+ if(v&&!v.includes('://'))v=(/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(v)?'http://':'https://')+v;
+ let ok=!v;try{const x=new URL(v);ok=ok||/^https?:$/.test(x.protocol)&&/^(localhost|[a-z0-9-]+(\.[a-z0-9-]+)+)$/i.test(x.hostname)}catch{}
+ if(!ok){$('#probe').innerHTML='<p class="pane-p is-bad">That isn’t a web address. Try one like https://example.com</p>';u.focus();return null}
+ if(u.value!==v)u.value=v;return v}
 window.homeGo=v=>{if(v==='new'&&ST&&!ST.first){NEW={t:null};go('new')}};
 document.addEventListener('input',e=>{if(e.target.id==='nu')drawProbe()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nu'){e.preventDefault();$('[data-go=probe]').click()}});
@@ -259,8 +266,9 @@ document.addEventListener('click',e=>{const pb=e.target.closest('[data-pane]');i
  else if(g==='themes'){pane='appearance';go('settings')}
  else if(g==='list'){NEW={t:null};view='';homeState(ST)}
  else if(g==='nback'){NEW={t:null};go('new','back')}
- else if(g==='probe'){const u=$('#nu');if(!/^https?:\/\/./.test(u.value.trim()))return u.focus();send({do:'probe',url:u.value.trim()})}
- else if(g==='nadd'){const u=$('#nu'),url=u?u.value.trim():'';if(url&&!/^https?:\/\/./.test(url)||!url&&ST.all.find(x=>x.id===NEW.t)?.need)return u.focus();
+ else if(g==='probe'){const v=srcUrl();if(v)send({do:'probe',url:v});else if(v==='')$('#nu').focus()}
+ else if(g==='nadd'){const url=srcUrl();if(url===null)return;
+  if(!url&&ST.all.find(x=>x.id===NEW.t)?.need){$('#probe').innerHTML='<p class="pane-p is-bad">Add the address to watch, then Check it.</p>';return $('#nu').focus()}
   send({do:'add',t:NEW.t,name:$('#nn').value,icon:NEW.icon,url,fields:[...NEW.fields]});NEW={t:null};pane='spotters';view='';homeState(ST)}
  if(t.dataset.do==='new'){NEW={t:null};return go('new')}
  if(t.dataset.do==='del'){const id=t.dataset.id;if(DEL.id===id&&Date.now()-DEL.at<4000){DEL.id='';return send({do:'remove',id})}DEL={id,at:Date.now()};drawRows(false);return setTimeout(()=>drawRows(false),4100)}
