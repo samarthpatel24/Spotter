@@ -37,7 +37,7 @@ Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_D
 | `/api/frameable?url=…` | Checks whether a page allows being embedded |
 | `/api/spotters` | Lists the spotter files. `PUT` or `DELETE /api/spotters/<id>` writes one (atomically) or moves it to `.trash/`. Only the Spotter page itself may call it: the Host and Origin headers are checked |
 | `/mirror/<port>/` | Serves a **local** page from the same origin as the demo, so its elements can be clipped, live. |
-| `/page?url=<https url>` | Serves an **online** page for clipping with its scripts switched off (CSP sandbox: no scripts, forms or plugins), so it can never call the spotter API. Its HTML and CSS load; pages that draw everything with JavaScript come up empty, and the clip is a snapshot from when the popover opened. |
+| `/page?url=<https url>` | Serves an **online** page for clipping with its scripts switched off (CSP sandbox: no scripts, forms or plugins), so it can never call the spotter API. Its HTML and CSS load; pages that draw everything with JavaScript come up empty, and the clip is a snapshot from when the popover opened. The Mac app serves the same route, so online clips show there too. |
 
 ## Spotter file
 

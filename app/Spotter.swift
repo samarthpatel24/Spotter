@@ -115,6 +115,30 @@ final class Server: NSObject, WKURLSchemeHandler {
             }.resume()
             return
         }
+        // an online page for a clip, with its scripts switched off: it shares this origin, so it must never run code (same as serve.py /page)
+        if path == "/page" {
+            guard let s = query.first(where: { $0.name == "url" })?.value, let target = URL(string: s), ["http", "https"].contains(target.scheme ?? ""),
+                  let host = target.host, !["127.0.0.1", "localhost", "::1"].contains(host) else { return json(400, ["error": "url must be an online http(s) page"]) }
+            var req = URLRequest(url: target, timeoutInterval: 8)
+            req.setValue("Mozilla/5.0 (Macintosh) Spotter/0.1", forHTTPHeaderField: "User-Agent")
+            URLSession.shared.dataTask(with: req) { data, resp, _ in
+                DispatchQueue.main.async {
+                    guard !self.stopped.contains(ObjectIdentifier(task)) else { return }
+                    guard let http = resp as? HTTPURLResponse, let data, (http.value(forHTTPHeaderField: "Content-Type") ?? "").contains("html") else {
+                        return reply(502, Data("could not load that page".utf8), "text/plain")
+                    }
+                    let final = (http.url ?? target).absoluteString.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "\"", with: "&quot;").replacingOccurrences(of: "<", with: "&lt;")
+                    var doc = String(decoding: data.prefix(5 * 1024 * 1024), as: UTF8.self), base = "<base href=\"\(final)\">"
+                    if let r = doc.range(of: #"<head\b[^>]*>"#, options: [.regularExpression, .caseInsensitive]) { doc.insert(contentsOf: base, at: r.upperBound) } else { doc = base + doc }
+                    task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
+                        "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+                        "Content-Security-Policy": "sandbox allow-same-origin; script-src 'none'; object-src 'none'"])!)
+                    task.didReceive(Data(doc.utf8))
+                    task.didFinish()
+                }
+            }.resume()
+            return
+        }
         // the bundled page and its files; nothing outside the web folder
         let file = web.appendingPathComponent(path == "/" ? "demo.html" : String(path.dropFirst())).standardizedFileURL
         guard file.path.hasPrefix(web.standardizedFileURL.path + "/"), let data = try? Data(contentsOf: file) else {
