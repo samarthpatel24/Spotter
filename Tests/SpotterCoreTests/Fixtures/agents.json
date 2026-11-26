@@ -1,0 +1,52 @@
+{
+  "name": "Agents",
+  "icon": "agent",
+  "sources": {
+    "agents": {
+      "url": "file://~/.config/spotter/agents",
+      "every": "1s"
+    }
+  },
+  "subtitle": "= d.filter(s => s.status === 'working').length + ' working · ' + d.length + ' sessions'",
+  "status": {
+    "word": "= d.some(s => s.status === 'needs_you') ? 'needs_you' : d.some(s => s.status === 'working') ? 'working' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(s => s.status === 'needs_you').length"
+  },
+  "blocks": [
+    {
+      "id": "sessions",
+      "type": "table",
+      "title": "Sessions",
+      "rows": "= d.slice().sort((a, b) => b.last - a.last)",
+      "columns": [
+        {
+          "label": "Agent",
+          "value": "agent"
+        },
+        {
+          "label": "Project",
+          "value": "project"
+        },
+        {
+          "label": "Status",
+          "value": "status",
+          "fmt": "badge"
+        },
+        {
+          "label": "Doing",
+          "value": "= r.status === 'needs_you' ? r.ask + ': ' + r.cmd : r.action"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "when": "= d.filter(s => s.status === 'needs_you').map(s => s.project).join(', ')",
+      "changes": true,
+      "say": "Needs you: {value}",
+      "show": "banner"
+    }
+  ]
+}

@@ -68,6 +68,36 @@ spotter shows every job. A ready-made one, with a banner when a job fails:
 Tell your agent once, for example in `CLAUDE.md` or `AGENTS.md`: *"Start long-running commands (dev servers, watchers,
 builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`."*
 
+## Coding agents (native app)
+
+`spotter hook AGENT` is one hook for every agent below. Each event updates `~/.config/spotter/agents/<agent>-<session>.json`
+(readable only by you): agent, project, status (`idle`, `working`, `needs_you`, `done`), a short action ("Running npm
+test", "Editing list.ts"), files edited, and for a permission request what it asks to run (first 160 characters).
+Prompts, tool output and file contents are never written. Sessions untouched for a day are removed.
+
+| Agent | Config file | Events to hook | Command |
+| --- | --- | --- | --- |
+| Claude Code | `~/.claude/settings.json` | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd | `spotter hook claude-code` |
+| Codex | `~/.codex/hooks.json` | SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PermissionRequest, Stop, SessionEnd | `spotter hook codex` |
+| Gemini CLI | `~/.gemini/settings.json` | SessionStart, BeforeAgent, BeforeTool, AfterTool, AfterAgent, SessionEnd | `spotter hook gemini-cli` |
+| Cursor | `~/.cursor/hooks.json` | sessionStart, beforeSubmitPrompt, preToolUse, postToolUse, stop, sessionEnd | `spotter hook cursor` |
+| Copilot CLI | `~/.copilot/hooks/spotter.json` | sessionStart, userPromptSubmitted, preToolUse, postToolUse, permissionRequest, agentStop, sessionEnd | `spotter hook copilot-cli EVENT` |
+
+Claude Code, Codex and Gemini CLI use the same shape (one entry per event):
+
+```json
+{"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "spotter hook claude-code"}]}]}}
+```
+
+Cursor: `{"version": 1, "hooks": {"preToolUse": [{"command": "spotter hook cursor"}]}}`.
+Copilot CLI names the event on the command line: `{"version": 1, "hooks": {"preToolUse": [{"type": "command", "bash": "spotter hook copilot-cli preToolUse"}]}}`.
+
+**Allow and Deny from the menu bar** work where the agent has a permission-request event (Claude Code, Codex, Copilot
+CLI): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says "Allowed"
+only once the hook has taken the answer. Cursor and Gemini CLI only have before-tool hooks, which fire on every tool
+call, so Spotter shows those sessions but never holds them up. A ready-made spotter:
+[agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
+
 ## States
 
 A block can compare a figure with its own `history` and mark it as best, better, worse or failing. How each state looks comes from the spotter's theme.

@@ -11,6 +11,10 @@ Spotter, from the command line.
       List jobs: running, done, failed, stopped or lost.
   spotter stop ID
       Stop a job and everything it started.
+  spotter hook AGENT [EVENT]
+      For an agent's hook config: reads one hook event on stdin and keeps the session in
+      ~/.config/spotter/agents. AGENT: \(Agents.table.keys.sorted().joined(separator: ", ")).
+      EVENT only for agents whose payload doesn't name it (copilot-cli).
 
 """
 
@@ -50,6 +54,12 @@ case "jobs":
 case "stop":
     guard args.count == 2 else { fail("say which job: spotter stop ID") }
     do { try Jobs.stop(args[1]); print("Stopped \(args[1])") } catch { fail("\(error)") }
+case "hook":
+    // never get in the agent's way: no output and exit 0 unless there is an answer to give
+    guard args.count == 2 || args.count == 3 else { exit(0) }
+    let input = FileHandle.standardInput.readData(ofLength: 4 << 20)
+    let out = Agents.hook(agent: args[1], event: args.count == 3 ? args[2] : nil, input: input)
+    if !out.isEmpty { print(out) }
 case "__supervise":
     guard args.count == 3 else { exit(2) }
     Jobs.supervise(args[1], in: URL(fileURLWithPath: args[2]))

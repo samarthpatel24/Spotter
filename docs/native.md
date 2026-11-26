@@ -57,7 +57,9 @@ ends one.
 **Coding agents.** Claude Code, Codex, Gemini CLI, Cursor, Copilot CLI and OpenCode all have hooks with the same
 life cycle (session start, prompt, before and after a tool, permission, stop). `spotter hook <agent>` is the one hook for
 all of them: a table that ships with the app (data, not code) maps each agent's event names and fields onto one shape,
-and its Allow and Deny reply. A new agent is a table entry.
+and its Allow and Deny reply. A new agent is a table entry. Built (`Sources/SpotterCore/Agents.swift`): Claude Code,
+Codex, Gemini CLI, Cursor, Copilot CLI. OpenCode next: its hooks are JS plugins, so it needs a small plugin that pipes
+each event to `spotter hook opencode`.
 - **Reduced at ingestion:** the hook updates its session's file instead of appending to a shared log, so a busy session
   can't push a quiet one out, and files older than a day are removed on each run, even while Spotter is closed.
 - **Redacted at ingestion:** no prompts, tool output or file contents; a tool's name, a short action ("Editing
