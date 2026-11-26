@@ -221,6 +221,7 @@ function go(v,dir='fwd'){view=v;const[m,f]=V[v]();main.innerHTML=`<div class="vi
  if(v==='settings'){paneSig='';drawPane(false)}main.scrollTop=0}
 /* the engine's state: { first, dir, switcher, app, appearance, items: [...], templates: [...] } */
 window.homeState=s=>{const had=ST;ST=s;if(s.appearance)setAppear(s.appearance);if(s.theme!==had?.theme)setTheme(s.theme||'native');
+ if(NEW.req&&s.added?.req===NEW.req){NEW.req=0;if(s.added.ok){NEW={t:null};pane='spotters';view=''}else NEW.err=s.added.error}
  if(view==='new')return drawProbe();
  if(view==='welcome'||view==='pick')return;              // don't pull the floor out from under a step
  if(s.first)return go('welcome');
@@ -228,7 +229,9 @@ window.homeState=s=>{const had=ST;ST=s;if(s.appearance)setAppear(s.appearance);i
  drawPane(false)};
 
 /* what the source URL answered: for Blank, pick the fields to show */
-function drawProbe(){const box=$('#probe');if(!box)return;const P=ST.probe,url=$('#nu').value.trim();
+function drawProbe(){probeBox();const b=$('[data-go=nadd]');if(b&&!NEW.req){b.disabled=false;b.textContent='Add to menu bar'}
+ if(NEW.err)$('#probe')?.insertAdjacentHTML('afterbegin',`<div class="notice bad" role="alert">${I.off}<div>${esc(NEW.err)}</div></div>`)}
+function probeBox(){const box=$('#probe');if(!box)return;const P=ST.probe,url=$('#nu').value.trim();
  if(!P||P.url!==url)return box.innerHTML='';
  if(P.busy)return box.innerHTML='<p class="pane-p">Checking…</p>';
  if(P.err)return box.innerHTML=`<div class="notice bad">${I.off}<div>No JSON came back from that address. Check the URL, or that the page is running.</div></div>`;
@@ -267,7 +270,9 @@ document.addEventListener('click',e=>{const pb=e.target.closest('[data-pane]');i
  else if(g==='probe'){const v=srcUrl();if(v)send({do:'probe',url:v});else if(v==='')$('#nu').focus()}
  else if(g==='nadd'){const url=srcUrl();if(url===null)return;
   if(!url&&ST.all.find(x=>x.id===NEW.t)?.need){$('#probe').innerHTML='<p class="pane-p is-bad">Add the address to watch, then Check it.</p>';return $('#nu').focus()}
-  send({do:'add',t:NEW.t,name:$('#nn').value,icon:NEW.icon,url,fields:[...NEW.fields]});NEW={t:null};pane='spotters';view='';homeState(ST)}
+  /* the form stays until the spotter exists: homeState clears it on success, or shows why not */
+  NEW.req=Date.now();NEW.err='';send({do:'add',t:NEW.t,name:$('#nn').value,icon:NEW.icon,url,fields:[...NEW.fields],req:NEW.req});
+  const b=$('[data-go=nadd]');if(b){b.disabled=true;b.textContent='Adding…'}}
  if(t.dataset.do==='new'){NEW={t:null};return go('new')}
  if(t.dataset.do==='del'){const id=t.dataset.id;if(DEL.id===id&&Date.now()-DEL.at<4000){DEL.id='';return send({do:'remove',id})}DEL={id,at:Date.now()};drawRows(false);return setTimeout(()=>drawRows(false),4100)}
  if(t.dataset.do==='whatsapp')return send({do:'whatsapp',on:t.dataset.on==='1'});

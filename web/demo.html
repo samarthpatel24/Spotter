@@ -672,7 +672,10 @@ function newBlock(p,type,draft){let id=type,k=1;while(p.blocks.some(x=>x.id===id
 function commit(np,ds,ed){const sent=ed?.text;return writeFile(np,ed?.base).then(r=>{
  if(r==='ok'){const i=PANELS.findIndex(x=>x.id===np.id);if(i>=0)PANELS[i]=np;if(!FILES.on)save();markChange(np,ds,'Saved');
   /* typed while it saved: stay open on top of what was just saved, so nothing is lost */
-  if(ed&&ui.ed===ed){if(ed.text===sent){ui.ed=null;renderPop()}else{ed.base=FILES.text[np.id];ed.conflict=false;if($('#edinfo'))$('#edinfo').innerHTML=edInfo()}}return}
+  if(ed&&ui.ed===ed){if(ed.text===sent){ui.ed=null;renderPop()}else{ed.base=FILES.text[np.id];ed.conflict=false;
+   /* a block draft now edits the block it saved (a new one included, under the id it saved with) */
+   if(ed.scope!=='panel'){ed.isNew=false;ed.bid=JSON.parse(sent).id;const f=$('.ed .fn');if(f)f.innerHTML=`${I.file}${esc(np.id)}.json · block ${esc(ed.bid)}`}
+   if($('#edinfo'))$('#edinfo').innerHTML=edInfo()}}return}
  if(r!=='conflict')return;if(!ed)return toast(`${np.id}.json changed on disk, so this edit was not saved. Showing the newer file.`);
  ed.conflict=true;ed.base=undefined;if(ui.ed===ed)renderPop()})}
 function markChange(np,ds,verb){const ids=new Set();let bar=false;
@@ -927,7 +930,8 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
 
 /* ---------------- the home window (home.html): the engine sends it the state and does what its buttons ask.
    In the Mac app it is a real window; here it sits on the desk in a frame ---------------- */
-let FIRST=null,HOME_SENT='',PROBE=null;
+/* ADDED: the result of the setup form's last "add", so the form clears only once the spotter exists */
+let FIRST=null,HOME_SENT='',PROBE=null,ADDED=null;
 const urlOf=t=>Object.values(TPL[t].cfg.sources||{})[0]?.url||'';
 const welcome=()=>{FIRST=false;store.set('spotter-welcomed',true)};
 const HOME_TPL=['monitor','status','focus','routine','claude','ci','whatsapp','pages'];
@@ -944,7 +948,7 @@ function homeSnap(){const wa=acctOf('whatsapp'),cc=acctOf('claude');return{first
  items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey),slot=slotOf(i);return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):slot,hotkey:k?keyLabel(k):'',slot}}),
  templates:HOME_TPL.map(id=>({id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon})),
  all:Object.keys(TPL).filter(t=>!(NATIVE.on&&TPL[t].pick)).map(id=>{const u=urlOf(id);return{id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon,name:TPL[id].cfg.name,url:/^https?:/.test(u)?u:'',src:id==='blank'||/^https?:/.test(u)||id==='monitor',fields:id==='blank'||id==='monitor',need:id==='monitor'}}),
- probe:PROBE&&{url:PROBE.url,busy:PROBE.busy,err:PROBE.err,fields:PROBE.raw?.slice(0,30).map(f=>({path:f.path,label:f.label,v:String(f.v??f.lines?.at(-1)??''),kind:f.kind}))}}}
+ probe:PROBE&&{url:PROBE.url,busy:PROBE.busy,err:PROBE.err,fields:PROBE.raw?.slice(0,30).map(f=>({path:f.path,label:f.label,v:String(f.v??f.lines?.at(-1)??''),kind:f.kind}))},added:ADDED}}
 function homeSync(){if(FIRST===null)return;const s=homeSnap(),j=JSON.stringify(s);if(j===HOME_SENT)return;HOME_SENT=j;
  if(NATIVE.on)NATIVE.post({type:'home',state:s});else $('#home')?.contentWindow?.postMessage({spotterState:s},location.origin)}
 function homeCmd(m){const id=m.id;switch(m.do){
@@ -972,14 +976,15 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'probe':{const url=String(m.url||'').trim();if(!/^https?:\/\/./.test(url))return;PROBE={url,busy:1};homeSync();
   fetch('/api/proxy?url='+encodeURIComponent(url),{cache:'no-store'}).then(x=>x.json().then(j=>{if(!x.ok||j.error)throw 0;PROBE={url,raw:fieldsOf(j)}}))
    .catch(()=>{PROBE={url,err:1}}).finally(homeSync);return}
- case'add':{const t=m.t,name=String(m.name||'').trim().slice(0,60),url=String(m.url||'').trim();if(!TPL[t]||url&&!/^https?:\/\/./.test(url))return;
+ case'add':{const done=(ok,error='')=>{ADDED={req:m.req,ok,error};homeSync()};
+  const t=m.t,name=String(m.name||'').trim().slice(0,60),url=String(m.url||'').trim();if(!TPL[t]||url&&!/^https?:\/\/./.test(url))return done(false,'That address can’t be used. Use one starting with http:// or https://.');
   const F=PROBE?.url===url&&PROBE.raw||[],pick=F.filter(f=>(m.fields||[]).includes(f.path));
   return newPanel(t,p=>{if(name)p.name=name;if(m.icon in I)p.icon=m.icon;
    if(url){const k=firstSrc(p);if(k)p.sources[k].url=url;else p.sources={data:{url}}}
    for(const f of pick){let bid=f.path.replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'').toLowerCase()||'field';while(p.blocks.some(b=>b.id===bid))bid+='_2';
     p.blocks.push(f.kind==='table'?{id:bid,type:'table',title:f.label,rows:f.path,columns:f.cols.map(c=>({label:human(c),value:c}))}:f.kind==='log'?{id:bid,type:'log',title:f.label,value:f.path,last:6}:{id:bid,type:'value',title:f.label,value:f.path})}
-   const n=pick.find(f=>f.kind==='value'&&/^[-+]?[\d.,:]+\s?[a-z%]*$/i.test(f.v));if(n&&!p.bar.blocks.length)p.bar.blocks=[p.blocks.find(b=>b.value===n.path).id]},name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||t).then(p=>{if(!p)return;
-  PROBE=null;show(p.id);if(!p.blocks.length||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(p.id)}`)})}}}
+   const n=pick.find(f=>f.kind==='value'&&/^[-+]?[\d.,:]+\s?[a-z%]*$/i.test(f.v));if(n&&!p.bar.blocks.length)p.bar.blocks=[p.blocks.find(b=>b.value===n.path).id]},name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||t).then(p=>{if(!p)return done(false,'It couldn’t be saved, so nothing was added. Your choices are still here: try again.');
+  PROBE=null;done(true);show(p.id);if(!p.blocks.length||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(p.id)}`)})}}}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterHome)homeCmd(e.data.spotterHome)});
 /* a click in the home frame is a click outside the popover */
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===$('#home'))hide(false)}));
