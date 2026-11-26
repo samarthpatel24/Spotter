@@ -319,7 +319,7 @@ const TRIES={
 
 const PAL=[['value','value','One figure, judged against its history'],['progress','progress','A bar toward a total, with ETA'],['chart','chart','A line over time'],['table','table','Rows from a list, with actions'],
  ['log','log','Latest lines or events'],['sessions','agent','Agent sessions, Allow or Deny'],['webapp','chat','A web app’s unread chats (Mac app)'],['page','page','Any web page, live'],['links','link','Links you open often'],
- ['clip','crop','A live piece of a local page'],['timer','timer','Focus and break laps'],['counter','counter','Tap to count toward a goal'],['checklist','check','Things to tick off']];
+ ['clip','crop','A live piece of a web page'],['timer','timer','Focus and break laps'],['counter','counter','Tap to count toward a goal'],['checklist','check','Things to tick off']];
 const DRAFT={
  value:f=>({type:'value',title:'New value',value:f.find(x=>x.kind==='value')?.path||'field.path',better:'higher'}),
  progress:f=>({type:'progress',title:'Progress',value:f.find(x=>x.kind==='value')?.path||'done',total:100}),
@@ -580,7 +580,7 @@ const fl=(p,id)=>flash.pid===p.id&&flash.ids.has(id)&&Date.now()<flash.until;
 const BIC=Object.fromEntries(PAL.map(([t,ic])=>[t,ic]));
 const bsub=b=>{const v=b.value??b.history??b.rows??b.y??b.page??b.url,w=typeof v==='string'?(v[0]==='='?'expression':v):b.items?`${b.items.length} items`:'';return b.type+(w?' · '+w:'')};
 function brow(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${esc(b.id)}"`,t=esc(b.title||b.id);
- return`<div class="lrow${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}">${sym(BIC[b.type]||'blank',28)}<div><b>${t}</b><small>${esc(bsub(b))}</small></div>
+ return`<div class="lrow${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}" draggable="true"><span class="grip" aria-hidden="true">${I.drag}</span>${sym(BIC[b.type]||'blank',28)}<div><b>${t}</b><small>${esc(bsub(b))}</small></div>
   <button class="ib up" type="button" data-act="up" ${B} aria-label="Move ${t} up"${i?'':' disabled'}>${I.back}</button>
   <button class="ib down" type="button" data-act="down" ${B} aria-label="Move ${t} down"${i<p.blocks.length-1?'':' disabled'}>${I.next}</button>
   <button class="ib" type="button" data-act="pin" ${B} aria-label="Show ${t} in the menu bar" aria-pressed="${pin}"${MINI[b.type]?'':' disabled'}>${I.pin}</button>
@@ -756,6 +756,15 @@ items.addEventListener('click',e=>{const b=e.target.closest('.bi');if(b)show(b.d
 $('#reset').addEventListener('click',()=>{try{['spotter-demo-spotters','spotter-demo-local','spotter-look','spotter-demo-settings','spotter-welcomed','spotter-tips'].forEach(k=>localStorage.removeItem(k))}catch{}location.reload()});
 popEl.addEventListener('pointerdown',()=>busy=true);addEventListener('pointerup',()=>setTimeout(()=>busy=false));
 popEl.addEventListener('input',e=>{if(e.target.id==='edt'){ui.ed.text=e.target.value;$('#edinfo').innerHTML=edInfo()}});
+/* drag a block row to reorder (the up and down buttons do the same from the keyboard) */
+const DRG={id:null};
+const dropAt=e=>{const r=e.target.closest('.lrow[data-block]');if(!r)return null;const q=r.getBoundingClientRect();return{r,after:e.clientY>q.top+q.height/2}};
+const dropClear=()=>popEl.querySelectorAll('.drop-before,.drop-after,.dragging').forEach(x=>x.classList.remove('drop-before','drop-after','dragging'));
+popEl.addEventListener('dragstart',e=>{const r=e.target.closest?.('.lrow[data-block]');if(!r)return;DRG.id=r.dataset.block;r.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',DRG.id)});
+popEl.addEventListener('dragover',e=>{const t=DRG.id&&dropAt(e);if(!t)return;e.preventDefault();popEl.querySelectorAll('.drop-before,.drop-after').forEach(x=>x.classList.remove('drop-before','drop-after'));if(t.r.dataset.block!==DRG.id)t.r.classList.add(t.after?'drop-after':'drop-before')});
+popEl.addEventListener('drop',e=>{const t=DRG.id&&dropAt(e),id=DRG.id,p=byId(ui.id);DRG.id=null;dropClear();if(!t||!p||t.r.dataset.block===id)return;e.preventDefault();
+ mutate(p,q=>{const i=q.blocks.findIndex(b=>b.id===id);if(i<0)return;const [b]=q.blocks.splice(i,1);let j=q.blocks.findIndex(x=>x.id===t.r.dataset.block)+(t.after?1:0);q.blocks.splice(j,0,b)})});
+popEl.addEventListener('dragend',()=>{DRG.id=null;dropClear()});
 popEl.addEventListener('click',e=>{const p=byId(ui.id);
  const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='next'){TIP.i++;TIP.key='';tipSync()}else tipEnd();return}
  /* sessions: answer a permission request, or open a session row. kit.js has demo-only handlers for these, so stop here */
