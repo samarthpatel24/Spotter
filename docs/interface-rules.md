@@ -43,4 +43,4 @@ How the SwiftUI app should look and move. Adapted from [make-interfaces-feel-bet
 
 ## Checking a screen
 
-Walk every state: hover, focus, pressed, loading, empty, error, light and dark, Reduce Motion and Increase Contrast. For motion, record the screen and step through it frame by frame, or set the Accessibility Display "slow animations" flag. What looks off slowed down is subtly wrong at full speed.
+Walk every state: hover, focus, pressed, loading, empty, error, light and dark, Reduce Motion and Increase Contrast. For motion, record the screen and step through it frame by frame, or temporarily scale the spring durations up in a debug build. What looks off slowed down is subtly wrong at full speed.
