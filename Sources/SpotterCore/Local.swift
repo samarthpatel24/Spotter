@@ -39,14 +39,18 @@ public enum Local {
 
     /// A JSON file (at most 1 MB); for `.jsonl` a list of its newest `lines` lines that parse (bad lines are skipped);
     /// for a folder, a list of its `*.json` objects by file name, each with its name as `"_id"` (bad files are skipped).
+    /// A folder gives only the regular files directly in it: a link or subfolder could reach past what was approved.
     static func read(_ path: String, lines: Int?) throws -> JSON {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir) else { throw SpotterStore.Failure(message: "nothing at \(path)") }
         if isDir.boolValue {
-            let names = ((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [])
+            let folder = real(path)
+            let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [])
                 .filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }.sorted().suffix(maxFiles)
             return .array(names.compactMap { name in
-                guard case let .object(pairs)? = try? read(path + "/" + name, lines: nil) else { return nil }
+                let child = folder + "/" + name
+                guard (try? FileManager.default.attributesOfItem(atPath: child))?[.type] as? FileAttributeType == .typeRegular,  // not followed
+                      real(child) == child, case let .object(pairs)? = try? read(child, lines: nil) else { return nil }
                 return .object([("_id", .string(String(name.dropLast(5))))] + pairs.filter { $0.0 != "_id" })
             })
         }

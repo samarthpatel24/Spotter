@@ -80,6 +80,10 @@ import Testing
         try put("[1]", dir.appending(path: "d.json"))
         try put(#"{"x":1}"#, dir.appending(path: ".hidden.json"))
         try put("log", dir.appending(path: "a.log"))
+        let outside = FileManager.default.temporaryDirectory.appending(path: "spotter-out-\(UUID().uuidString).json")
+        try put(#"{"secret":1}"#, outside)
+        try FileManager.default.createSymbolicLink(atPath: dir.appending(path: "link.json").path, withDestinationPath: outside.path)
+        try put(#"{"deep":1}"#, dir.appending(path: "sub.json/x.json"))  // a folder named like a file
         #expect(try Local.read(dir.path, lines: nil).compact() == #"[{"_id":"a","name":"a"},{"_id":"b","name":"b","status":"running"}]"#)
     }
 
