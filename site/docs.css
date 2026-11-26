@@ -37,7 +37,9 @@ code,kbd,pre{font-family:var(--mono);letter-spacing:0}
 @media (prefers-reduced-motion:reduce){.nav .dot::after{animation:none;opacity:0}}
 .nav a:not(.wm):not(.go){display:inline-flex;align-items:center;height:32px;padding:0 10px;border-radius:999px;color:var(--ink-2);text-decoration:none;transition:color .2s,background-color .2s}
 .nav a:not(.wm):not(.go):hover{color:var(--ink);background:rgba(0,0,0,.05);text-decoration:none}
-.nav a[aria-current=page]{color:var(--ink);font-weight:500;background:rgba(0,0,0,.06)}
+.nav a[aria-current=page]{position:relative;color:var(--ink);font-weight:500}
+/* the current tab's pill is its own element, so between pages it glides under the words instead of the words sliding with it */
+.nav .tab{position:absolute;inset:0;z-index:-1;border-radius:999px;background:rgba(0,0,0,.06)}
 .nav .go{display:inline-flex;align-items:center;height:34px;margin-left:8px;padding:0 16px;border-radius:999px;background:#1d1d1f;color:#fff;font-weight:500;text-decoration:none;transition:background-color .2s}
 .nav .go:hover{background:#000;color:#fff;text-decoration:none}
 @media (max-width:560px){.nav{gap:0;padding-left:14px}.nav .wm{margin-right:6px}.nav a:not(.wm):not(.go){padding:0 8px}.nav .go{margin-left:4px;padding:0 13px}.nav a:not(.wm):not(.go).hide-s{display:none}}

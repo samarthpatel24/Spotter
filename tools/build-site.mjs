@@ -56,7 +56,7 @@ const page=(title,desc,current,body)=>`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- page transitions live here, not in the stylesheet: a page shown before its stylesheet loads would skip them -->
-<style>@view-transition{navigation:auto}.nav{view-transition-name:nav}.nav a[aria-current]{view-transition-name:nav-tab}::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.16,1,.3,1)}h1{view-transition-name:title}::view-transition-group(title){animation:none}::view-transition-old(root),::view-transition-old(title){animation:.3s ease-in both vt-out}::view-transition-new(title){animation:.56s cubic-bezier(.16,1,.3,1) .06s both vt-in}::view-transition-new(root){animation:.56s cubic-bezier(.16,1,.3,1) .16s both vt-in}@keyframes vt-out{to{opacity:0;transform:scale(.97)}}@keyframes vt-in{from{opacity:0;transform:translateY(18px)}}@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
+<style>@view-transition{navigation:auto}.nav{view-transition-name:nav}.nav .tab{view-transition-name:nav-tab}::view-transition-group(*){animation-duration:.4s;animation-timing-function:cubic-bezier(.16,1,.3,1)}h1{view-transition-name:title}::view-transition-group(title){animation:none}::view-transition-old(root),::view-transition-old(title){animation:.3s ease-in both vt-out}::view-transition-new(title){animation:.56s cubic-bezier(.16,1,.3,1) .06s both vt-in}::view-transition-new(root){animation:.56s cubic-bezier(.16,1,.3,1) .16s both vt-in}@keyframes vt-out{to{opacity:0;transform:scale(.97)}}@keyframes vt-in{from{opacity:0;transform:translateY(18px)}}@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
 <title>${title}</title>
 <meta name="description" content="${desc}">
 <meta property="og:type" content="website">
@@ -79,8 +79,8 @@ ${current?`<link rel="canonical" href="https://spotter.sammatrix.in/${current}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <a class="wm" href="/" aria-label="Spotter home">Spotter<span class="dot" aria-hidden="true"></span></a>
-  <a href="/docs"${current==='docs'?' aria-current="page"':''}>Docs</a>
-  <a href="/changelog"${current==='changelog'?' aria-current="page"':''}>Changelog</a>
+  <a href="/docs"${current==='docs'?' aria-current="page"><span class="tab" aria-hidden="true"></span':''}>Docs</a>
+  <a href="/changelog"${current==='changelog'?' aria-current="page"><span class="tab" aria-hidden="true"></span':''}>Changelog</a>
   <a class="hide-xs" href="https://github.com/samarthpatel24/Spotter">GitHub</a>
   <a class="go" href="/#get-spotter">Get Spotter</a>
 </header>
