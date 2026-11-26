@@ -21,7 +21,17 @@ import Observation
     /// By spotter id, then source key.
     public private(set) var readings: [String: [String: Reading]] = [:]
 
+    /// A command, or a file outside Spotter's folder, waiting for the user's OK.
+    public struct Request: Equatable, Sendable {
+        public let key: String, spotter: String
+        /// "run ~/bin/check.sh --json", "read ~/Documents/stats.json".
+        public let what: String
+    }
+    /// By approval key.
+    public private(set) var pending: [String: Request] = [:]
+
     @ObservationIgnored public let store: SpotterStore
+    @ObservationIgnored public let approvals: Approvals
     @ObservationIgnored public var apps: [String: App] = [:]
     @ObservationIgnored let fetch: Fetch
     @ObservationIgnored private var known: [String: [Spotter.Source]] = [:]
@@ -33,8 +43,9 @@ import Observation
 
     struct Key: Hashable { let id: String, key: String }
 
-    public init(store: SpotterStore, fetch: @escaping Fetch = SourceRunner.http) {
+    public init(store: SpotterStore, approvals: Approvals = Approvals(), fetch: @escaping Fetch = SourceRunner.http) {
         self.store = store
+        self.approvals = approvals
         self.fetch = fetch
     }
 
@@ -49,6 +60,13 @@ import Observation
 
     /// After wake: everything runs now, so time asleep never reads as stale data.
     public func resume() { due = [:]; start() }
+
+    /// The user said OK: remember it and run the spotters that were waiting.
+    public func approve(_ key: String) {
+        guard let r = pending.removeValue(forKey: key) else { return }
+        approvals.allow(key)
+        refresh(r.spotter)
+    }
 
     /// Run a spotter's sources now (after an action on one of its rows).
     public func refresh(_ id: String) { due = due.filter { $0.key.id != id }; schedule() }
@@ -120,12 +138,24 @@ import Observation
         Task { [weak self] in
             guard let self else { return }
             var result: Result<JSON, any Error>
-            do { result = .success(try await self.load(s.url)) } catch { result = .failure(error) }
+            do { result = .success(try await self.load(k.id, s)) } catch { result = .failure(error) }
             self.finish(k, s, g, result)
         }
     }
 
-    private func load(_ url: String) async throws -> JSON {
+    private func load(_ id: String, _ s: Spotter.Source) async throws -> JSON {
+        if let argv = s.command {
+            let key = Local.approvalKey(argv)
+            try needOK(key, id, "run " + argv.joined(separator: " "))
+            return try await Local.run(argv)
+        }
+        let url = s.url ?? ""
+        if let p = Local.path(url) {
+            let real = Local.real(p)
+            if !Local.isInside(real, store.dir.deletingLastPathComponent().path) { try needOK("read:" + real, id, "read " + real) }
+            let lines = s.lines
+            return try await Task.detached { try Local.read(real, lines: lines) }.value
+        }
         if url.hasPrefix("app://") {
             let name = String(url.dropFirst(6).prefix { $0 != "/" && $0 != "?" })
             guard let app = apps[name] else { throw SpotterStore.Failure(message: "Spotter can't read \(url)") }
@@ -133,6 +163,12 @@ import Observation
         }
         guard Spotter.isWeb(url), let u = URL(string: url) else { throw SpotterStore.Failure(message: "\(url) only runs in the web prototype") }
         return try await fetch(u)
+    }
+
+    private func needOK(_ key: String, _ id: String, _ what: String) throws {
+        if approvals.allows(key) { return }
+        pending[key] = Request(key: key, spotter: id, what: what)
+        throw SpotterStore.Failure(message: "waiting for your OK to \(what)")
     }
 
     private func finish(_ k: Key, _ s: Spotter.Source, _ g: Int, _ result: Result<JSON, any Error>) {

@@ -106,7 +106,7 @@ func fixtures() throws -> [(String, String)] {
         #expect(try c(#"{"name":"A","blocks":[{"id":"x","type":"value"},{"id":"x","type":"log"}]}"#) == #"two blocks share the id "x""#)
         #expect(try c(#"{"name":"A","blocks":[{"id":"x","type":"gauge"}]}"#)?.hasPrefix(#""gauge" is not a block type"#) == true)
         #expect(try c(#"{"name":"A","blocks":[],"bar":{"blocks":["y"]}}"#) == #"bar.blocks names "y", which is not a block here"#)
-        #expect(try c(#"{"name":"A","blocks":[],"sources":{"s":{"url":"ftp://x"}}}"#) == #"source "s" needs a url starting with http:// or https://"#)
+        #expect(try c(#"{"name":"A","blocks":[],"sources":{"s":{"url":"ftp://x"}}}"#) == #"source "s" needs a url starting with http://, https:// or file://, or a "command""#)
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"above":2}]}"#) == #"alerts[0] needs "when": the value to watch"#)
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"when":"x","above":"2"}]}"#) == "alerts[0].above must be a number")
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"offline":true,"for":"soon"}]}"#) == #"alerts[0].for must be a time like "2m""#)

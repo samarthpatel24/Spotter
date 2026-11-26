@@ -110,8 +110,9 @@ extension Spotter {
     public func subtitle(placeholder: Bool, readings: [String: SourceRunner.Reading]?, eval: Evaluator) -> String {
         if placeholder { return "Not loaded yet" }
         if let sub = subtitle, let d = data(readings), let s = eval.value(sub, data: d), s != .null { return Value.text(s) }
-        guard let url = sources.first?.url else { return "Saved on this Mac" }
-        return url.replacingOccurrences(of: #"^\w+://"#, with: "", options: .regularExpression)
+        guard let first = sources.first else { return "Saved on this Mac" }
+        if let c = first.command { return c.joined(separator: " ") }
+        return (first.url ?? "").replacingOccurrences(of: #"^\w+://"#, with: "", options: .regularExpression)
     }
 
     /// Block types with a compact form in the bar.

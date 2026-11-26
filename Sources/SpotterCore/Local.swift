@@ -1,0 +1,147 @@
+import CryptoKit
+import Foundation
+
+/// Sources on this Mac: `file://` JSON or JSONL files and `command`s that print JSON.
+/// A command, or a file outside Spotter's own folder, runs only after the user says OK in the app (see `Approvals`).
+public enum Local {
+    public static let maxBytes = 1 << 20
+    static let timeout = 20.0
+
+    /// `~` and `~/x` to the home folder.
+    public static func expand(_ p: String) -> String {
+        p == "~" || p.hasPrefix("~/") ? NSHomeDirectory() + p.dropFirst() : p
+    }
+
+    /// `file://~/data.json` or `file:///Users/me/data.json` to an absolute path, or nil.
+    public static func path(_ url: String) -> String? {
+        guard url.hasPrefix("file://") else { return nil }
+        let rest = String(url.dropFirst(7))
+        let p = expand(rest.removingPercentEncoding ?? rest)
+        return p.hasPrefix("/") && p.count > 1 ? p : nil
+    }
+
+    /// The real path: symlinks resolved, so a link inside a trusted folder can't point out of it.
+    static func real(_ p: String) -> String {
+        guard let r = realpath(p, nil) else { return (p as NSString).standardizingPath }
+        defer { free(r) }
+        return String(cString: r)
+    }
+
+    static func isInside(_ path: String, _ folder: String) -> Bool {
+        let f = real(folder)
+        return path == f || path.hasPrefix(f.hasSuffix("/") ? f : f + "/")
+    }
+
+    // MARK: files
+
+    /// A JSON file (at most 1 MB), or for `.jsonl` a list of its newest `lines` lines that parse (bad lines are skipped).
+    static func read(_ path: String, lines: Int?) throws -> JSON {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), !isDir.boolValue else {
+            throw SpotterStore.Failure(message: "no file at \(path)")
+        }
+        guard let h = FileHandle(forReadingAtPath: path) else { throw SpotterStore.Failure(message: "can't read \(path)") }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        if path.hasSuffix(".jsonl") || path.hasSuffix(".ndjson") {
+            try h.seek(toOffset: size > UInt64(maxBytes) ? size - UInt64(maxBytes) : 0)
+            var all = String(decoding: try h.readToEnd() ?? Data(), as: UTF8.self).split(separator: "\n")
+            if size > UInt64(maxBytes), !all.isEmpty { all.removeFirst() }  // probably cut mid-line
+            return .array(all.suffix(lines ?? 200).compactMap { try? JSON.parse(String($0)) })
+        }
+        guard size <= UInt64(maxBytes) else { throw SpotterStore.Failure(message: "\(path) is over 1 MB") }
+        try h.seek(toOffset: 0)
+        return try JSON.parse(try h.readToEnd() ?? Data())
+    }
+
+    // MARK: commands
+
+    /// The first word as a full path: `~` expanded, a bare name looked up in the usual folders.
+    static func executable(_ name: String) -> String? {
+        let n = expand(name)
+        if n.contains("/") { return FileManager.default.isExecutableFile(atPath: n) ? n : nil }
+        return env["PATH"]!.split(separator: ":").map { "\($0)/\(n)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    /// What a command gets: no secrets from Spotter's own environment, just the basics.
+    static let env: [String: String] = {
+        let e = ProcessInfo.processInfo.environment
+        var out = ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": NSHomeDirectory(), "LANG": e["LANG"] ?? "en_US.UTF-8", "SPOTTER": "1"]
+        for k in ["USER", "LOGNAME", "TMPDIR"] { out[k] = e[k] }
+        return out
+    }()
+
+    /// What the user approves: the exact arguments plus the contents of every file they name (the script itself,
+    /// `python3 ~/x.py`'s x.py…), so editing a script asks again.
+    public static func approvalKey(_ argv: [String]) -> String {
+        var h = SHA256()
+        let full = [executable(argv[0]) ?? argv[0]] + argv.dropFirst().map(expand)
+        for a in full {
+            h.update(data: Data(a.utf8)); h.update(data: Data([0]))
+            var isDir: ObjCBool = false
+            if a.hasPrefix("/"), FileManager.default.fileExists(atPath: a, isDirectory: &isDir), !isDir.boolValue,
+               let attrs = try? FileManager.default.attributesOfItem(atPath: a), (attrs[.size] as? Int ?? 0) <= 16 * maxBytes,
+               let d = FileManager.default.contents(atPath: a) {
+                h.update(data: d)
+            }
+        }
+        return "run:" + h.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Runs a command (no shell) in the home folder and reads its output as JSON. Killed after 20 s; output capped at 1 MB.
+    // ponytail: only the command itself is killed on time-out; a child it leaves running keeps its own course.
+    static func run(_ argv: [String]) async throws -> JSON {
+        guard let exe = executable(argv[0]) else { throw SpotterStore.Failure(message: "can't find \(argv[0])") }
+        return try await withCheckedThrowingContinuation { cont in
+            DispatchQueue.global().async {
+                let p = Process(), out = Pipe()
+                let errURL = FileManager.default.temporaryDirectory.appending(path: "spotter-\(UUID().uuidString).err")
+                FileManager.default.createFile(atPath: errURL.path, contents: nil, attributes: [.posixPermissions: 0o600])
+                let errFile = try? FileHandle(forWritingTo: errURL)
+                defer { try? errFile?.close(); try? FileManager.default.removeItem(at: errURL) }
+                p.executableURL = URL(fileURLWithPath: exe)
+                p.arguments = argv.dropFirst().map(expand)
+                p.environment = env
+                p.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
+                p.standardInput = FileHandle.nullDevice
+                p.standardOutput = out
+                p.standardError = errFile ?? FileHandle.nullDevice
+                do { try p.run() } catch { return cont.resume(throwing: SpotterStore.Failure(message: "can't run \(argv[0]): \(error.localizedDescription)")) }
+                let pid = p.processIdentifier
+                // cancelled once it exits, so a reused process id is never signalled
+                let term = DispatchWorkItem { kill(pid, SIGTERM) }, stop = DispatchWorkItem { kill(pid, SIGKILL) }
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: term)
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout + 2, execute: stop)
+                var data = Data(), over = false
+                while let chunk = try? out.fileHandleForReading.read(upToCount: 65536), !chunk.isEmpty {
+                    if data.count + chunk.count > maxBytes { if !over { over = true; kill(pid, SIGTERM) } } else { data.append(chunk) }
+                }
+                p.waitUntilExit()
+                term.cancel(); stop.cancel()
+                if over { return cont.resume(throwing: SpotterStore.Failure(message: "\(argv[0]) printed over 1 MB")) }
+                guard p.terminationReason == .exit, p.terminationStatus == 0 else {
+                    let err = (try? String(contentsOf: errURL, encoding: .utf8))?.split(separator: "\n").last.map(String.init) ?? ""
+                    let why = p.terminationReason == .uncaughtSignal ? "stopped after \(Int(timeout)) s" : "exited with \(p.terminationStatus)"
+                    return cont.resume(throwing: SpotterStore.Failure(message: "\(argv[0]) \(why)" + (err.isEmpty ? "" : ": " + String(err.prefix(200)))))
+                }
+                do { cont.resume(returning: try JSON.parse(data)) } catch { cont.resume(throwing: error) }
+            }
+        }
+    }
+}
+
+/// What the user has allowed: commands (by `Local.approvalKey`) and files outside Spotter's folder (by real path).
+/// Kept in the app's own preferences, which spotter files, agents writing them, and the MCP can't touch.
+@MainActor public final class Approvals {
+    private let defaults: UserDefaults
+    private let key = "approved-local-sources"
+    private var keys: Set<String>
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        keys = Set(defaults.stringArray(forKey: key) ?? [])
+    }
+    public func allows(_ k: String) -> Bool { keys.contains(k) }
+    public func allow(_ k: String) { keys.insert(k); defaults.set(keys.sorted(), forKey: key) }
+    public func revoke(_ k: String) { keys.remove(k); defaults.set(keys.sorted(), forKey: key) }
+}

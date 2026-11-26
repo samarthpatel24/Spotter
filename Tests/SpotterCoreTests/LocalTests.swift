@@ -1,0 +1,84 @@
+import Foundation
+import Testing
+@testable import SpotterCore
+
+@MainActor @Suite(.serialized) struct LocalTests {
+    func approvals() -> Approvals { Approvals(defaults: UserDefaults(suiteName: "spotter-test-\(UUID().uuidString)")!) }
+
+    func script(_ body: String, in dir: URL) throws -> String {
+        let url = dir.appending(path: "s-\(UUID().uuidString.prefix(6)).sh")
+        try put("#!/bin/sh\n" + body + "\n", url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        return url.path
+    }
+
+    func waitFor(_ ok: () -> Bool) async throws {
+        for _ in 0..<40 where !ok() { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    @Test func filesInsideSpotterAreReadFreelyOthersAskFirst() async throws {
+        let dir = tempFolder(), root = dir.deletingLastPathComponent()
+        let outside = FileManager.default.temporaryDirectory.appending(path: "spotter-out-\(UUID().uuidString)")
+        try put(#"{"secret":1}"#, outside.appending(path: "s.json"))
+        try FileManager.default.createDirectory(at: root.appending(path: "data"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: root.appending(path: "data/link.json").path, withDestinationPath: outside.appending(path: "s.json").path)
+        try put("{\"n\":1}\nnot json\n{\"n\":2}\n{\"n\":3}\n", root.appending(path: "data/log.jsonl"))
+        try put(spotterFile(#""log":{"url":"file://\#(root.path)/data/log.jsonl","lines":2},"out":{"url":"file://\#(outside.path)/s.json"},"link":{"url":"file://\#(root.path)/data/link.json"}"#), dir.appending(path: "t.json"))
+
+        let r = SourceRunner(store: SpotterStore(dir: dir), approvals: approvals(), fetch: { _ in .null })
+        r.start()
+        try await waitFor { r.reading("t", "link") != nil && r.reading("t", "log") != nil }
+        #expect(r.reading("t", "log")?.data?.compact() == #"[{"n":2},{"n":3}]"#)
+        #expect(r.reading("t", "out")?.data == nil && r.reading("t", "out")?.error?.hasPrefix("waiting for your OK") == true)
+        #expect(r.reading("t", "link")?.data == nil)  // a link out of the folder asks too
+        #expect(r.pending.count == 1)  // both resolve to the same real file
+        r.approve(try #require(r.pending.keys.first))
+        try await waitFor { r.reading("t", "out")?.data != nil && r.reading("t", "link")?.data != nil }
+        #expect(r.reading("t", "out")?.data?["secret"]?.number == 1 && r.reading("t", "link")?.data?["secret"]?.number == 1)
+        r.pause()
+    }
+
+    @Test func commandsNeedOKAgainAfterTheScriptChanges() async throws {
+        let dir = tempFolder()
+        let sh = try script(#"echo '{"v":1}'"#, in: dir.deletingLastPathComponent())
+        try put(spotterFile(#""c":{"command":["\#(sh)"],"every":"0.1s"}"#), dir.appending(path: "t.json"))
+        let r = SourceRunner(store: SpotterStore(dir: dir), approvals: approvals(), fetch: { _ in .null })
+        r.start()
+        try await waitFor { !r.pending.isEmpty }
+        #expect(r.reading("t", "c")?.data == nil && r.pending.first?.value.what == "run \(sh)")
+        r.approve(r.pending.keys.first!)
+        try await waitFor { r.reading("t", "c")?.data != nil }
+        #expect(r.reading("t", "c")?.data?["v"]?.number == 1)
+
+        try put("#!/bin/sh\necho '{\"v\":2}'\n", URL(fileURLWithPath: sh))  // edited: asks again, never runs unseen
+        try await waitFor { !r.pending.isEmpty }
+        #expect(r.pending.count == 1 && r.reading("t", "c")?.data?["v"]?.number == 1)
+        r.pause()
+    }
+
+    @Test func commandsRunWithoutAShellOrSpottersEnvironment() async throws {
+        setenv("SPOTTER_TEST_SECRET", "hunter2", 1)
+        let tmp = FileManager.default.temporaryDirectory.appending(path: "spotter-cmd-\(UUID().uuidString)")
+        let sh = try script(#"printf '{"args":%s,"secret":"%s","home":"%s"}' "$#" "${SPOTTER_TEST_SECRET:-none}" "$HOME""#, in: tmp)
+        let marker = tmp.appending(path: "pwned").path
+        let out = try await Local.run(try #require(Spotter.argv(.string("\(sh) a;touch \(marker) $(id)"))))
+        #expect(out["args"]?.number == 3)  // "a;touch", the marker path, "$(id)": plain words
+        #expect(!FileManager.default.fileExists(atPath: marker))
+        #expect(out["secret"]?.string == "none" && out["home"]?.string == NSHomeDirectory())
+
+        let bad = try script("echo 'nope' >&2; exit 3", in: tmp)
+        await #expect(throws: SpotterStore.Failure.self) { try await Local.run([bad]) }
+        do { _ = try await Local.run([bad]) } catch { #expect("\(error)".hasSuffix("exited with 3: nope")) }
+        await #expect(throws: SpotterStore.Failure.self) { try await Local.run(["/no/such/thing"]) }
+    }
+
+    @Test func checksSourceShapes() throws {
+        func c(_ s: String) throws -> String? { Spotter.check(try JSON.parse(#"{"name":"A","blocks":[],"sources":{"s":\#(s)}}"#)) }
+        #expect(try c(#"{"command":"~/bin/x.sh --json"}"#) == nil)
+        #expect(try c(#"{"command":["/bin/x", 3]}"#)?.contains("must be text or a list of text") == true)
+        #expect(try c(#"{"command":"x","url":"http://a"}"#)?.contains("use one") == true)
+        #expect(try c(#"{"url":"file://~/x.jsonl","lines":50}"#) == nil)
+        #expect(try c(#"{"url":"file://relative.json"}"#)?.contains("file://~/data.json") == true)
+        #expect(Local.path("file://~/a%20b.json") == NSHomeDirectory() + "/a b.json")
+    }
+}

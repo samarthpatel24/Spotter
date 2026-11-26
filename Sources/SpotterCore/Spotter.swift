@@ -14,12 +14,26 @@ public struct Spotter: Identifiable, Equatable, Sendable {
     public var subtitle: JSON? { raw["subtitle"] }
     public var hotkey: String? { raw["hotkey"]?.string }
 
+    /// Where data comes from: a `url` (http, https, file://, app://) or a `command` run on this Mac (needs the user's OK).
     public struct Source: Equatable, Sendable {
-        public let key: String, url: String, every: String?
+        public let key: String, url: String?, command: [String]?, every: String?
+        /// For a .jsonl file: how many of the newest lines to read.
+        public let lines: Int?
     }
     /// In file order; the first one is the spotter's main source.
     public var sources: [Source] {
-        (raw["sources"]?.object ?? []).compactMap { k, v in v["url"]?.string.map { Source(key: k, url: $0, every: v["every"]?.string) } }
+        (raw["sources"]?.object ?? []).compactMap { k, v in
+            let url = v["url"]?.string, command = Spotter.argv(v["command"])
+            guard url != nil || command != nil else { return nil }
+            return Source(key: k, url: url, command: command, every: v["every"]?.string, lines: v["lines"]?.number.map(Int.init))
+        }
+    }
+
+    /// `"~/bin/check.sh --json"` (split on spaces, no shell) or `["~/bin/check.sh", "--json"]`.
+    static func argv(_ j: JSON?) -> [String]? {
+        let a = j?.string.map { $0.split(separator: " ").map(String.init) } ?? j?.array?.compactMap(\.string)
+        guard let a, !a.isEmpty, a.count == (j?.array?.count ?? a.count), !a[0].isEmpty else { return nil }
+        return a
     }
 
     public struct Block: Equatable, Sendable {
@@ -85,8 +99,17 @@ extension Spotter {
             return "bar.blocks names \"\(id)\", which is not a block here"
         }
         for (k, s) in j["sources"]?.object ?? [] {
+            if let c = s["command"] {
+                if s["url"] != nil { return "source \"\(k)\" has both a \"url\" and a \"command\"; use one" }
+                if argv(c) == nil { return "source \"\(k)\": \"command\" must be text or a list of text, like [\"~/bin/check.sh\", \"--json\"]" }
+                continue
+            }
             let url = s["url"]?.string ?? ""
-            if !(isWeb(url) || url.hasPrefix("demo://") || url.hasPrefix("app://")) { return "source \"\(k)\" needs a url starting with http:// or https://" }
+            if !(isWeb(url) || url.hasPrefix("demo://") || url.hasPrefix("app://") || url.hasPrefix("file://")) {
+                return "source \"\(k)\" needs a url starting with http://, https:// or file://, or a \"command\""
+            }
+            if url.hasPrefix("file://"), Local.path(url) == nil { return "source \"\(k)\": a file url looks like file://~/data.json or file:///Users/me/data.json" }
+            if let n = s["lines"], (n.number ?? 0) < 1 { return "source \"\(k)\": \"lines\" must be a number of 1 or more" }
         }
         if let look = j["look"] {
             if let t = look["theme"]?.string, !looks.contains(t) { return "look.theme \"\(t)\" is not a look (use \(looks.joined(separator: ", ")))" }
