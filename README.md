@@ -1,12 +1,19 @@
 <p align="center"><img src="docs/media/readme-hero.gif" width="100%" alt="A wall of quiet menu bar items flies up into a Mac menu bar. The API item climbs past its limit, hops, turns amber and says Slow; its popover opens, changes its chart and rows, and shows four looks."></p>
 
-# Spotter
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-26%2B-000?logo=apple&logoColor=white" alt="macOS 26 or later">
+  <img src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white" alt="Swift 6">
+  <img src="https://img.shields.io/badge/SwiftUI-native-0A84FF?logo=swift&logoColor=white" alt="SwiftUI">
+  <img src="https://img.shields.io/badge/dependencies-none-28C840" alt="No dependencies">
+  <img src="https://img.shields.io/badge/status-early%20(0.1)-FF9F0A" alt="Status: early, 0.1">
+  <img src="https://img.shields.io/badge/license-MIT-555" alt="MIT licence">
+</p>
 
-**Quiet until it matters.** Spotter pins anything you watch to the Mac menu bar: a build, a server, a status page, a training run, your coding agents. It stays quiet until something crosses a line you set, then the item hops, tints and says one word.
+<p align="center"><b>Quiet until it matters.</b> Spotter pins anything you watch to the Mac menu bar: a build, a server, a status page, a training run, your coding agents. It stays quiet until something crosses a line you set, then the item hops, tints and says one word.</p>
 
-Each item is a **spotter**, one small JSON file. Edit it in the app, in any editor, or ask your coding agent to. The bar updates within a second.
+<p align="center">Each item is a <b>spotter</b>, one small JSON file. Edit it in the app, in any editor, or ask your coding agent to. The bar updates within a second.</p>
 
-> **Status:** early (0.1). macOS 26 or later. Website: [spotter.sammatrix.in](https://spotter.sammatrix.in)
+<p align="center"><a href="https://spotter.sammatrix.in">Website</a> · <a href="docs/spotter-files.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 ## Install
 
