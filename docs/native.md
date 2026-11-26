@@ -20,7 +20,7 @@ swift test           # Swift Testing
 - **Users must be able to build with the Command Line Tools only** (that is how the Homebrew formula installs Spotter):
   - Use `@Local` (Spotter's own wrapper) instead of `@State`. SwiftUI's `@State` is a macro whose plugin ships only with Xcode. `@Environment`, `@Binding`, `@FocusState`, `@AppStorage`, `@Namespace`, `@Observable` and `@Bindable` all work without Xcode.
   - Keep `#Preview` code out of the app target (previews need Xcode too).
-- **Tools version 6.0, platform `.macOS("26.0")`.** With 6.2 the Command Line Tools' build passes a broken plugin-server path, so Swift Testing's macros fail to load. 6.0 builds and tests cleanly and still targets macOS 26.
+- **Tools version 6.0, platform `.macOS("26.0")`.** With 6.2 the Command Line Tools' build passes a broken plugin-server path, so Swift Testing's macros fail to load. 6.0 builds and tests cleanly and still targets macOS 26. The Swift 6.4 Command Line Tools also stopped passing Swift Testing's macro plugin (`plugins/testing`), so `Package.swift` adds `-plugin-path` for the test target only.
 - **Files stay compatible.** The same JSON format and `settings.json`; keys keep their order and unknown fields survive a save (`JSON` is ordered for this reason). `=` expressions run in JavaScriptCore with no page, network or files.
 - **Look and motion** follow [interface-rules.md](interface-rules.md).
 

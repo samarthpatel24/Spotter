@@ -1,6 +1,12 @@
 // swift-tools-version: 6.0
 // Spotter, the native app. Builds with the Command Line Tools alone (`swift build`, `swift test`); Xcode is optional.
+import Foundation
 import PackageDescription
+
+// The Command Line Tools (Swift 6.4) keep Swift Testing's macro plugin in plugins/testing, which their build
+// system doesn't pass to the compiler. Tests only; the app never needs it.
+let testingPlugins = "/Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing"
+let testSettings: [SwiftSetting] = FileManager.default.fileExists(atPath: testingPlugins) ? [.unsafeFlags(["-plugin-path", testingPlugins])] : []
 
 let package = Package(
     name: "Spotter",
@@ -9,6 +15,6 @@ let package = Package(
     targets: [
         // everything that isn't UI: spotter files, settings, sources, values, state, alerts
         .target(name: "SpotterCore"),
-        .testTarget(name: "SpotterCoreTests", dependencies: ["SpotterCore"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "SpotterCoreTests", dependencies: ["SpotterCore"], resources: [.copy("Fixtures")], swiftSettings: testSettings),
     ]
 )
