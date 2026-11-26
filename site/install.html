@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Install Spotter</title>
-<meta name="description" content="Install Spotter with Homebrew, first run, where its files live, the spotter command line, and hook setup for each coding agent.">
+<meta name="description" content="Install Spotter from source, first run, where its files live, the spotter command line, and hook setup for each coding agent.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Spotter">
 <meta property="og:title" content="Install Spotter">
-<meta property="og:description" content="Install Spotter with Homebrew, first run, where its files live, the spotter command line, and hook setup for each coding agent.">
+<meta property="og:description" content="Install Spotter from source, first run, where its files live, the spotter command line, and hook setup for each coding agent.">
 <link rel="canonical" href="https://spotter.sammatrix.in/install">
 <meta property="og:url" content="https://spotter.sammatrix.in/install">
 <meta property="og:image" content="https://spotter.sammatrix.in/media/og.png">
@@ -27,7 +27,7 @@
 <main id="main" class="wrap read">
   <header class="intro">
     <h1>Install Spotter</h1>
-    <p class="lead">Spotter is a macOS menu bar app. One Homebrew command installs it. You don't need Xcode.</p>
+    <p class="lead">Spotter is a macOS menu bar app. One command builds and opens it. You don't need Xcode.</p>
   </header>
 
   <section id="requirements" aria-labelledby="h-req">
@@ -41,10 +41,10 @@
   <section id="install" aria-labelledby="h-install">
     <h2 id="h-install">Install</h2>
     <div class="cmd">
-      <code>brew install samarthpatel24/tap/spotter</code>
-      <button type="button" class="copy" data-copy="brew install samarthpatel24/tap/spotter">Copy</button>
+      <code>git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; app/build.sh &amp;&amp; open app/build/Spotter.app</code>
+      <button type="button" class="copy" data-copy="git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; app/build.sh &amp;&amp; open app/build/Spotter.app">Copy</button>
     </div>
-    <p>The Homebrew formula builds Spotter on your Mac with the Command Line Tools. Nothing needs a paid Apple account.</p>
+    <p>This builds Spotter on your Mac with the Command Line Tools. Nothing needs a paid Apple account. Homebrew (<code>brew install samarthpatel24/tap/spotter</code>) is coming when the repository goes public.</p>
   </section>
 
   <section id="first-run" aria-labelledby="h-first">
@@ -131,8 +131,13 @@ spotter stop dev-server</code></pre>
     <h3>Claude Code as a plugin</h3>
     <p>Claude Code can also get Spotter as a plugin. Spotter then never edits your Claude Code settings. In Claude Code, run:</p>
     <div class="cmd">
-      <code>/plugin install spotter --marketplace samarthpatel24/Spotter</code>
-      <button type="button" class="copy" data-copy="/plugin install spotter --marketplace samarthpatel24/Spotter">Copy</button>
+      <code>/plugin marketplace add samarthpatel24/Spotter</code>
+      <button type="button" class="copy" data-copy="/plugin marketplace add samarthpatel24/Spotter">Copy</button>
+    </div>
+    <p>Then:</p>
+    <div class="cmd">
+      <code>/plugin install spotter@spotter</code>
+      <button type="button" class="copy" data-copy="/plugin install spotter@spotter">Copy</button>
     </div>
     <p>To remove it: <code>/plugin uninstall spotter@spotter</code>.</p>
 

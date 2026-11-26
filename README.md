@@ -10,15 +10,13 @@ Each item is a **spotter**, one small JSON file. Edit it in the app, in any edit
 
 ## Install
 
-```
-brew install samarthpatel24/tap/spotter
-```
-
-Or build it yourself. You need Apple's free Command Line Tools (`xcode-select --install`), not Xcode and not a paid account:
+Build it yourself. You need Apple's free Command Line Tools (`xcode-select --install`), not Xcode and not a paid account:
 
 ```
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && app/build.sh && open app/build/Spotter.app
 ```
+
+Homebrew (`brew install samarthpatel24/tap/spotter`) is coming when the repository goes public.
 
 ## A spotter is one file
 
@@ -34,7 +32,11 @@ One line in the file picks a look: `"look": { "theme": "papaya" }`. The menu bar
 
 ## Coding agents
 
-One hook per agent. Spotter keeps each session's status and what it's waiting on, never your prompts.
+Spotter keeps each session's status and what it's waiting on, never your prompts.
+
+**Today:** Claude Code, through its plugin. In Claude Code run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`.
+
+**With the native app (in progress):** one hook per agent.
 
 | Agent | Hook | From the menu bar |
 | --- | --- | --- |

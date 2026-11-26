@@ -255,8 +255,9 @@ details.file[open] > summary { margin-bottom: 12px; }
   padding: 0;
   font-size: 15px;
   word-break: normal;
-  white-space: nowrap;
+  white-space: normal;   /* long commands wrap at spaces, so the Copy button stays in view */
 }
+.cmd .copy { flex: none; }
 
 pre.code {
   margin: 14px 0 18px;
