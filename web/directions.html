@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spotter directions</title>
+<title>Spotter themes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -12,172 +12,27 @@
 <style>
 /* Eight directions for the whole app. Each one restyles the same markup: a menu bar, a popover and the Spotter window.
    These go past what a look may change (shape, structure, motion), which is the point: they are choices for the base, not looks */
-.pick-now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 24px;padding:12px 16px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--line)}
-.pick-now b{font-size:var(--t-head)}.pick-now span{color:var(--fg-3);font-size:var(--t-sec)}
 .dir{margin:0 0 40px}
 .dir-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 6px}
 .dir-h .letter{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--surface-2);font-weight:700;font-size:var(--t-sec)}
 .dir-h h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
-.dir-h .btn{margin-left:auto}
 .dir>p{max-width:70ch;margin:0 0 10px;color:var(--fg-2)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 20px;margin:0 0 14px;padding:0;list-style:none;font-size:var(--t-sec);color:var(--fg-2)}
 .facts b{color:var(--fg);font-weight:600}
-.dir[aria-current=true] .dstage{box-shadow:0 0 0 2px var(--accent)}
 /* the stage: a slice of desktop with the menu bar, a popover and the window */
 .dstage{position:relative;overflow:hidden;border-radius:14px;background:var(--wall);box-shadow:0 0 0 .5px var(--line-2);color:var(--fg)}
-.dstage .mbar{border-radius:0}
-.dstage .mbar .apps{display:flex;gap:16px;padding:0 6px;font-weight:500}.dstage .mbar .apps b{font-weight:700}
-.dstage .mbar .items{display:flex;align-items:center;gap:2px;margin-left:auto}
-.dstage .mbar .clock{padding:0 6px 0 10px;font-variant-numeric:tabular-nums}
-.scene{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px;padding:12px 24px 28px}
+.scene{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px;padding:28px 24px}
 .scene .pop{width:340px;flex:none}
-.scene .pop .pop-b{padding-bottom:8px}
-.hw{width:380px;max-width:100%;flex:none;overflow:hidden;border-radius:12px;background:var(--bg-solid);box-shadow:var(--shadow)}
-.hw-t{display:flex;align-items:center;justify-content:center;height:30px;font-size:var(--t-sec);font-weight:600;color:var(--fg-2);position:relative}
-.hw-t .lights{top:10px;left:12px}.hw-t .lights i{width:10px;height:10px}
-.hw-h{display:flex;align-items:center;gap:10px;padding:8px 16px 8px}
-.hw-h>div{flex:1}.hw-h b{display:block;font-size:var(--t-head)}.hw-h small{font-size:var(--t-sec);color:var(--fg-3)}
-.hw ul{margin:0;padding:0 8px 10px;list-style:none}
-.hw li{display:flex;align-items:center;gap:10px;height:46px;padding:0 8px;border-radius:9px}
-.hw li+li{box-shadow:0 -.5px 0 var(--line)}
-.hw li>div{flex:1;min-width:0}.hw li b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw li small{display:block;font-size:var(--t-sec);color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw li .fig{font-size:var(--t-body)}
-.hw li .state{min-width:76px;justify-content:flex-end}
-.hw .appicon{--s:30px}
+.hw{display:flex;flex-direction:column;width:520px;max-width:100%;height:440px;flex:none;overflow:hidden;border-radius:12px;background:var(--bg-solid);box-shadow:var(--shadow)}
+.hw-t{position:relative;display:flex;flex:none;align-items:center;justify-content:center;height:28px;font-size:var(--t-sec);font-weight:600;color:var(--fg-2)}
+.hw-t .lights{top:9px;left:12px}.hw-t .lights i{width:10px;height:10px}
+.hw iframe{flex:1;width:100%;border:0}
+:is([data-theme=instrument],[data-theme=editorial],[data-theme=terminal],[data-theme=swiss]).hw{border-radius:0}[data-theme=glass].hw{border-radius:20px}[data-theme=soft].hw{border-radius:22px}
 
-/* B · Instrument */
-.dstage.sp[data-d=instrument][data-appearance]{--wall:#07080a;--bg:#111316;--bg-solid:#111316;--surface:#181b1f;--surface-2:#20242a;--line:#2a2f36;--line-2:#3a4048;--fg:#ece9e2;--fg-2:#b9b5ac;--fg-3:#8f8b82;--accent:#ffb000;--accent-fg:#111316;--best:#ffb000;--good:#7bd88f;--warn:#ffb000;--bad:#ff6a5f;--run:#6cb6ff;--font-fig:'JetBrains Mono',ui-monospace,monospace;--case:uppercase;--track:.1em;--blur:0px;--shadow:0 0 0 1px #2a2f36}
-[data-d=instrument] :is(.pop,.hw,.btn,.sym,.pill){border-radius:2px!important;corner-shape:round!important}
-[data-d=instrument] .pop-b{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:0 12px 12px;padding:0!important;background:var(--line);box-shadow:0 0 0 1px var(--line)}
-[data-d=instrument] .pop-b>.blk{border:0!important;border-radius:0;background:var(--bg-solid);padding:10px}
-[data-d=instrument] .pop-b>.wide{grid-column:1/-1}
-[data-d=instrument] .val{flex-direction:column-reverse;align-items:flex-start;gap:4px;padding:0}
-[data-d=instrument] .val .k{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-3)}
-[data-d=instrument] .val .fig{font-weight:500;font-size:28px;letter-spacing:0}
-[data-d=instrument] :is(.cap,.tbl th){font-size:10px;letter-spacing:.12em}
-[data-d=instrument] .state::before{border-radius:1px;box-shadow:0 0 6px currentColor}
-[data-d=instrument] .track{height:6px;border-radius:0;background:repeating-linear-gradient(90deg,var(--surface-2) 0 6px,transparent 6px 8px)}
-[data-d=instrument] .track>i{border-radius:0;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
-[data-d=instrument] .track>b{display:none}
-[data-d=instrument] .btn{background:none;box-shadow:inset 0 0 0 1px var(--line-2);font:500 10px var(--font-fig);letter-spacing:.1em}
-[data-d=instrument] .sym{background:none!important;box-shadow:inset 0 0 0 1px var(--line-2)!important}.dstage[data-d] .sym svg{filter:none}
-[data-d=instrument] .sym svg{color:var(--accent)!important}
-[data-d=instrument] .mbar{background:#000;color:#ece9e2;font-family:'JetBrains Mono',monospace;font-size:12px}
-[data-d=instrument] .hw li .fig{font-size:13px}
-
-/* C · Editorial */
-.dstage.sp[data-d=editorial][data-appearance]{--wall:#e7dfcf;--bg:#fbf8f1;--bg-solid:#fbf8f1;--surface:#f2ece0;--surface-2:#e9e1d1;--line:#d8cfbd;--line-2:#1b1a17;--fg:#1b1a17;--fg-2:#3e3a33;--fg-3:#675f53;--accent:#c8102e;--accent-fg:#fff;--best:#c8102e;--good:#1d5e3a;--warn:#875700;--bad:#c8102e;--run:#1b1a17;--font:'Iowan Old Style','Palatino',Georgia,serif;--font-fig:'Iowan Old Style','Palatino',Georgia,serif;--blur:0px;--shadow:0 24px 40px -24px rgba(70,45,10,.45),0 0 0 1px #d8cfbd}
-[data-d=editorial] :is(.pop,.hw,.btn,.pill){border-radius:0!important;corner-shape:round!important}
-[data-d=editorial] .pop-h{margin:0 16px;padding:14px 0 10px;border-bottom:3px double var(--fg)}
-[data-d=editorial] .pop-t{font-size:22px;font-weight:600;letter-spacing:-.01em}
-[data-d=editorial] .pop-s{font-style:italic}
-[data-d=editorial] .sym{display:none}
-[data-d=editorial] .pop-b{padding:0 8px}
-[data-d=editorial] .blk+.blk{border-top:1px solid var(--fg)}
-[data-d=editorial] :is(.cap,.tbl th){font-variant:small-caps;text-transform:lowercase;font-size:13px;letter-spacing:.06em;color:var(--fg-2);font-weight:600}
-[data-d=editorial] .val .fig{font-weight:400;font-size:32px}
-[data-d=editorial] .state{font-style:italic;font-weight:500}.dstage[data-d=editorial] .state::before{display:none}
-[data-d=editorial] .chart .area{display:none}[data-d=editorial] .chart .line{stroke:var(--fg);stroke-width:1.4}
-[data-d=editorial] .track{height:3px;border-radius:0;background:var(--line)}[data-d=editorial] .track>i{border-radius:0;background:var(--fg)}
-[data-d=editorial] .btn{background:none;box-shadow:inset 0 0 0 1px var(--fg)}
-[data-d=editorial] .pill{background:none;color:var(--fg);font-style:italic;text-transform:none}
-[data-d=editorial] .mbar{background:#fbf8f1;color:#1b1a17;border-bottom:1px solid #1b1a17;font-family:var(--font)}
-[data-d=editorial] .hw-h,.dstage[data-d=editorial] .hw ul{padding-left:16px;padding-right:16px}
-
-/* D · Glass */
-.dstage.sp[data-d=glass][data-appearance]{--wall:radial-gradient(at 10% 10%,#8b5cf6 0,transparent 50%),radial-gradient(at 90% 20%,#22d3ee 0,transparent 45%),radial-gradient(at 60% 100%,#fb7185 0,transparent 50%),#6d5bd0;
- --bg:rgba(255,255,255,.46);--bg-solid:rgba(255,255,255,.5);--surface:rgba(255,255,255,.4);--surface-2:rgba(255,255,255,.62);--line:rgba(255,255,255,.55);--line-2:rgba(255,255,255,.8);--fg:#121218;--fg-2:#2b2b36;--fg-3:#474757;--accent:#4f3cff;--best:#6d28d9;--good:#0f7a3d;--warn:#8a5300;--bad:#c81e3a;--run:#2a3bd6;--font:ui-rounded,-apple-system,sans-serif;--font-fig:ui-rounded,-apple-system,sans-serif;--blur:36px;
- --shadow:0 30px 60px -24px rgba(30,15,90,.55),inset 0 1px 0 rgba(255,255,255,.85),0 0 0 .5px rgba(255,255,255,.7)}
-[data-d=glass] :is(.pop,.hw){border-radius:28px!important}
-[data-d=glass] .hw{-webkit-backdrop-filter:blur(36px) saturate(1.8);backdrop-filter:blur(36px) saturate(1.8);background:var(--bg)}
-[data-d=glass] .pop-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px!important}[data-d=glass] .pop-b>.wide{grid-column:1/-1}
-[data-d=glass] .pop-b>.blk{border:0!important;border-radius:18px;background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-[data-d=glass] .val{flex-direction:column-reverse;align-items:flex-start;gap:2px;padding:4px 6px}
-[data-d=glass] .val .fig{font-weight:700;font-size:30px}
-[data-d=glass] .btn{border-radius:999px!important;background:rgba(255,255,255,.6)}
-[data-d=glass] .pop-f{border-top:0}
-[data-d=glass] .mbar{background:rgba(255,255,255,.3);color:#121218;-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
-[data-d=glass] .mbar .bi{background:rgba(255,255,255,.35);border-radius:999px}
-[data-d=glass] .hw li{border-radius:14px}[data-d=glass] .hw li+li{box-shadow:none}
-
-/* E · Terminal */
-.dstage.sp[data-d=terminal][data-appearance]{--wall:#000;--bg:#050805;--bg-solid:#050805;--surface:#0b140b;--surface-2:#122412;--line:#173217;--line-2:#24552b;--fg:#86ffa3;--fg-2:#5bd77a;--fg-3:#45a85d;--accent:#86ffa3;--accent-fg:#050805;--best:#e8ff86;--good:#86ffa3;--warn:#ffd36b;--bad:#ff7b72;--run:#7dd3ff;
- --font:'JetBrains Mono',ui-monospace,monospace;--font-fig:'JetBrains Mono',ui-monospace,monospace;--font-code:'JetBrains Mono',ui-monospace,monospace;--blur:0px;--shadow:0 0 0 1px #24552b;font-size:12px}
-[data-d=terminal] :is(.pop,.hw,.btn,.pill,.sym){border-radius:0!important;corner-shape:round!important}
-[data-d=terminal] .pop-t::before{content:"$ ";color:var(--fg-3)}
-[data-d=terminal] .pop-t,.dstage[data-d=terminal] .hw-h b{font-size:13px;font-weight:700}
-[data-d=terminal] .sym{background:none!important;box-shadow:none!important;width:auto!important}[data-d=terminal] .sym svg{color:var(--fg)!important}
-[data-d=terminal] .state::before{content:"[";width:auto;height:auto;border-radius:0;background:none}[data-d=terminal] .state::after{content:"]"}[data-d=terminal] .state{gap:1px}
-[data-d=terminal] :is(.cap,.tbl th)::before{content:"# ";color:var(--fg-3)}
-[data-d=terminal] .blk+.blk{border-top:1px dashed var(--line-2)}
-[data-d=terminal] .val .fig{font-weight:500;font-size:22px;letter-spacing:0}
-[data-d=terminal] .track{height:8px;border-radius:0;background:repeating-linear-gradient(90deg,var(--surface-2) 0 5px,transparent 5px 7px)}
-[data-d=terminal] .track>i{border-radius:0;background:repeating-linear-gradient(90deg,var(--accent) 0 5px,transparent 5px 7px)}[data-d=terminal] .track>b{display:none}
-[data-d=terminal] .chart .area{display:none}[data-d=terminal] .chart .grid{stroke-dasharray:2 3}
-[data-d=terminal] .btn{background:none;padding:0 4px;color:var(--fg)}[data-d=terminal] .btn::before{content:"["}[data-d=terminal] .btn::after{content:"]"}
-[data-d=terminal] .pill{background:none;padding:0}
-[data-d=terminal] .appicon{display:none}
-[data-d=terminal] .mbar{background:#000;color:#86ffa3;font:500 12px 'JetBrains Mono',monospace}
-
-/* F · Swiss */
-.dstage.sp[data-d=swiss][data-appearance]{--wall:#ececec;--bg:#fff;--bg-solid:#fff;--surface:#f2f2f2;--surface-2:#e6e6e6;--line:#000;--line-2:#000;--fg:#000;--fg-2:#111;--fg-3:#555;--accent:#ff2d20;--accent-fg:#fff;--best:#e3170a;--good:#000;--warn:#000;--bad:#e3170a;--run:#000;--blur:0px;--shadow:0 0 0 2px #000}
-[data-d=swiss] :is(.pop,.hw,.btn,.pill,.sym){border-radius:0!important;corner-shape:round!important}
-[data-d=swiss] .pop-t{font-size:22px;font-weight:800;letter-spacing:-.03em}
-[data-d=swiss] .sym{background:#000!important;box-shadow:none!important}[data-d=swiss] .sym svg{color:#fff!important}
-[data-d=swiss] .pop-b{padding:0 12px}
-[data-d=swiss] .blk,.dstage[data-d=swiss] .blk+.blk{border-top:3px solid #000;border-radius:0;padding:8px 0 12px}
-[data-d=swiss] .val{padding:0}
-[data-d=swiss] :is(.cap,.tbl th,.val .k){font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:#000}
-[data-d=swiss] .val .fig{font-weight:800;font-size:44px;letter-spacing:-.05em}
-[data-d=swiss] .tbl td{border-top:1px solid #000}
-[data-d=swiss] .state::before{border-radius:0;width:9px;height:9px}[data-d=swiss] .state{color:#000}[data-d=swiss] .state.live::before{background:#e3170a}
-[data-d=swiss] .track{height:12px;border-radius:0;background:#e6e6e6}[data-d=swiss] .track>i{border-radius:0;background:#000}[data-d=swiss] .track>b{background:#fff;width:2px}
-[data-d=swiss] .chart .area{display:none}[data-d=swiss] .chart .line{stroke:#000;stroke-width:2.5}[data-d=swiss] .chart :is(.mark-best,.mark-now){fill:#e3170a;stroke:none}
-[data-d=swiss] .btn{background:#000;color:#fff;font-weight:700}[data-d=swiss] .btn.ghost{background:none;color:#000;text-decoration:underline;text-underline-offset:3px}
-[data-d=swiss] .pop-f{border-top:3px solid #000}
-[data-d=swiss] .mbar{background:#fff;color:#000;border-bottom:2px solid #000;font-weight:700}
-[data-d=swiss] .hw li+li{box-shadow:0 -1px 0 #000}[data-d=swiss] .hw li .fig{font-size:15px;letter-spacing:-.02em}
-
-/* G · Soft */
-.dstage.sp[data-d=soft][data-appearance]{--wall:linear-gradient(160deg,#ffe4d6,#f6e7ff 60%,#dff3ff);--bg:#fffaf6;--bg-solid:#fffaf6;--surface:#fff0e6;--surface-2:#ffe5d6;--line:#f2dccc;--line-2:#e8c9b2;--fg:#3a2a22;--fg-2:#5b463a;--fg-3:#80665a;--accent:#ff8a65;--accent-fg:#3a1d12;--best:#7c3fc4;--good:#23764b;--warn:#9a5806;--bad:#c0392f;--run:#2a62c4;
- --font:ui-rounded,-apple-system,sans-serif;--font-fig:ui-rounded,-apple-system,sans-serif;--blur:0px;--shadow:0 22px 44px -22px rgba(140,70,30,.38),0 0 0 .5px #f2dccc}
-[data-d=soft] :is(.pop,.hw){border-radius:26px!important}
-[data-d=soft] .pop-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px!important}
-[data-d=soft] .pop-b>.blk{border:0!important;border-radius:18px;padding:10px 12px}
-[data-d=soft] .pop-b>.wide{grid-column:1/-1}
-[data-d=soft] .pop-b>.blk:nth-child(1){background:#e3f6ea}[data-d=soft] .pop-b>.blk:nth-child(2){background:#efe8ff}[data-d=soft] .pop-b>.blk:nth-child(3){background:#fff0cc}[data-d=soft] .pop-b>.blk:nth-child(4){background:#e3f0ff}[data-d=soft] .pop-b>.blk:nth-child(5){background:#ffe6dd}
-[data-d=soft] .val{flex-direction:column-reverse;align-items:flex-start;gap:2px;padding:0}
-[data-d=soft] .val .fig{font-weight:700;font-size:30px}
-[data-d=soft] .track{height:10px;background:rgba(58,42,34,.1)}
-[data-d=soft] .btn{border-radius:999px!important;background:#ffe5d6}[data-d=soft] .btn.ghost{background:none}
-[data-d=soft] .sym{background:color-mix(in srgb,var(--c) 20%,#fff)!important;box-shadow:none!important;border-radius:10px!important}
-[data-d=soft] .sym svg{color:color-mix(in srgb,var(--c) 75%,#000)!important}
-[data-d=soft] .pop-f{border-top:0}
-[data-d=soft] .mbar{background:rgba(255,250,246,.8);color:#3a2a22}[data-d=soft] .mbar .bi{border-radius:999px}
-[data-d=soft] .hw li{border-radius:14px}[data-d=soft] .hw li+li{box-shadow:none}[data-d=soft] .hw li:nth-child(2){background:#fff0cc}
-
-/* H · Quiet */
-.dstage.sp[data-d=quiet][data-appearance]{--wall:#dcdcd6;--bg:#efefea;--bg-solid:#efefea;--surface:#e6e6e0;--surface-2:#dcdcd5;--line:#cdcdc5;--line-2:#b9b9b0;--fg:#262624;--fg-2:#41413c;--fg-3:#5d5d56;--accent:#262624;--accent-fg:#efefea;--best:#262624;--good:#262624;--warn:#262624;--bad:#262624;--run:#262624;--blur:0px;--shadow:0 0 0 1px #cdcdc5}
-[data-d=quiet] .dstage *{animation:none!important;transition:none!important}
-[data-d=quiet] :is(.pop,.hw){border-radius:6px!important;corner-shape:round!important}
-[data-d=quiet] .sym{background:none!important;box-shadow:none!important}[data-d=quiet] .sym svg{color:var(--fg-2)!important}
-[data-d=quiet] .val .fig{font-weight:300;font-size:30px}
-[data-d=quiet] .fig.is-best{text-decoration:underline 1.5px;text-underline-offset:6px}
-[data-d=quiet] .state{font-weight:500}
-[data-d=quiet] .state.warn::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
-[data-d=quiet] .state.bad::before{border-radius:1px}
-[data-d=quiet] .state.run::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px currentColor}
-[data-d=quiet] .chart .area{display:none}[data-d=quiet] .chart .line{stroke:var(--fg);stroke-width:1.2}
-[data-d=quiet] .track{height:2px}[data-d=quiet] .track>b{display:none}
-[data-d=quiet] .btn{background:none;box-shadow:inset 0 0 0 1px var(--line-2)}
-[data-d=quiet] .pill{background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--fg)}
-[data-d=quiet] .mbar{background:#efefea;color:#262624}
-[data-d=quiet] .mbar .dot,.dstage[data-d=quiet] .mbar .badge{background:#262624!important;color:#efefea}
-/* the square directions keep every rule square, and value figures (not table figures) carry the size */
-.dstage:is([data-d=instrument],[data-d=editorial],[data-d=terminal],[data-d=swiss],[data-d=quiet]) :is(.blk,.hw li){border-radius:0!important;corner-shape:round!important}
-[data-d=swiss] .state::before{animation:none!important}
-[data-d=quiet] .appicon,[data-d=editorial] .appicon{filter:grayscale(1)}
+/* the desktop behind each preview (not part of the theme) */
+.dstage[data-d=instrument]{--wall:#07080a}.dstage[data-d=editorial]{--wall:#e7dfcf}.dstage[data-d=terminal]{--wall:#000}.dstage[data-d=swiss]{--wall:#ececec}.dstage[data-d=quiet]{--wall:#dcdcd6}
+.dstage[data-d=glass]{--wall:radial-gradient(at 10% 10%,#8b5cf6 0,transparent 50%),radial-gradient(at 90% 20%,#22d3ee 0,transparent 45%),radial-gradient(at 60% 100%,#fb7185 0,transparent 50%),#6d5bd0}
+.dstage[data-d=soft]{--wall:linear-gradient(160deg,#ffe4d6,#f6e7ff 60%,#dff3ff)}
 @media (max-width:760px){.scene .pop,.hw{width:100%}}
 </style>
 </head>
@@ -185,9 +40,8 @@
 <header class="pagebar" id="pagebar"></header>
 <main class="page">
 <section id="directions">
- <h2>Directions</h2>
- <p class="lede">Eight ways the whole app could look, from what you have now to far away from it. Each one restyles the same three things: the menu bar, a popover and the Spotter window. These change shape, structure and motion, not only colour, so they are choices for the base look, not extra looks. Tell me a letter, or mix parts of a few, and I’ll carry it through <code>spotter.css</code> and the Mac app.</p>
- <div class="pick-now"><b id="pick-now">No pick yet</b><span>Saved in this browser. Picks here change nothing else.</span></div>
+ <h2>App themes</h2>
+ <p class="lede">Eight themes for the app itself: the popovers, the quick switcher, banners and the Spotter window. The menu bar is not themed; it stays as macOS draws it. Each preview below is a real popover and the real Spotter window in that theme. Pick one in the app from the Spotter window’s <b>Theme</b> button (it is saved as <code>"theme"</code> in <code>settings.json</code>). A spotter that sets its own look keeps its colours inside the theme’s shapes.</p>
  <div id="dirs"></div>
 </section>
 </main>
@@ -196,55 +50,45 @@
 <script>
 const DIRS=[
  ['native','A','Native','What you have: macOS materials, SF, translucent popover, quiet colour. Disappears into the system.',null,
-  [['Type','SF Pro, plain figures'],['Colour','System greys, blue accent, light and dark'],['Shape','Continuous corners, hairlines between blocks'],['Motion','Small fades and rises'],['Best for','Everyone; feels built by Apple']]],
+  [['Type','SF Pro, plain figures'],['Colour','System greys, blue accent, light and dark'],['Shape','Continuous corners, hairlines between blocks'],['Motion','Small fades and rises (the app’s usual)'],['Best for','Everyone; feels built by Apple']]],
  ['instrument','B','Instrument','An engineering panel: dark, gridded, everything measured. Blocks become cells in a grid, figures are monospaced, the one colour is amber.','dark',
-  [['Type','JetBrains Mono figures, tracked caps labels'],['Colour','Graphite with amber; LEDs for state'],['Shape','2 px corners, cells with 1 px gutters, segmented bars'],['Motion','Almost none: values tick, no rises'],['Best for','Training runs, servers, dashboards']]],
+  [['Type','JetBrains Mono figures, tracked caps labels'],['Colour','Graphite with amber; LEDs for state'],['Shape','2 px corners, cells with 1 px gutters, segmented bars'],['Motion','The app’s usual fades and rises'],['Best for','Training runs, servers, dashboards']]],
  ['editorial','C','Editorial','A sports page. Warm paper, serif figures, ink rules and small capitals. Reads like a printed results table, not an app.','light',
-  [['Type','Iowan Old Style throughout, small caps'],['Colour','Paper and ink, one red for best'],['Shape','Square, double rule under the title, no icon tiles'],['Motion','Page-like: no motion beyond fades'],['Best for','Reading, writing, calm daily use']]],
+  [['Type','Iowan Old Style throughout, small caps'],['Colour','Paper and ink, one red for best'],['Shape','Square, double rule under the title, no icon tiles'],['Motion','The app’s usual fades and rises'],['Best for','Reading, writing, calm daily use']]],
  ['glass','D','Glass','Bold translucency: the popover and window float as frosted panes over the wallpaper, blocks are rounded cards, type is rounded and large.','light',
-  [['Type','SF Rounded, big bold figures'],['Colour','Takes the wallpaper’s colour; indigo accent'],['Shape','28 px panes, 18 px cards, pill buttons'],['Motion','Springy lifts and depth'],['Best for','A showpiece; visionOS feel']]],
+  [['Type','SF Rounded, big bold figures'],['Colour','Takes the wallpaper’s colour; indigo accent'],['Shape','28 px panes, 18 px cards, pill buttons'],['Motion','The app’s usual fades and rises'],['Best for','A showpiece; visionOS feel']]],
  ['terminal','E','Terminal','A green-screen shell. Everything is monospaced text, labels are comments, state sits in brackets, bars are made of blocks.','dark',
-  [['Type','JetBrains Mono only, 12 px'],['Colour','Phosphor green on black, amber and red for state'],['Shape','Square, dashed rules, [ buttons ]'],['Motion','None, or a typed-in reveal'],['Best for','Developers; pairs with Claude Code']]],
+  [['Type','JetBrains Mono only, 12 px'],['Colour','Phosphor green on black, amber and red for state'],['Shape','Square, dashed rules, [ buttons ]'],['Motion','The app’s usual fades and rises'],['Best for','Developers; pairs with Claude Code']]],
  ['swiss','F','Swiss','International style: white, black and one red. Huge heavy figures, thick black rules, a hard grid, no shadows.','light',
-  [['Type','SF heavy, 44 px figures, tight tracking'],['Colour','Black and white, red for live and best'],['Shape','Square, 3 px rules, 2 px outline'],['Motion','Hard cuts, no easing'],['Best for','Bold, poster-like, very legible']]],
+  [['Type','SF heavy, 44 px figures, tight tracking'],['Colour','Black and white, red for live and best'],['Shape','Square, 3 px rules, 2 px outline'],['Motion','The app’s usual fades and rises'],['Best for','Bold, poster-like, very legible']]],
  ['soft','G','Soft','Friendly and warm: pastel cards in a grid, rounded type, tinted icons, pill buttons. Each block gets its own colour.','light',
-  [['Type','SF Rounded, chunky figures'],['Colour','Cream with mint, lavender, butter, sky, peach'],['Shape','26 px window, 18 px cards, pills'],['Motion','Bouncy, playful arrivals'],['Best for','Personal spotters: routines, timers, habits']]],
+  [['Type','SF Rounded, chunky figures'],['Colour','Cream with mint, lavender, butter, sky, peach'],['Shape','26 px window, 18 px cards, pills'],['Motion','The app’s usual fades and rises'],['Best for','Personal spotters: routines, timers, habits']]],
  ['quiet','H','Quiet','Like e-ink: greys only, light figures, no motion. State is carried by shape (filled, ring, half, square) instead of colour.','light',
   [['Type','SF light figures'],['Colour','None: warm greys only'],['Shape','Small corners, plain glyphs, thin bars'],['Motion','None at all'],['Best for','Focus, colour-blind use, low distraction']]]];
 
 const ys=[.648,.664,.69,.705,.721,.741,.762,.784];
-const scene=()=>`
- <nav class="mbar"><span class="apps" aria-hidden="true"><b>Finder</b><span>File</span><span>Edit</span><span>View</span></span><span class="items">
-  <span class="bi">${I.chart}<span class="n">0.784</span><span class="sliver"><i style="width:68%"></i></span></span>
-  <span class="bi warn">${I.agent}<span class="n">2</span><span class="dot"></span></span>
-  <span class="bi bad">${I.branch}<span class="l">FAILED</span><span class="dot"></span></span>
-  <span class="bi">${I.chat}<span class="badge">3</span></span>
-  <span class="bi">${I.logo}</span></span><span class="clock">Thu 21:40</span></nav>
+const scene=(id,appear)=>{const th=`data-look="system" data-theme="${id}"${appear?` data-appearance="${appear}"`:''}`;return`
  <div class="scene">
-  <div class="pop"><div class="pop-h">${sym('chart',32)}<div><h3 class="pop-t">Reranker fine-tune</h3><p class="pop-s">Epoch 2 of 3 · step 4,120 of 6,000</p></div><span class="state live">Live</span></div>
+  <div class="pop sp" ${th}><div class="pop-h">${sym('chart',32)}<div><h3 class="pop-t">Reranker fine-tune</h3><p class="pop-s">Epoch 2 of 3 · step 4,120 of 6,000</p></div><span class="state live">Live</span></div>
    <div class="pop-b">
-    ${blk('','',val('MRR','0.784',{sub:'best so far',cls:'is-best'}),'v')}${blk('','',val('Loss','0.318',{sub:'−0.012 in 10 min',cls:'is-good'}),'v')}
-    ${blk('Progress','68%',track(68,[33,66])+`<div class="meta"><span>ETA <b>22:18</b></span><span><b>38</b> min left</span></div>`,'wide')}
-    ${blk('MRR by eval','8 evals',chart(ys,{w:300,h:84,label:'MRR'}),'wide')}
-    ${blk('Stages','',`<table class="tbl"><thead><tr><th>Stage</th><th class="r">Now</th><th class="r">Best</th></tr></thead><tbody>
-     <tr><td>Eval</td><td class="r">${fig('0:19','sm is-best')}</td><td class="r">0:21</td></tr><tr><td>Train</td><td class="r">${fig('1:18','sm is-run')}</td><td class="r">1:47</td></tr><tr><td>Save</td><td class="r"><span class="pill good">done</span></td><td class="r">0:04</td></tr></tbody></table>`,'wide')}
+    <section class="blk v" data-type="value">${val('MRR','0.784',{sub:'best so far',cls:'is-best'})}</section><section class="blk v" data-type="value">${val('Loss','0.318',{sub:'−0.012 in 10 min',cls:'is-good'})}</section>
+    <section class="blk" data-type="progress"><div class="blk-h"><span class="cap">Progress</span><span>68%</span></div>${track(68,[33,66])}<div class="meta"><span>ETA <b>22:18</b></span><span><b>38</b> min left</span></div></section>
+    <section class="blk" data-type="chart"><div class="blk-h"><span class="cap">MRR by eval</span><span>8 evals</span></div>${chart(ys,{w:300,h:84,label:'MRR'})}</section>
+    <section class="blk" data-type="table"><div class="blk-h"><span class="cap">Stages</span><span></span></div><table class="tbl"><thead><tr><th>Stage</th><th class="r">Now</th><th class="r">Best</th></tr></thead><tbody>
+     <tr><td>Eval</td><td class="r">${fig('0:19','sm is-best')}</td><td class="r">0:21</td></tr><tr><td>Train</td><td class="r">${fig('1:18','sm is-run')}</td><td class="r">1:47</td></tr><tr><td>Save</td><td class="r"><span class="pill good">done</span></td><td class="r">0:04</td></tr></tbody></table></section>
    </div>
    <div class="pop-f"><button class="btn" type="button">Edit</button><button class="btn ghost" type="button">File</button><span class="pop-meta">run 2 s ago · every 5 s</span></div></div>
-  <div class="hw"><div class="hw-t"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>Spotter</div>
-   <div class="hw-h">${appIcon(undefined,30)}<div><b>Spotter</b><small>4 spotters · 2 need a look</small></div></div>
-   <ul>${[['chart','Reranker fine-tune','Epoch 2 · 38 min left','0.784','live','Live','⌥1'],['agent','Claude Code','docs-site wants to run a command','2','warn','Needs you','⌥2'],['branch','CI · api main','Failed on main, 4 min ago','2:41','bad','Failed','⌥3'],['timer','Focus','2 of 6 laps today','18:20','run','Running','⌥4']]
-    .map(([ic,n,s,v,c,w,k])=>`<li>${sym(ic,28)}<div><b>${n}</b><small>${s}</small></div>${fig(v)}<span class="state ${c}">${w}</span><kbd>${k}</kbd></li>`).join('')}</ul></div>
- </div>`;
+  <div class="hw sp" ${th}><div class="hw-t"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>Spotter</div><iframe src="home.html?preview=${id}" title="The Spotter window in this theme" loading="lazy"></iframe></div>
+ </div>`};
 
-let PICK='';try{PICK=localStorage.getItem('spotter-direction')||''}catch{}
-function draw(){$('#dirs').innerHTML=DIRS.map(([id,L,name,idea,mode,facts])=>`<article class="dir" id="d-${id}" aria-current="${PICK===id}">
-  <div class="dir-h"><span class="letter">${L}</span><h3>${name}</h3><button class="btn${PICK===id?' pri':''}" type="button" data-pick="${id}" aria-pressed="${PICK===id}">${PICK===id?'Picked':'Pick '+L}</button></div>
+function draw(){$('#dirs').innerHTML=DIRS.map(([id,L,name,idea,mode,facts])=>`<article class="dir" id="d-${id}">
+  <div class="dir-h"><span class="letter">${L}</span><h3>${name}</h3></div>
   <p>${idea}</p><ul class="facts">${facts.map(([k,v])=>`<li><b>${k}:</b> ${v}</li>`).join('')}</ul>
-  <div class="dstage sp" data-look="system" data-d="${id}" data-appearance="${mode||document.body.dataset.appearance}">${scene()}</div></article>`).join('');
- const p=DIRS.find(d=>d[0]===PICK);$('#pick-now').textContent=p?`Picked: ${p[1]} · ${p[2]}`:'No pick yet';onAppear()}
+  <div class="dstage" data-d="${id}">${scene(id,id==='native'?document.body.dataset.appearance:'')}</div></article>`).join('')}
+/* Native follows the page's light/dark switch; the window preview inside follows the system */
 window.onAppear=()=>{const dark=document.body.dataset.appearance==='dark'||document.body.dataset.appearance==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches;
- const n=$('[data-d=native]');if(n){n.dataset.appearance=document.body.dataset.appearance;n.querySelector('.mbar').classList.toggle('dark',dark);n.style.setProperty('--wall',dark?'radial-gradient(at 15% 0%,#1f2a44 0,transparent 55%),radial-gradient(at 90% 100%,#3a2620 0,transparent 55%),#16171b':'radial-gradient(at 15% 0%,#c3d3ee 0,transparent 55%),radial-gradient(at 90% 100%,#efd2c2 0,transparent 55%),#e3e4ea')}};
-$('#dirs').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;PICK=PICK===b.dataset.pick?'':b.dataset.pick;try{localStorage.setItem('spotter-direction',PICK)}catch{}draw()});
+ const n=$('[data-d=native]');if(!n)return;n.querySelectorAll('[data-theme]').forEach(e=>e.dataset.appearance=document.body.dataset.appearance);
+ n.style.setProperty('--wall',dark?'radial-gradient(at 15% 0%,#1f2a44 0,transparent 55%),radial-gradient(at 90% 100%,#3a2620 0,transparent 55%),#16171b':'radial-gradient(at 15% 0%,#c3d3ee 0,transparent 55%),radial-gradient(at 90% 100%,#efd2c2 0,transparent 55%),#e3e4ea')};
 pageBar(DIRS.map(([id,L,n])=>['d-'+id,`${L} ${n}`]));
 draw();
 </script>

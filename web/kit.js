@@ -202,7 +202,7 @@ function callBar(bi,{tone='warn',hop=true,peek='',badge}={}){if(!bi)return;
 const CALLS=[['Loss above 2','train',{tone:'warn',peek:'Loss 2.41'}],['Claude needs you','claude',{tone:'warn',peek:'Needs you'}],['New WhatsApp message','wa',{tone:'run',peek:'Priya',badge:4}],['Build failed','ci',{tone:'bad',peek:'Failed'}],['New best','train',{tone:'good',hop:false,peek:'Best 0.721'}]];
 
 /* ---------- page chrome shared by the three pages ---------- */
-const PAGES=[['system.html','Components'],['app.html','App screens'],['brand.html','Brand'],['directions.html','Directions']];
+const PAGES=[['system.html','Components'],['app.html','App screens'],['brand.html','Brand'],['directions.html','Themes']];
 function pageBar(sections){const here=location.pathname.split('/').pop()||'system.html';
  $('#pagebar').innerHTML=`<h1>Spotter</h1><nav class="pages" aria-label="Pages">${PAGES.map(([h,t])=>`<a href="${h}"${h===here?' aria-current="page"':''}>${t}</a>`).join('')}</nav>
  <nav class="secs" aria-label="Sections">${sections.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</nav>
