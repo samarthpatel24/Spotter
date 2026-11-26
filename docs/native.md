@@ -28,13 +28,56 @@ swift test           # Swift Testing
 
 | Phase | What | Done when |
 | --- | --- | --- |
-| N1 Core | Files, folder watching, sources, values and expressions, state, alerts, settings, Claude events | Tested against real spotter files |
+| N1 Core | Files, folder watching, sources (http, `file://` files and folders, approved commands), values and expressions, state, alerts, settings, agent sessions | Tested against real spotter files |
 | N2 Shell | Menu bar items, glass popovers, quick switcher, hotkeys, notifications, right-click menus, open at login | Your spotters live in the bar |
-| N3 Agents | `spotter mcp`: a stdio MCP server in the app, built on `SpotterStore` and `Spotter.check`. Tools: `list`, `get`, `check`, `save`, `remove`, `state` (live values) | Claude Code and Claude Desktop can read live values and make spotters that are checked before they save |
+| N3 Agents | `spotter run` for background jobs, `spotter hook <agent>` for coding agents, and `spotter mcp` (read-only first; see [Agents](#agents-background-jobs-and-the-mcp)) | An agent can start a job, a session or a spotter and you see it in the bar |
 | N4 Blocks | All 13 block types (Swift Charts; web views only where a web page is the content) | Every template works |
 | N5 Window | Welcome, New spotter, Settings, Edit, file editor | Everything the current app does |
 | N6 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
 | N7 Cut-over | Remove `app/` and `web/`, Homebrew formula | One native app |
+
+## Agents, background jobs and the MCP
+
+One rule: **nothing is special-cased for one agent or one use.** Agents and tools write small JSON files into a folder; a
+spotter reads the folder with a `file://` source; alerts and blocks work on that data like any other.
+
+```
+~/.config/spotter/
+  jobs/<id>.json        one per background job (spotter run)
+  agents/<id>.json      one per agent session (spotter hook <agent>)
+```
+
+**Background jobs.** Coding agents start dev servers, builds, test watchers and long scripts in the background, then lose
+track of them. `spotter run [--name "dev server"] [--url http://localhost:3000] -- npm run dev` starts the command
+detached (it outlives the agent's shell), keeps its log in `jobs/<id>.log` (capped at 1 MB), and writes `jobs/<id>.json`:
+name, command, folder, pid, started, status (`running`, `done`, `failed`), exit code, the last log lines, url. Agents only
+add a prefix; there is nothing to poll. A Jobs template shows them all, with alerts on `failed`. `spotter stop <id>`
+ends one.
+
+**Coding agents.** Claude Code, Codex, Gemini CLI, Cursor, Copilot CLI and OpenCode all have hooks with the same
+life cycle (session start, prompt, before and after a tool, permission, stop). `spotter hook <agent>` is the one hook for
+all of them: a table that ships with the app (data, not code) maps each agent's event names and fields onto one shape,
+and its Allow and Deny reply. A new agent is a table entry.
+- **Reduced at ingestion:** the hook updates its session's file instead of appending to a shared log, so a busy session
+  can't push a quiet one out, and files older than a day are removed on each run, even while Spotter is closed.
+- **Redacted at ingestion:** no prompts, tool output or file contents; a tool's name, a short action ("Editing
+  list.ts"), and for a permission request the first 160 characters of the command.
+- **Approvals:** only where the agent's hook can wait for an answer. Spotter reports Allow or Deny as done only after the
+  hook claims the answer (both sides claim it with a rename). A request the hook stopped waiting on shows "answer in the
+  terminal". No "always allow".
+
+**The MCP server** (`spotter mcp`, stdio).
+- **Read-only first:** `list`, `get`, `check`, `state`. It opens the folder with `SpotterStore(readOnly: true)` and
+  never polls: `state` reads the running app's snapshot (state word, last good poll, freshness, last error), so sources
+  aren't fetched twice. Live values are shared only for spotters that opt in with `"share": true`.
+- **Writes later, after:** checks for block types, source references and polling bounds; saves that name the revision
+  they edited (already in `SpotterStore.save`); showing the diff and any new network destination or command before it
+  applies. Agent-written files start with field paths and bounded transforms; `=` JavaScript needs your trust.
+- **Never over MCP:** Claude approvals, WhatsApp previews, raw prompts.
+
+**Local sources are gated.** A `command`, or a `file://` outside `~/.config/spotter`, runs only after you approve it in
+the app (approvals live in the app's preferences, which no spotter file, agent or MCP call can write). Commands run
+without a shell, with a minimal environment, 20 s and 1 MB limits; editing an approved script asks again.
 
 ## Lessons taken from SwiftBar
 

@@ -27,6 +27,18 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         #expect(s.reload().isEmpty)  // our own write is no change
     }
 
+    @Test func readOnlyStoreChangesNothing() throws {
+        let dir = tempFolder()
+        #expect(SpotterStore(dir: dir, readOnly: true).spotters.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: dir.path))  // no folder made
+        for id in ["b", "a"] { try put(ok(id), dir.appending(path: "\(id).json")) }
+        let s = SpotterStore(dir: dir, readOnly: true)
+        #expect(s.spotters.map(\.id) == ["a", "b"])
+        #expect(!FileManager.default.fileExists(atPath: s.settingsURL.path))  // order not written back
+        #expect(throws: SpotterStore.Failure.self) { try s.save(s.spotters[0]) }
+        #expect(throws: SpotterStore.Failure.self) { try s.remove("a") }
+    }
+
     @Test func brokenFileKeepsLastGoodAndNewBrokenFileIsAPlaceholder() throws {
         let dir = tempFolder()
         try put(ok("A"), dir.appending(path: "a.json"))

@@ -94,7 +94,7 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { _ in .null })
         r.apps["claude"] = { .object([("sessions", .array([]))]) }
         r.start()
-        try await Task.sleep(for: .milliseconds(100))
+        for _ in 0..<40 where r.readings["t"]?.count != 3 { try await Task.sleep(for: .milliseconds(50)) }
         #expect(r.reading("t", "cc")?.data?["sessions"] != nil)
         #expect(r.reading("t", "wa")?.error == "Spotter can't read app://whatsapp")
         #expect(r.reading("t", "ci")?.error == "demo://ci only runs in the web prototype")

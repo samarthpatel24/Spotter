@@ -49,6 +49,8 @@ public struct Settings: Equatable, Sendable {
     public static func isID(_ s: String) -> Bool { s.range(of: idPattern, options: .regularExpression) != nil }
 
     public let dir: URL
+    /// Reads only: no folder made, no order written back, saves refused. For readers such as the MCP server.
+    public let readOnly: Bool
     public var settingsURL: URL { dir.deletingLastPathComponent().appending(path: "settings.json") }
 
     /// In bar order.
@@ -72,9 +74,10 @@ public struct Settings: Equatable, Sendable {
         return URL(fileURLWithPath: (p as NSString).expandingTildeInPath).standardizedFileURL
     }
 
-    public init(dir: URL = SpotterStore.defaultDir) {
+    public init(dir: URL = SpotterStore.defaultDir, readOnly: Bool = false) {
         self.dir = dir
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        self.readOnly = readOnly
+        if !readOnly { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
         reload()
     }
 
@@ -155,7 +158,7 @@ public struct Settings: Equatable, Sendable {
 
     /// Keeps settings.order in step with the files (as the web engine's `order()` does). Never over a broken settings.json.
     private func writeOrderBack() {
-        guard settingsError == nil else { return }
+        guard settingsError == nil, !readOnly else { return }
         let ids = spotters.map(\.id).filter { !placeholders.contains($0) }, o = settings.order
         guard ids != o.filter(ids.contains) || ids.contains(where: { !o.contains($0) }) else { return }
         var s = settings
@@ -189,6 +192,7 @@ public struct Settings: Equatable, Sendable {
 
     /// Moves `<id>.json` to `.trash/<id>-YYYYmmdd-HHMMSS.json`, then reloads.
     public func remove(_ id: String) throws(Failure) {
+        guard !readOnly else { throw Failure(message: "this store only reads") }
         guard Self.isID(id) else { throw Failure(message: "a spotter id is lowercase letters, digits, - and _") }
         let trash = dir.appending(path: ".trash")
         try? FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
@@ -203,6 +207,7 @@ public struct Settings: Equatable, Sendable {
 
     /// Writes `.<name>.tmp`, then renames it over the file, so a watcher never sees half a file.
     private func write(_ text: String, to url: URL) throws(Failure) {
+        guard !readOnly else { throw Failure(message: "this store only reads") }
         let tmp = url.deletingLastPathComponent().appending(path: "." + url.lastPathComponent + ".tmp")
         do { try Data(text.utf8).write(to: tmp) } catch { throw Failure(message: "could not write \(url.lastPathComponent): \(error.localizedDescription)") }
         guard rename(tmp.path, url.path) == 0 else { throw Failure(message: "could not write \(url.lastPathComponent): \(String(cString: strerror(errno)))") }
