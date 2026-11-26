@@ -79,6 +79,13 @@ func fixtures() throws -> [(String, String)] {
         #expect(e.value(.string("= ({a: [1, true]})"), data: d)?.compact() == #"{"a":[1,true]}"#)
     }
 
+    @MainActor @Test func runawayExpressionsStop() {
+        let e = Evaluator(), t = Date()
+        #expect(e.value(.string("= (() => { while (true) {} })()"), data: nil) == nil)
+        #expect(Date().timeIntervalSince(t) < 1)
+        #expect(e.value(.string("= d.n * 2"), data: try! JSON.parse(#"{"n":21}"#)) == .number(42))  // still works after
+    }
+
     @MainActor @Test func expressionsCannotReachTheMac() {
         let e = Evaluator()
         #expect(e.value(.string("= typeof fetch + typeof require + typeof XMLHttpRequest"), data: nil) == .string("undefinedundefinedundefined"))

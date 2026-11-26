@@ -69,15 +69,22 @@ public enum Value {
 
 public enum Tone: String, Sendable { case good, warn, bad, run, best, idle, live }
 
-/// Runs `=` expressions in JavaScriptCore: no page, no network, no files. Each expression is compiled once.
-/// ponytail: no time limit on an expression (JavaScriptCore only offers one through private API); a runaway loop in a
-/// spotter file would stall evaluation. Upgrade path: run expressions on their own thread with a watchdog.
+/// Runs `=` expressions in JavaScriptCore: no page, no network, no files, and at most 100 ms each (a runaway loop in a
+/// spotter file returns nothing instead of stalling the app). Each expression is compiled once.
 @MainActor
 public final class Evaluator {
     private let context = JSContext()!
     private var compiled: [String: JSValue] = [:]
+    static let timeLimit = 0.1
 
-    public init() {}
+    public init() {
+        // JSContextGroupSetExecutionTimeLimit is exported by JavaScriptCore but not in its public headers, so look it up.
+        // Without it (a future macOS dropping it) expressions still run, just unbounded.
+        typealias SetLimit = @convention(c) (JSContextGroupRef, Double, OpaquePointer?, UnsafeMutableRawPointer?) -> Void
+        if let sym = dlsym(dlopen(nil, RTLD_NOW), "JSContextGroupSetExecutionTimeLimit") {
+            unsafeBitCast(sym, to: SetLimit.self)(JSContextGetGroup(context.jsGlobalContextRef), Self.timeLimit, nil, nil)
+        }
+    }
 
     /// A value from a spotter file against the source data `d` and, in a table, the row `r`.
     public func value(_ expr: JSON?, data: JSON?, row: JSON? = nil) -> JSON? {

@@ -4,14 +4,18 @@ import Testing
 
 /// Counts calls per URL. `http://t/ok` answers {"n": call}, `http://t/slow` does too after 0.3 s, anything else fails.
 actor FakeWeb {
-    var calls: [String: Int] = [:]
+    var calls: [String: Int] = [:], out = 0, peak = 0
     func count(_ u: String) -> Int { calls[u, default: 0] }
     func hit(_ url: URL) async throws -> JSON {
         let u = url.absoluteString
         calls[u, default: 0] += 1
         let n = calls[u]!
-        if u.hasSuffix("/slow") { try await Task.sleep(for: .milliseconds(300)) }
-        guard u.hasSuffix("/ok") || u.hasSuffix("/slow") else { throw URLError(.cannotConnectToHost) }
+        if u.contains("/slow") {
+            out += 1; peak = max(peak, out)
+            try await Task.sleep(for: .milliseconds(300))
+            out -= 1
+        }
+        guard u.contains("/ok") || u.contains("/slow") else { throw URLError(.cannotConnectToHost) }
         return .object([("n", .number(Double(n))), ("url", .string(u))])
     }
 }
@@ -51,6 +55,18 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         try await Task.sleep(for: .milliseconds(50))
         #expect(await web.count("http://t/ok?c") == 2)  // wake runs everything at once
         r.pause()
+    }
+
+    @Test func atMostFourRunsAtOnce() async throws {
+        let dir = tempFolder()
+        try put(spotterFile((1...8).map { #""s\#($0)":{"url":"http://t/slow?\#($0)","every":"5s"}"# }.joined(separator: ",")), dir.appending(path: "t.json"))
+        let web = FakeWeb()
+        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0) })
+        r.start()
+        try await Task.sleep(for: .milliseconds(900))  // two rounds of 300 ms
+        r.pause()
+        #expect(await web.peak == 4)
+        #expect(r.readings["t"]?.count == 8)  // everyone got a turn
     }
 
     @Test func changedSourcesResetAndDropStaleRuns() async throws {

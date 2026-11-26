@@ -43,6 +43,11 @@ import Observation
 
     struct Key: Hashable { let id: String, key: String }
 
+    /// At most this many runs out at once; the rest wait their turn (an always-on app stays cheap).
+    static let maxRuns = 4
+    nonisolated static let maxReply = 1 << 20
+    nonisolated static let maxSeconds = 10.0
+
     public init(store: SpotterStore, approvals: Approvals = Approvals(), fetch: @escaping Fetch = SourceRunner.http) {
         self.store = store
         self.approvals = approvals
@@ -101,7 +106,7 @@ import Observation
 
     private func schedule() {
         timer?.cancel(); timer = nil
-        guard !paused else { return }
+        guard !paused, busy.count < Self.maxRuns else { return }  // a run ending schedules again
         var next: Date?
         for (id, srcs) in known {
             for s in srcs where !busy.contains(Key(id: id, key: s.key)) {
@@ -123,6 +128,7 @@ import Observation
         for (id, srcs) in known {
             for s in srcs {
                 let k = Key(id: id, key: s.key)
+                if busy.count >= Self.maxRuns { break }
                 if busy.contains(k) || (due[k] ?? .distantPast) > now { continue }
                 run(k, s)
             }
@@ -186,12 +192,26 @@ import Observation
         schedule()
     }
 
-    /// GET a JSON source. A non-2xx status, or a reply with an "error" (as the web engine reads it), is a failure.
+    /// GET a JSON source: at most 1 MB, 10 s in all. A non-2xx status, or a reply with an "error" (as the web engine
+    /// reads it), is a failure.
     public static let http: Fetch = { url in
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
-        req.setValue("Mozilla/5.0 (Macintosh) Spotter/0.1", forHTTPHeaderField: "User-Agent")
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) { throw SpotterStore.Failure(message: "HTTP \(h.statusCode)") }
+        var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
+        r.setValue("Mozilla/5.0 (Macintosh) Spotter/0.1", forHTTPHeaderField: "User-Agent")
+        let req = r
+        let data = try await withThrowingTaskGroup(of: Data.self) { g in
+            g.addTask {
+                let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+                if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) { throw SpotterStore.Failure(message: "HTTP \(h.statusCode)") }
+                let tooBig = SpotterStore.Failure(message: "the reply is over 1 MB")
+                if resp.expectedContentLength > maxReply { throw tooBig }
+                var d = Data()
+                for try await b in bytes { d.append(b); if d.count > maxReply { throw tooBig } }
+                return d
+            }
+            g.addTask { try await Task.sleep(for: .seconds(maxSeconds)); throw SpotterStore.Failure(message: "no reply in \(Int(maxSeconds)) s") }
+            defer { g.cancelAll() }
+            return try await g.next()!
+        }
         let j = try JSON.parse(data)
         switch j["error"] {
         case let .string(e)? where !e.isEmpty: throw SpotterStore.Failure(message: e)
