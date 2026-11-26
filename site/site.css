@@ -132,7 +132,8 @@ svg{flex:none}
 .brew{min-width:0}.brew code{min-width:0}
 
 /* ---- agents: a hover list ---- */
-body{transition:background-color .2s linear}
+body{transition:background-color 1.2s var(--ease)}
+html.lights-out body{background:#0f1014}
 .agents{padding:18vh max(5vw,24px) 12vh}
 .ag-wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:48px;align-items:center}
 .ag-head h2{font-size:clamp(36px,4.2vw,56px);letter-spacing:-.04em;line-height:1.04}
@@ -150,9 +151,10 @@ body{transition:background-color .2s linear}
 .ag-cap i{width:8px;height:8px;border-radius:50%;background:#c7c7cc}.ag-cap.allow{color:var(--ink2)}.ag-cap.allow i{background:var(--accent)}
 
 /* ---- anatomy: the lights go out, the file builds itself next to its result ---- */
-.anat{position:relative;height:460vh;color:#f5f5f7}
-.an-stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
-.an-in{width:min(1200px,calc(100% - 2*max(5vw,24px)));display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:22px 40px;opacity:0}
+.anat{position:relative;color:#f5f5f7}
+.an-stage{min-height:100vh;min-height:100svh;padding:12vh 0;display:grid;place-items:center}
+.an-in{width:min(1200px,calc(100% - 2*max(5vw,24px)));display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:22px 40px;opacity:0;translate:0 24px;transition:opacity 1s .3s,translate 1.2s .3s var(--ease)}
+html.lights-out .an-in{opacity:1;translate:0}
 .an-h{grid-column:1/-1;font-size:clamp(34px,4vw,52px);letter-spacing:-.04em}
 .file3{grid-column:1;margin:0;padding:18px 22px;border-radius:18px;background:#1c1d22;color:#e5e5ea;font:13px/1.85 var(--mono);overflow:hidden;box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 40px 80px -40px rgba(0,0,0,.8)}
 .file3 .ln{display:block;white-space:pre;border-radius:6px;margin:0 -10px;padding:0 10px;clip-path:inset(0 calc((1 - var(--r,1))*100%) 0 0);transition:background-color .35s,box-shadow .35s,opacity .35s}
@@ -220,4 +222,4 @@ body{transition:background-color .2s linear}
 
 @media (max-width:900px){.ag-wrap{grid-template-columns:1fr;gap:28px}.an-in{grid-template-columns:minmax(0,1fr)}.pv{display:none}.file3{font-size:10.5px;padding:14px;overflow-x:auto}.note b{font-size:15px}
  .slide{padding:28px 20px 76px}.sh{grid-template-columns:1fr}.sh code{justify-self:start;font-size:12px}.trio3 figure:not(:nth-child(2)){display:none}.cwall{grid-template-columns:repeat(4,1fr)}}
-@media (prefers-reduced-motion:reduce){.an-in{opacity:1!important}}
+@media (prefers-reduced-motion:reduce){.an-in{opacity:1!important;translate:0!important}}

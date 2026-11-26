@@ -183,7 +183,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 {const rows=$$('.ag-row');rows.forEach(r=>{const go=()=>rows.forEach(x=>x.classList.toggle('on',x===r));r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)})}
 
 /* ---------- anatomy: the page dims to black, then the file writes itself and its menu bar item follows ---------- */
-{const sec=$('#anatomy'),inn=$('.an-in',sec),ag=$('#agents'),lns=$$('.ln',sec),notes=$$('.note',sec),byPart=k=>lns.filter(l=>+l.dataset.p===k);
+{const sec=$('#anatomy'),lns=$$('.ln',sec),notes=$$('.note',sec),byPart=k=>lns.filter(l=>+l.dataset.p===k);
  const mi=$('.mi',sec),mv=$('.mv',sec),src=$('.src',sec),stw=$('.stw',sec),blk=$('.blk3',sec),fig=$('.fig3',sec),path=$('.sp3 path',sec),pop=$('.pop3',sec);
  const light=k=>lns.forEach(l=>{const p=+l.dataset.p;l.classList.toggle('on',p===k||k===9&&p>=0);l.classList.toggle('dim',k>=0&&k<9&&p!==k)});
  const live=q=>{const has=a=>q>=a;mi.style.opacity=pop.style.opacity=has(.06)?1:0;
@@ -194,13 +194,13 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    blk.classList.toggle('on',has(.6));fig.textContent=lat+' ms';
    const H=[180,176,190,185,182,186,183,...Array.from({length:6},(_,i)=>182+(lat-182)*((i+1)/6))],mx=Math.max(400,...H);
    path.setAttribute('d',H.map((v,i)=>(i?'L':'M')+(i*300/(H.length-1)).toFixed(1)+' '+(58-50*(v-170)/(mx-170)).toFixed(1)).join(' '))};
- onScroll(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight,off=clamp((vh*.85-r.top)/(vh*.85)),on=clamp((vh-r.bottom)/(vh*.7)),dark=ease(off)*(1-ease(on));
-   document.body.style.backgroundColor=dark>0?mixHex('#ffffff','#0f1014',dark):'';
-   ag.style.opacity=1-clamp(off*1.4);ag.style.transform=off?`translateY(${-off*60}px)`:'';
-   inn.style.opacity=reduce?1:win(off,.55,1)*(1-ease(on));
-   const q=reduce?1:clamp(-r.top/(r.height-vh)),k=Math.min(4,Math.floor(q/.18));
+ /* not tied to scroll: once the section is mostly on screen the page fades to black and the file builds itself, slowly, once */
+ const draw=q=>{const k=Math.min(4,Math.floor(q/.18));
    lns.forEach(l=>{const pk=+l.dataset.p,own=pk<0?(l===lns[0]?0:4):pk,ls=pk<0?[l]:byPart(pk);l.style.setProperty('--r',clamp((q-.02-own*.18-ls.indexOf(l)*.03)/.05).toFixed(3))});
-   light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)})}
+   light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)};
+ const DUR=14000;let t0=0,played=false;draw(reduce?1:0);
+ const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}setTimeout(()=>{t0=performance.now();const tick=now=>{const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},900)};
+ new IntersectionObserver(([e])=>{const on=e.intersectionRatio>=.55;document.documentElement.classList.toggle('lights-out',on);if(on)play()},{threshold:[0,.55,1]}).observe(sec)}
 
 /* ---------- looks: nine slides, scroll sideways ---------- */
 {const f=$('#lk'),trk=$('.track',f),names=$('.names',f),L=$('.arr.l',f),R=$('.arr.r',f),sl=$$('.slide',f),bs=$$('button',names);let cur=0,lock=0;
