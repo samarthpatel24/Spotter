@@ -1,17 +1,30 @@
 # Spotter handoff
 
-Last updated: 2026-11-25 (end of the session that finished Part A, files on disk, B, C and a first D). Read this first, then `DESIGN.md`, `PRODUCT.md` and `README.md`.
+Last updated: 2026-11-26. Read this first, then `DESIGN.md`, `PRODUCT.md` and `README.md`.
 
 ## Start here
 
-- **Mac app:** `app/build.sh && open app/build/Spotter.app`. Real menu bar items for every file in `~/.config/spotter/spotters`.
-- **Prototype:** `cd web && python3 serve.py`, then http://127.0.0.1:8791/demo.html. Same page the app uses, on a mock desktop.
-- **Design pages:** `system.html` (components), `app.html` (app screens), `brand.html` (brand), on the same server.
-- **Git:** branch `part-a-design-system`, committed in chunks, **not pushed**. Commit locally in chunks; ask before pushing.
+- **Mac app:** `app/build.sh && open app/build/Spotter.app`. Real menu bar items for every file in `~/.config/spotter/spotters`. It may still be running from last session (quit it from its menu bar icon). Run `SPOTTER_DEBUG=1 app/build/Spotter.app/Contents/MacOS/Spotter` to log what the page sends and every failing `/api` request.
+- **Prototype:** `cd web && python3 serve.py`, then http://127.0.0.1:8791/demo.html. The same page the app uses, on a mock desktop. The server is **not** running at the start of a session.
+- **Design pages:** `system.html` (components), `app.html` (app screens), `brand.html` (brand), on the same server. These are the quality bar for the polish pass.
+- **Git:** GitHub `https://github.com/samarthpatel24/Spotter` (`origin`, branch `main`). Local branch `part-a-design-system` tracks `origin/main` and is **5 commits ahead, not pushed**. Commit locally in chunks; push only when the user says so (`git push origin part-a-design-system:main`).
 
 ## What Spotter is
 
 A macOS menu bar app that pins anything you keep an eye on: a training run, a dev server, Claude Code sessions, a status page, WhatsApp, a checklist. Each menu bar item is a **spotter**: one JSON file of blocks bound to data, with its own look. You or Claude edit the file and the bar updates.
+
+## Next steps (agreed order)
+
+1. **Polish pass (asked by the user).** The working app is rough next to the design pages. Bring it up to `system.html` / `app.html`, screenshot by screenshot:
+   - Menu bar items: Tabler glyphs instead of SF Symbols; the sliver, dot and badge as designed; the hop and peek.
+   - Popover spacing and states in the app; the switcher; banners; Edit mode density; the New spotter gallery; field cards; the file editor.
+2. **Templates only on first launch.** Remove the prototype's seeding of three starters on a fresh folder (`STARTERS` in `loadFiles`). Build the first-run picker ("Pick a few to start") and the empty bar ("No spotters yet" menu) from the design.
+3. **Customisable menu bar item.** A Menu bar tab in the editor plus file fields: icon (any glyph or none), what it shows (icon only, value, label, progress, badge), pinned blocks (`bar.blocks` exists), label, order. macOS colours only; the dot and badge carry state colour. **Confirm the exact options with the user first.** Offered extras they haven't answered: per-item colour, a compact mode (icon only until something needs you).
+4. **Claude Code as a plugin (decided by the user).** Package `~/.config/spotter/claude/hook.sh` and the hooks as a Claude Code plugin in the repo, installed with `/plugin`. Replace the Connect Claude Code button with those steps. Add a way to remove it. The app side already works (see "State").
+5. **WhatsApp: waiting for the user's pick.** Advice given: keep it opt-in and off by default (as it is), add no feed sites (X, Instagram, LinkedIn), and use official APIs with keys in the macOS Keychain for Slack, Gmail and GitHub instead of hosting web pages.
+6. **Later:** API keys from the Keychain for sources (sources can't send headers yet), Homebrew tap formula that runs `app/build.sh`, app icon, launch at login, settings window, right-click item menus, clipping local pages in the app (no mirror there), DispatchSource file watching instead of 1 s polling.
+
+**Open question:** a free self-signed code-signing certificate so a keychain "Always Allow" survives rebuilds (each ad-hoc build counts as a new app).
 
 ## Decisions (final unless the user reopens them)
 
@@ -21,51 +34,46 @@ A macOS menu bar app that pins anything you keep an eye on: a training run, a de
 | Logo / wordmark | **Track S** / **SF semibold** |
 | Icons | Tabler outline 1.8, bundled; **hairline** icon boxes; continuous corners |
 | Primary button | White on `#007aff` (about 4:1, as macOS). Kept by the user |
-| Alerts | Bar call (hop, tint, peek word), banners only for `show: banner` |
-| WhatsApp | **Spotter never sends** and never marks read. Photos and previews come from WhatsApp Web's own notifications. Look close to WhatsApp Web (photos, green unread, chips, chat bubbles); **Reply in WhatsApp** opens the real window. Never whatsapp-web.js or Baileys |
+| Alerts | Bar call (hop, tint, peek word); banners only for `show: banner` |
+| WhatsApp | **Spotter never sends** and never marks read. Photos and previews come from WhatsApp Web's own notifications. Looks close to WhatsApp Web; **Reply in WhatsApp** opens the real window. Never whatsapp-web.js or Baileys. Starts only when the user opens it |
+| Claude Code | Hooks delivered as a **Claude Code plugin** (`/plugin`), not by editing `~/.claude/settings.json` |
 | Files | `~/.config/spotter/spotters/<id>.json` (or `SPOTTER_DIR`); `settings.json` next to the folder holds `order`, `switcher`, `quiet_hours`. Writes are atomic; removing moves to `.trash/` |
 | Shortcuts | `⌥Space` switcher, `⌥1–9` by bar order, `"hotkey": "option+shift+t"` per file |
-| First launch | **Nothing is added automatically.** Spotters are templates: the welcome window's "Pick a few to start" and New Spotter's gallery create files only when the user picks them. An empty bar shows only the Spotter icon with the designed "No spotters yet" menu. (The prototype still seeds three starters on a fresh folder: remove that.) |
-| Menu bar look | **Each spotter's bar item is customisable by the user**, in its file and in the editor's Menu bar tab: icon (any glyph, or none), what it shows (icon only, value, label, progress, badge), which blocks are pinned, a short label, and order. The bar keeps macOS's own colours; only the dot and badge carry state colour. Exact options to confirm with the user |
-| Distribution | **Open source, built from source** (Homebrew tap formula that runs `app/build.sh`, or clone and build). No $99 Apple account for now: locally built apps open without the Gatekeeper warning. Pay for signing later only if non-technical users need a download |
+| First launch | Nothing added automatically; spotters are templates the user picks |
+| Menu bar look | Each spotter's bar item is customisable by the user (options to confirm) |
+| Crypto | **None.** The user removed the Bitcoin spotter and wants no crypto anything |
+| Distribution | **Open source, built from source** (Homebrew tap formula or clone + `app/build.sh`). No $99 Apple account for now: locally built apps open without the Gatekeeper warning |
+
+## State
+
+- **A. Design system, files on disk, B. Shortcuts, C. Alerts:** done (see README for the file format, `alerts`, `hotkey`, `settings.json`).
+- **D. Mac app:** works on this Mac. Popover and switcher open, close with a fade, and a second click on an item closes it. Files, settings, the source proxy, global keys and notifications all work.
+  - **WhatsApp (`app://whatsapp`):** WhatsApp Web runs in its own window with a page script that reports the title's unread count and each notification (sender, preview, photo as a data URL). It stays off (UserDefaults `whatsapp`) until the user presses Open WhatsApp. Loading it asks for the "WebKit WebCrypto Master Key" keychain item; the user got about 7 prompts across rebuilds and denied them. **Never linked or checked with a phone.** The chat-opening click and the group "Name: text" parsing are best effort.
+  - **Claude Code (`app://claude`):** the page turns `~/.config/spotter/claude/events.jsonl` into sessions (`claudeState` in demo.html, tested with sample events). For a PermissionRequest, the hook waits `claude/wait` seconds (20) for an answer file that Allow or Deny writes. **Not connected:** the Connect button's write to `~/.claude/settings.json` is restored to the old content within the same second (most likely a running Claude Code session saving its copy). The agent is blocked from editing hooks. Leftovers on disk: `~/.config/spotter/claude/` (hook.sh, wait, an empty-ish events log) and three `~/.claude/settings.json.spotter-backup-*` files the user can delete.
+  - The browser prototype keeps sample feeds for both (templates switch on `?app=1`).
+- **The user's spotters folder:** `claude` and `whatsapp` (`app://` sources), `training` (live from `127.0.0.1:8790`, run finished), `github` and `quakes` (live public JSON, with alerts), and `clip` (made by the user). `claude`, `training` and `whatsapp` have no `alerts` yet. Bitcoin is in `.trash/`.
 
 ## Files
 
 ```
-app/Spotter.swift    the Mac app: status items, spotter:// server (files, settings, proxy), Carbon hotkeys, notifications
+app/Spotter.swift    the Mac app: status items, spotter:// server (files, settings, proxy, webapp, claude), Carbon hotkeys, notifications
 app/build.sh         builds app/build/Spotter.app (swiftc, ad-hoc signed); Info.plist next to it
-web/demo.html        the engine + popover; ?app=1 is app mode (posts bars/keys/size/call/notify to the app)
+web/demo.html        the engine + popover; ?app=1 is app mode (posts bars/keys/size/call/notify/webapp to the app)
 web/spotter.css      the design system        web/kit.js   shared builders (no page-specific DOM code)
 web/serve.py         dev server: files API (Host/Origin checked), settings, proxy, embed check, local page mirror
 web/system.html app.html brand.html page.css   design pages
+tools/cdp.mjs        tiny Chrome driver for checks (keys, clicks, eval, screenshots)
 DESIGN.md PRODUCT.md README.md   spec, brief, how to run + file format
 ```
 
-Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never redeclare kit globals (`$`, `I`, `pop`, `track`, `chart`, `fig`...). Third-party SVG goes through `cleanSvg()`. Don't name a JS-added class `pop` (it is the popover class; that caused the stretched badge bug).
-
-## State of each part
-
-- **A. Design system:** done.
-- **Files on disk:** done. Reload every 1 s; a broken file shows File error and keeps its last good version.
-- **B. Shortcuts:** done (switcher, ⌥1–9, per-file hotkey recorded in Edit mode).
-- **C. Alerts:** done. `alerts` list per file: `above`, `below`, `is`, `changes`, `offline`, `needs_you`; `for`, `quiet` (default 10m), `show` (`peek`, `quiet`, `banner`), `tone`, `say` with `{value}` `{name}`. Fires on change only (true at start = silent). Quiet hours and Mute 1 h = tint only. Edit mode lists rules with a Test button.
-- **D. Mac app:** first version works on this Mac (checked: files load, live source via proxy, ⌥1 and ⌥Space open popover and switcher). Not yet:
-  1. **WhatsApp is live in the app** (`app://whatsapp`): WhatsApp Web in its own window, a page script reports the title's unread count and each notification (sender, preview, photo). Starts only after the user presses Open WhatsApp once (UserDefaults `whatsapp`), because loading it makes macOS ask for the "WebKit WebCrypto Master Key" keychain item, and every ad-hoc rebuild counts as a new app (the user got about 7 password prompts and denied them). **Not yet linked or checked with a phone**. The chat-opening click and group parsing ("Name: text") are best effort and may need fixing once real notifications arrive.
-  2. **Claude Code is live in the app** (`app://claude`): the Connect button installs `~/.config/spotter/claude/hook.sh` and adds hooks to `~/.claude/settings.json` (backup saved). Events go to `claude/events.jsonl`; PermissionRequest waits `claude/wait` seconds (20) for an answer file written by Allow/Deny. **Does not work yet:** the button's write lands but `~/.claude/settings.json` is restored to its old content within the same second (most likely a running Claude Code session saving its copy), and Claude Code's auto-mode classifier blocks the agent from editing hooks. **Waiting on the user:** ship the hooks as a Claude Code plugin they install with `/plugin` (recommended), or they add them with `/hooks`. No remove-hooks button yet.
-  3. The browser prototype keeps sample feeds for both (templates switch on `?app=1`).
-  4. Homebrew tap formula, app icon, launch at login, settings window / first-run window, right-click item menus, clipping local pages (no mirror in the app), file watching with DispatchSource instead of 1 s polling.
-- **Next: polish pass (asked by the user).** The working app is rough next to the design pages. Bring it up to `system.html` / `app.html`: real menu bar items (Tabler glyphs instead of SF Symbols, the sliver, dot and badge as designed, the hop and peek), popover spacing and states in the app, the switcher, banners, Edit mode density, the New spotter gallery, field cards and the editor. Compare screenshot by screenshot.
-- **Next after polish:** no auto-added spotters on first launch (templates only, first-run picker); a Menu bar tab in the editor for the bar item's look (see Decisions).
-- **Decided by the user:** Claude Code connects through a **Claude Code plugin** installed with `/plugin` (replace the Connect button with those steps). WhatsApp: the user asked for the trade-offs; recommendation given was keep it opt-in and off by default, add no feed sites (X, Instagram, LinkedIn), and use APIs with Keychain-stored keys for Slack, Gmail and GitHub. Waiting for their pick.
-- **Open question:** a free self-signed certificate so keychain "Always Allow" survives rebuilds.
-- The Bitcoin spotter was removed at the user's request (it is in `spotters/.trash/`). No crypto anything.
-- The user's folder has claude/whatsapp (now `app://` sources), training (live, run finished), github, quakes (live public JSON) and a clip spotter they made. claude/training/whatsapp have no `alerts` lists yet.
+Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never redeclare kit globals (`$`, `I`, `pop`, `track`, `chart`, `fig`...). Third-party SVG goes through `cleanSvg()`. Don't name a JS-added class `pop` (the popover class; it caused the stretched badge bug). In app mode, sizes must not depend on the viewport (the hidden window is 2×2 px).
 
 ## How to check work
 
 - **Console errors:** headless Chrome `--dump-dom` with `--enable-logging=stderr --v=1`, grep `CONSOLE|Uncaught`.
-- **Interactions:** a small Chrome DevTools driver (Node 24 has WebSocket) that sends keys and evaluates JS; test against a second server `SPOTTER_DIR=<scratch> python3 serve.py 8792` so real files stay untouched.
-- **App:** `SPOTTER_DEBUG=1 app/build/Spotter.app/Contents/MacOS/Spotter` prints every message from the page; `osascript -e 'tell application "System Events" to key code 18 using option down'` presses ⌥1. Screenshots of the real menu bar need Screen Recording permission (not granted).
+- **Interactions:** `node tools/cdp.mjs "<url>" steps.json` (steps: `key`, `type`, `click`, `eval`, `wait`, `shot`). Test against a second server, `SPOTTER_DIR=<scratch> python3 serve.py 8792`, so real files stay untouched.
+- **App:** `SPOTTER_DEBUG=1` logs messages and failing `/api` calls. `SPOTTER_DEBUG_JS="<js>"` runs a script in the page 3 s after load. `osascript -e 'tell application "System Events" to key code 18 using option down'` presses ⌥1. Screenshots of the real menu bar need Screen Recording permission (not granted).
+- **Avoid needless rebuilds and relaunches:** each one makes macOS ask for keychain access again once WhatsApp is on.
 - **Design detector:** `impeccable detect --json` on the web files; `.seg` cramped-padding is ignored with a reason.
 
 ## Working with this user
@@ -74,4 +82,5 @@ Code rules: load `icons-tabler.js`, then `kit.js`, then the page script; never r
 - Adds direction mid-task; fold small things in, note the rest here.
 - Taste: subtle, native, not "AI-esque". Honest about platform limits.
 - Plain English, answer first, short headers and bullets. Single-line shell commands.
-- Subagents on the cheapest model. Never co-author lines; never "review" in commit messages. Ask before AWS tools.
+- Never edit `~/.claude` settings or hooks for them; give steps or a plugin.
+- Subagents on the cheapest model. Never co-author lines; never "review" in commit messages. Ask before AWS tools. Ask before pushing.
