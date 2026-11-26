@@ -502,7 +502,8 @@ const MINI={
 
 /* ---------------- spotter state, bar item, popover ---------------- */
 function stateOf(p){if(p._err)return{text:'File error',cls:'bad'};const s0=firstSrc(p),r=R(p.id),d=s0&&r.data[s0];
- if(s0){if(!d)return r.err[s0]?{text:'Offline',cls:'bad'}:{text:'Connecting',cls:'idle',loading:1};
+ /* a failed last poll is Offline even with older data, so outages never read as Live and offline alerts fire */
+ if(s0){if(r.err[s0])return{text:'Offline',cls:'bad'};if(!d)return{text:'Connecting',cls:'idle',loading:1};
   const s=p.status||{};if(s.alive&&ev(s.alive,d)===false)return{text:'Stopped',cls:'bad'};
   if(s.age&&ev(s.age,d)>parseDur(s.stale_after||'10m'))return{text:'Stale',cls:'warn'}}
  if(p.bar?.alert&&ev(p.bar.alert,d))return{text:'Needs you',cls:'warn'};

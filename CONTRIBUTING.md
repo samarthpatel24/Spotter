@@ -48,6 +48,7 @@ Run before every commit:
 ```
 node tools/check-pages.mjs    # syntax of every page script
 node tools/check-when.mjs     # time formatting in field cards
+node tools/check-state.mjs    # a failing source reads Offline, not Live
 claude plugin validate .      # the plugin and marketplace, if you touched them
 ```
 
