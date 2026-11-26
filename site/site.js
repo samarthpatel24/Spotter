@@ -72,13 +72,14 @@ const fall=(ps,p)=>ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ce
 
 /* an overlay that grows out of the clicked box; any click closes it except on a button */
 const openOver=(h,p,html,after)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.innerHTML=html;h.append(o);
-  const card=o.querySelector('.flip'),r=p.getBoundingClientRect(),cr=card.getBoundingClientRect();
+  const card=o.querySelector('.flip'),r=p.getBoundingClientRect(),cr=card.getBoundingClientRect();card.style.transformOrigin='0 0';
   card.animate([{transform:`translate(${r.left-cr.left}px,${r.top-cr.top}px) scale(${r.width/cr.width},${r.height/cr.height})`,opacity:.4},{transform:'none',opacity:1}],{duration:725,easing:'cubic-bezier(.16,1,.3,1)'});
   requestAnimationFrame(()=>o.classList.add('on'));p.style.visibility='hidden';after?.(o);
   const close=fast=>{if(!o.isConnected||o._closing)return;o._closing=1;removeEventListener('keydown',esc);const fb=fast!==true&&o.querySelector('.flip.back');if(fb){fb.classList.remove('back');setTimeout(shrink,515)}else shrink()};
   const shrink=()=>{const r2=p.getBoundingClientRect(),c2=card.getBoundingClientRect();
-    card.animate([{transform:'none',opacity:1},{transform:`translate(${r2.left-c2.left}px,${r2.top-c2.top}px) scale(${r2.width/c2.width},${r2.height/c2.height})`,opacity:0}],{duration:475,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-    o.classList.remove('on');setTimeout(()=>{o.remove();p.style.visibility='';h._open=0;h.classList.remove('open')},475)};
+    /* it shrinks back onto its own box, stays solid until it is nearly there, then hands over to the box */
+    card.animate([{transform:'none',opacity:1},{opacity:1,offset:.72},{transform:`translate(${r2.left-c2.left}px,${r2.top-c2.top}px) scale(${r2.width/c2.width},${r2.height/c2.height})`,opacity:0}],{duration:475,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    o.classList.remove('on');setTimeout(()=>p.style.visibility='',340);setTimeout(()=>{o.remove();h._open=0;h.classList.remove('open')},475)};
   const esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
   o.addEventListener('click',e=>{if(!e.target.closest('button'))close()});
   return close};

@@ -88,8 +88,9 @@ svg{flex:none}
 .desk .rp .done{display:none}.desk .rp.ok .done{display:block}.desk .rp.ok .acts{display:none}
 
 /* hero overlay: the box grows into its story; the card flips to its file */
-.ov{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;cursor:pointer;transition:opacity .43s}
-.ov.on{opacity:1}
+.ov{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(255,255,255,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);cursor:pointer;transition:background-color .43s,backdrop-filter .43s,-webkit-backdrop-filter .43s}
+.ov.on{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tell>div:last-child{transition:opacity .25s}.ov:not(.on) .tell>div:last-child{opacity:0}
 .tell{display:grid;grid-template-columns:420px 420px;gap:22px;align-items:start}
 .tl{display:grid;gap:8px}
 .tl h3,.rule h3{margin:0 0 4px;text-transform:uppercase;font:600 12px var(--sans);letter-spacing:.02em;color:var(--ink3)}
