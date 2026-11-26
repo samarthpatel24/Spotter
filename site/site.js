@@ -191,7 +191,11 @@ const mixHex=(a,b,t)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=
 const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()=>{if(!r)r=requestAnimationFrame(go)},{passive:true});addEventListener('resize',fn);fn()};
 
 /* ---------- agents: point at a name to see its line ---------- */
-{const rows=$$('.ag-row');rows.forEach(r=>{const go=()=>rows.forEach(x=>x.classList.toggle('on',x===r));r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)})}
+/* agents: a soft selection capsule glides to the row you point at and follows it as its detail opens */
+{const rows=$$('.ag-row'),ul=$('.ag-list'),hl=document.createElement('div');hl.className='ag-hl';hl.setAttribute('aria-hidden','true');ul.prepend(hl);
+ const place=()=>{const r=$('.ag-row.on',ul);if(r){hl.style.transform=`translateY(${r.offsetTop}px)`;hl.style.height=r.offsetHeight+'px'}};
+ rows.forEach(r=>{const go=()=>{rows.forEach(x=>x.classList.toggle('on',x===r));place()};r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)});
+ new ResizeObserver(place).observe(ul);rows.forEach(r=>new ResizeObserver(place).observe(r));place()}
 
 /* ---------- anatomy: the page dims to black, then the file writes itself and its menu bar item follows ---------- */
 {const sec=$('#anatomy'),lns=$$('.ln',sec),notes=$$('.note',sec),byPart=k=>lns.filter(l=>+l.dataset.p===k);

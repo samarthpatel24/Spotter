@@ -138,7 +138,9 @@ svg{flex:none}
 .ag-head h2{font-size:clamp(36px,4.2vw,56px);letter-spacing:-.04em;line-height:1.04}
 .ag-head p{margin-top:16px;color:var(--ink3);font-size:18px;max-width:36ch}
 .more{display:inline-block;margin-top:18px;color:#0066cc;font-weight:500}.more:hover{text-decoration:underline;text-underline-offset:3px}
-.ag-list{list-style:none;margin:0;padding:0}
+.ag-list{position:relative;list-style:none;margin:0;padding:0}
+.ag-hl{position:absolute;left:-22px;right:-12px;top:0;z-index:0;border-radius:24px;background:rgba(0,0,0,.045);pointer-events:none;transition:transform .55s var(--ease),height .55s var(--ease)}
+.ag-row{position:relative;z-index:1}
 .ag-row{padding:4px 0;cursor:default;color:#8e8e93;transition:color .35s;outline-offset:6px}
 .ag-row.on{color:var(--ink)}
 .ag-n{display:block;width:max-content;max-width:100%;font:700 clamp(40px,6.2vw,92px)/1.04 var(--display);letter-spacing:-.045em;transition:transform .45s var(--ease);transform-origin:0 50%}
