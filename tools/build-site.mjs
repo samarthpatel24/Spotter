@@ -45,7 +45,13 @@ const page=(title,desc,current,body)=>`<!doctype html>
 <meta property="og:site_name" content="Spotter">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
-<meta name="twitter:card" content="summary">
+${current?`<link rel="canonical" href="https://spotter.sammatrix.in/${current}">
+<meta property="og:url" content="https://spotter.sammatrix.in/${current}">`:'<meta name="robots" content="noindex">'}
+<meta property="og:image" content="https://spotter.sammatrix.in/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Spotter: quiet until it matters. The wordmark on a wall of quiet menu bar items.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/docs.css">

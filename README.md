@@ -6,7 +6,7 @@
 
 Each item is a **spotter**, one small JSON file. Edit it in the app, in any editor, or ask your coding agent to. The bar updates within a second.
 
-> **Status:** early (0.1). macOS 26 or later.
+> **Status:** early (0.1). macOS 26 or later. Website: [spotter.sammatrix.in](https://spotter.sammatrix.in)
 
 ## Install
 
@@ -48,6 +48,7 @@ Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-
 
 ## More
 
+- [Website](https://spotter.sammatrix.in)
 - [Docs](docs/spotter-files.md): the file format, background jobs, agent hooks
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md): the prototype, the checks, how the app is put together
