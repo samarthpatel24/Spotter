@@ -317,7 +317,7 @@ pre.code code {
   .cmd .copy { align-self: flex-end; }
   .cmd code { white-space: normal; font-size: 14px; overflow-wrap: anywhere; }
   /* The nav is 6 items; on a phone keep Docs, Changelog and Get Spotter. */
-  body.page .nav a[href="index.html#glance"],
+  body.page .nav a[href="/#features"],
   body.page .nav a[href="https://github.com/samarthpatel24/Spotter"] { display: none; }
   /* Tables become labelled blocks instead of scrolling sideways. */
   .tbl-wrap { overflow: visible; }

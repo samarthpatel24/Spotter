@@ -144,8 +144,10 @@ svg{flex:none}
 .ag-row.on{color:var(--ink)}
 .ag-n{display:block;width:max-content;max-width:100%;font:700 clamp(40px,6.2vw,92px)/1.04 var(--display);letter-spacing:-.045em;transition:transform .45s var(--ease);transform-origin:0 50%}
 .ag-row.on .ag-n{transform:translateX(14px)}
-.ag-x{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-height:0;opacity:0;overflow:hidden;margin-left:14px;transition:max-height .5s var(--ease),opacity .35s,margin .4s var(--ease)}
-.ag-row.on .ag-x{max-height:90px;opacity:1;margin:8px 0 12px 14px}
+/* the detail opens by its real height (0fr to 1fr), so one row closing and one opening add up to the same list height: the heading beside it never moves */
+.ag-x{display:grid;grid-template-rows:0fr;opacity:0;margin-left:14px;transition:grid-template-rows .5s var(--ease),opacity .35s,margin .5s var(--ease)}
+.ag-x>div{min-height:0;overflow:hidden;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ag-row.on .ag-x{grid-template-rows:1fr;opacity:1;margin:8px 0 12px 14px}
 .ag-x code{font:500 14.5px var(--mono);padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.05);color:var(--ink)}
 .ag-cap{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink3);white-space:nowrap}
 .ag-cap i{width:8px;height:8px;border-radius:50%;background:#c7c7cc}.ag-cap.allow{color:var(--ink2)}.ag-cap.allow i{background:var(--accent)}

@@ -116,7 +116,7 @@ function mkDesk(box,onAnswer){
 
 
 /* ---------- the page ---------- */
-const stage=$('#stage'),show=$('#features'),nav=$('#nav'),hl=$('#hl'),per=$('.per',hl),cp=$('#cp'),box=$('#dkw'),capsEl=$('#caps'),caps=$$('.cap',capsEl),steps=$('#steps'),fd=$('#fd'),hint=$('.hint',stage);
+const stage=$('#stage'),show=$('#story'),nav=$('#nav'),hl=$('#hl'),per=$('.per',hl),cp=$('#cp'),box=$('#dkw'),capsEl=$('#caps'),caps=$$('.cap',capsEl),steps=$('#steps'),fd=$('#fd'),hint=$('.hint',stage);
 let s=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={},fs0=60,w0=1;
 const atTop=()=>s<8;
 
@@ -143,7 +143,7 @@ const hero=(()=>{let tm=[],last=-1;
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});
-  return{ps,wake:()=>arm(800),stop,start:()=>arm(1200)};
+  return{ps,wake:()=>arm(800),stop,start:()=>arm(3500)};
 })();
 
 /* the desk scene: four notches, each plays one short change */
@@ -210,8 +210,10 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  const draw=q=>{const k=Math.min(4,Math.floor(q/.18));
    lns.forEach(l=>{const pk=+l.dataset.p,own=pk<0?(l===lns[0]?0:4):pk,ls=pk<0?[l]:byPart(pk);l.style.setProperty('--r',clamp((q-.02-own*.18-ls.indexOf(l)*.03)/.05).toFixed(3))});
    light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)};
- const DUR=14000;let t0=0,played=false;draw(reduce?1:0);
- const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}setTimeout(()=>{t0=performance.now();const tick=now=>{const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},250)};
+ const DUR=14000;let t0=0,played=false,run=0;draw(reduce?1:0);
+ const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}const g=++run;setTimeout(()=>{if(g!==run)return;t0=performance.now();const tick=now=>{if(g!==run)return;const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},250)};
+ /* scrolled back above it (the page is white again): start fresh next time; scrolled past it, it stays built */
+ const reset=()=>{if(!played||reduce)return;played=false;run++;draw(0)};
  /* the lights follow the scroll (the page dims as the agents drift up and away); the build itself runs on its own slow timer once it is dark */
  const ag=$('#agents'),inn=$('.an-in',sec);
  onScroll(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight,off=clamp((vh*.85-r.top)/(vh*.85)),on=clamp((vh*.6-r.bottom)/(vh*.6)),dark=ease(off)*(1-ease(on));
@@ -219,7 +221,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    nav.style.setProperty('--na',(.72+.24*dark).toFixed(3));   // stays white, not grey, over the dark page
    ag.style.opacity=1-clamp(off*1.4);ag.style.transform=off?`translateY(${-off*60}px)`:'';
    inn.style.opacity=reduce?1:win(off,.55,1)*(1-ease(on));inn.style.translate=`0 ${(1-ease(win(off,.55,1)))*24}px`;
-   if(off>.75)play()})}   // starts as the lights are going out, not only once the section reaches the very top
+   if(off>.75)play();else if(off<.02)reset()})}   // starts as the lights are going out, not only once the section reaches the very top
 
 /* ---------- looks: nine slides, scroll sideways ---------- */
 {const f=$('#lk'),trk=$('.track',f),names=$('.names',f),L=$('.arr.l',f),R=$('.arr.r',f),sl=$$('.slide',f),bs=$$('button',names);let cur=0,lock=0;
