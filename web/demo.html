@@ -43,7 +43,7 @@ body.app #sw{inset:0;padding:16px;justify-content:flex-start}body.app .sw-dim{di
 #float{position:fixed;top:32px;z-index:6}
 #float[hidden]{display:none}
 #pop{position:relative;display:flex;flex-direction:column;width:440px;max-width:calc(100vw - 16px);max-height:calc(100vh - 44px)}
-#pop .pop-b{flex:1;min-height:0;overflow:auto;padding-bottom:var(--s2);scrollbar-width:thin}
+#pop .pop-b{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}:where(#pop) .pop-b{padding-bottom:var(--s2)}
 #pop .pop-f:empty{display:none}
 .pop-meta.t{color:var(--accent)}
 .sd{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--good);vertical-align:1px}.sd.bad{background:var(--bad)}.sd.wait{background:var(--fg-3)}
@@ -368,7 +368,7 @@ const fileOf=id=>`${FILES.dir}/${id}.json`;
 const toText=p=>JSON.stringify(strip(p),null,2)+'\n';
 const tplOf=id=>{const t=id.replace(/-\d+$/,'');return TPL[t]?t:undefined};
 /* settings.json, next to the spotters folder: bar order (also ⌥1–9), the switcher shortcut, quiet hours for alerts */
-const SET_DEF={order:[],switcher:'option+space',quiet_hours:''};
+const SET_DEF={order:[],switcher:'option+space',quiet_hours:'',theme:'native'};
 let SETTINGS={...SET_DEF,...store.get('spotter-demo-settings',{})};
 function saveSettings(){if(!FILES.on)return store.set('spotter-demo-settings',SETTINGS);const t=JSON.stringify(SETTINGS,null,2)+'\n';FILES.settings=t;FILES.gen++;
  fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:t}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast('Could not save settings.json'))}
@@ -392,7 +392,7 @@ function syncFiles(files,first,settings=''){const seen=new Set();let changed=fal
   if(err){if(old)old._err=err;else PANELS.push({id:f.id,name:f.id,icon:'file',blocks:[],_err:err,_ph:1});if(!first)toast(`${f.id}.json has an error`);continue}
   if(old){const ds=diffPaths(strip(old),strip(np));PANELS[PANELS.indexOf(old)]=np;if(!first&&ds.length)markChange(np,ds,'Changed on disk:')}else PANELS.push(np)}
  for(const p of[...PANELS])if(!seen.has(p.id)){PANELS.splice(PANELS.indexOf(p),1);delete FILES.text[p.id];if(ui.id===p.id)hide(false);changed=true}
- if(changed){order();syncItems();if(typeof drawKeys==='function'&&$('#keys').childElementCount)drawKeys()}}
+ if(changed){order();applyTheme();syncItems();if(typeof drawKeys==='function'&&$('#keys').childElementCount)drawKeys()}}
 function watchFiles(){if(!FILES.on||FILES.busy)return;FILES.busy=true;const g=FILES.gen;
  api('GET').then(j=>{if(g===FILES.gen)syncFiles(j.files,false,j.settings)}).catch(()=>{}).finally(()=>FILES.busy=false)}
 const firstSrc=p=>Object.keys(p.sources||{})[0];
@@ -593,8 +593,8 @@ function brow(p,b,i){const pin=(p.bar?.blocks||[]).includes(b.id),B=`data-b="${e
 const TABS=[['blocks','Blocks'],['alerts','Alerts'],['look','Look'],['shortcut','Shortcut']];
 /* while a source is connecting: the block's title and grey bars where its values will be */
 const FROM_SRC=new Set(['value','progress','chart','table','log','sessions','webapp']);
-const skelHTML=b=>{const t=esc(b.title||human(b.type));return b.type==='value'?`<section class="blk v is-sk" data-block="${esc(b.id)}" aria-busy="true"><div class="val"><div><span class="k">${t}</span><span class="skel" style="width:72px;margin-top:6px"></span></div><span class="skel fig-sk"></span></div></section>`
- :`<section class="blk is-sk" data-block="${esc(b.id)}" aria-busy="true"><div class="blk-h"><span class="cap">${t}</span></div><span class="skel" style="width:76%"></span><span class="skel" style="width:52%;margin-top:7px"></span></section>`};
+const skelHTML=b=>{const t=esc(b.title||human(b.type));return b.type==='value'?`<section class="blk v is-sk" data-block="${esc(b.id)}" data-type="value" aria-busy="true"><div class="val"><div><span class="k">${t}</span><span class="skel" style="width:72px;margin-top:6px"></span></div><span class="skel fig-sk"></span></div></section>`
+ :`<section class="blk is-sk" data-block="${esc(b.id)}" data-type="${esc(b.type)}" aria-busy="true"><div class="blk-h"><span class="cap">${t}</span></div><span class="skel" style="width:76%"></span><span class="skel" style="width:52%;margin-top:7px"></span></section>`};
 function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(p._err){h.push(['n-ferr',`<div class="notice bad">${I.warn}<div><b>${esc(p.id)}.json has an error:</b> ${esc(p._err)}. ${p._ph?'Fix the file to see this spotter.':'Showing the last good version until it is fixed.'}<div class="acts"><button class="btn" type="button" data-act="cfg">Open the file</button></div></div></div>`]);if(p._ph)return h}
  if(ui.edit){h.push(['ed-top',`<div class="ed-top"><div class="seg" role="group" aria-label="Edit ${esc(p.name)}">${TABS.map(([k,t])=>`<button type="button" data-act="tab" data-arg="${k}" aria-pressed="${ui.tab===k}">${t}</button>`).join('')}</div><p class="ed-note" title="${esc(fileOf(p.id))}">Saves to <code>${esc(p.id)}.json</code></p></div>`]);
@@ -603,7 +603,7 @@ function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(!p.blocks.length)h.push(['n-empty',`<div class="empty">${I.blank}<b>No blocks yet</b><span>${ui.edit?'Pick one below.':'Press Edit to add one.'}</span></div>`]);
  if(ui.edit&&p.blocks.length)h.push(['rows',`<section class="blk"><div class="blk-h"><span class="cap">Blocks</span><span>The pin puts a block in the menu bar</span></div><div class="rows">${p.blocks.map((b,i)=>brow(p,b,i)).join('')}</div></section>`]);
  if(!ui.edit)p.blocks.forEach((b,i)=>{const sk=srcOf(p,b);if(sk&&FROM_SRC.has(b.type)&&dataOf(p,b)===undefined&&!r.err[sk])return h.push(['b:'+b.id,skelHTML(b)]);let o;try{o=BR[b.type](p,b,dataOf(p,b),`${p.id}-${b.id}`)}catch(e){o={inner:`<div class="notice bad">${I.warn}<div>${esc(e.message)}</div></div>`}}
-  h.push(['b:'+b.id,`<section class="blk${o.bare?' v':''}${o.raw?' raw':''}${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}">${o.bare||o.raw?'':`<div class="blk-h"><span class="cap">${esc(b.title||b.id)}</span><span>${o.aside!=null?esc(o.aside):''}</span></div>`}${o.inner}</section>`])});
+  h.push(['b:'+b.id,`<section class="blk${o.bare?' v':''}${o.raw?' raw':''}${fl(p,b.id)?' flash':''}" data-block="${esc(b.id)}" data-type="${esc(b.type)}">${o.bare||o.raw?'':`<div class="blk-h"><span class="cap">${esc(b.title||b.id)}</span><span>${o.aside!=null?esc(o.aside):''}</span></div>`}${o.inner}</section>`])});
  if(ui.edit){const f=fieldsOf(dataOf(p)),shown=ui.allFields?f:f.slice(0,6);
   if(f.length)h.push(['fields',`<section class="blk"><div class="blk-h"><span class="cap">Add from ${esc(s0)}</span><span>${f.length} fields</span></div><div class="fcards">${shown.map(x=>fcardHTML(x,'fadd')).join('')}</div>${f.length>6?`<div class="row-btns"><button class="btn ghost" type="button" data-act="fall">${ui.allFields?'Fewer fields':`All ${f.length} fields`}</button></div>`:''}</section>`]);
   h.push(['pal',`<section class="blk"><div class="blk-h"><span class="cap">Add a block</span></div><div class="pal">${PAL.map(([t,ic,ds])=>`<button type="button" data-act="add" data-arg="${t}">${I[ic]}<span><b>${t}</b><small>${ds}</small></span></button>`).join('')}</div>
@@ -906,7 +906,11 @@ let FIRST=null,HOME_SENT='';
 const welcome=()=>{FIRST=false;store.set('spotter-welcomed',true)};
 const HOME_TPL=['status','focus','routine','claude','training','ci','whatsapp','pages'];
 const swLabel=()=>keyLabel(parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switcher));
-function homeSnap(){return{first:FIRST,dir:FILES.on?FILES.dir:'browser storage',switcher:swLabel(),app:NATIVE.on,appearance:NATIVE.on?undefined:document.body.dataset.appearance,
+/* the app theme (settings.json "theme"): set on each app surface; the menu bar is never themed */
+const THEMES=['native','instrument','editorial','glass','terminal','swiss','soft','quiet'];
+const themeOf=()=>THEMES.includes(SETTINGS.theme)?SETTINGS.theme:'native';
+function applyTheme(){const t=themeOf();for(const el of[popEl,SW.el.querySelector('.switch'),$('#notes')])t==='native'?delete el.dataset.theme:el.dataset.theme=t}
+function homeSnap(){return{first:FIRST,theme:themeOf(),dir:FILES.on?FILES.dir:'browser storage',switcher:swLabel(),app:NATIVE.on,appearance:NATIVE.on?undefined:document.body.dataset.appearance,
  items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey);return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):i<9?'⌥'+(i+1):''}}),
  templates:HOME_TPL.map(id=>({id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon}))}}
 function homeSync(){if(FIRST===null)return;const s=homeSnap(),j=JSON.stringify(s);if(j===HOME_SENT)return;HOME_SENT=j;
@@ -919,7 +923,8 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'create':addTemplates(m.ids||[]);return homeSync();
  case'welcomed':welcome();return homeSync();
  case'tour':{TIP_SEEN={};store.set('spotter-tips',{});const p=PANELS.find(x=>!x._ph);if(!p)return;closeSwitcher();if(ui.id===p.id)tipStart('tour');else show(p.id);return}
- case'switcher':return openSwitcher()}}
+ case'switcher':return openSwitcher();
+ case'theme':if(!THEMES.includes(id))return;SETTINGS.theme=id;saveSettings();applyTheme();homeSync();return renderPop()}}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterHome)homeCmd(e.data.spotterHome)});
 /* a click in the home frame is a click outside the popover */
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===$('#home'))hide(false)}));
@@ -975,7 +980,7 @@ if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();NATIVE.post(/^https:\/\/web\.whatsapp\.com/.test(a.href)?{type:'webapp',app:'whatsapp'}:{type:'url',url:a.href})},true)}
 $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-note]');if(!b)return;const n=b.closest('.note'),id=n.dataset.id;
  if(b.dataset.note==='open')show(id);else{MUTE[id]=Date.now()+3600e3;toast(`Alerts for ${byId(id)?.name} muted for 1 hour`)}dropNote(n)});
-CI.init();loadFiles().then(()=>{drawKeys();syncItems();second();setInterval(second,1000);deepLinks()});
+CI.init();loadFiles().then(()=>{applyTheme();drawKeys();syncItems();second();setInterval(second,1000);deepLinks()});
 /* deep links for screenshots: ?open=<id>&edit=1[&tab=alerts|look|shortcut] | &cfg=1 | &try=0 | &add=value | &chat=<name> | &tpl=<template> | &pick=<selector> */
 function deepLinks(){if(Q.get('tpl'))return create(Q.get('tpl'));const o=Q.get('open');if(!o)return;show(o);const p=byId(o);if(!p)return;
  if(Q.get('pick')!=null){openPicker(p);const sel=Q.get('pick');if(sel)PK.f.addEventListener('load',()=>setTimeout(()=>{PK.sel=PK.f.contentDocument.querySelector(sel);pkUpdate();if(Q.get('apply')){$('#pk-add').click();setTimeout(()=>popEl.querySelector('[data-act=apply]')?.click(),100)}},800),{once:true});return}

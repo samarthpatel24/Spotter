@@ -61,6 +61,21 @@ main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;overflow:auto
 @keyframes from-r{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @keyframes from-l{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 .skrow{display:flex;align-items:center;gap:12px;height:52px;padding:0 8px}.skrow .skel:first-child{width:32px;height:32px;border-radius:9px}
+/* themes: this window takes the app theme too */
+body{--chrome:var(--bg-solid)}
+body[data-theme=glass]{--chrome:#d9ccff;background:linear-gradient(160deg,#d9ccff,#c4ecf4 55%,#ffd3dd)}
+:is([data-theme=instrument],[data-theme=editorial],[data-theme=terminal],[data-theme=swiss]) :is(.hr,.ho,.tp,.appicon){border-radius:0!important;corner-shape:round!important}
+[data-theme=swiss] .hr+.hr{box-shadow:0 -1px 0 #000}[data-theme=editorial] .hr+.hr{box-shadow:0 -1px 0 var(--fg)}[data-theme=terminal] .hr+.hr{box-shadow:0 -1px 0 var(--line-2)}
+:is([data-theme=glass],[data-theme=soft]) .hr{border-radius:14px}:is([data-theme=glass],[data-theme=soft]) .hr+.hr{box-shadow:none}
+[data-theme=glass] .hr{background:rgba(255,255,255,.35);margin-bottom:6px}[data-theme=soft] .hr:nth-child(odd){background:#fff1e6}
+[data-theme=swiss] .hd h1{font-size:22px;font-weight:800;letter-spacing:-.03em}[data-theme=editorial] .hd h1{font-size:22px}
+/* theme picker */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.th{display:grid;gap:6px;padding:8px 8px 10px;border:0;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.th:hover{background:var(--surface-2)}.th[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.th b{font-weight:600}.th small{font-size:var(--t-sec);color:var(--fg-3);line-height:1.35}
+.tp{position:relative;height:118px;overflow:hidden;border-radius:8px;background:var(--wall)}
+.tp .pop{position:absolute;left:8px;top:8px;width:340px;transform:scale(.48);transform-origin:0 0;pointer-events:none}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 </style>
 </head>
@@ -92,7 +107,24 @@ const V={
  /* the picker again, later, from the empty state */
  pick:()=>{step=1;const [m]=V.welcome();return[m,`<span class="sp-r"></span><button class="btn ghost" type="button" data-go="list">Cancel</button><button class="btn pri" type="button" data-go="add">${addLabel()}</button>`]},
  empty:()=>[`<div class="empty">${I.blank}<b>No spotters yet</b><p>A spotter pins one thing to the menu bar: a number, a status, a list. Start from a template, or write a file yourself.</p><div class="acts"><button class="btn pri" type="button" data-go="pick">Pick templates</button>${APP?`<button class="btn ghost" type="button" data-do="folder">Open folder</button>`:''}</div></div>`,footHTML()],
- list:()=>[`<div class="hd">${appIcon(undefined,36)}<div><h1>Spotter</h1><p id="sum">${summary()}</p></div><button class="ib" type="button" data-do="tour" aria-label="Show the tips again" title="Show the tips again">${I.info}</button><button class="btn pri" type="button" data-do="new">${I.plus}New spotter</button></div><ul class="rows" id="rows"></ul>`,footHTML()]};
+ themes:()=>[`<div class="pick"><h1>Theme</h1><p>Changes the popovers, the quick switcher and this window. The menu bar stays as macOS draws it, and a spotter with its own look keeps its colours.</p><div class="themes">${THEMES.map(([id,name,line,wall])=>`<button class="th" type="button" data-theme-pick="${id}" aria-pressed="${ST.theme===id}"><span class="tp" style="--wall:${wall}">${miniPop(id)}</span><b>${name}</b><small>${line}</small></button>`).join('')}</div></div>`,
+  `<span class="sp-r"></span><button class="btn pri" type="button" data-go="list">Done</button>`],
+ list:()=>[`<div class="hd">${appIcon(undefined,36)}<div><h1>Spotter</h1><p id="sum">${summary()}</p></div><button class="ib" type="button" data-go="themes" aria-label="Theme" title="Theme">${I.palette}</button><button class="ib" type="button" data-do="tour" aria-label="Show the tips again" title="Show the tips again">${I.info}</button><button class="btn pri" type="button" data-do="new">${I.plus}New spotter</button></div><ul class="rows" id="rows"></ul>`,footHTML()]};
+const THEMES=[['native','Native','macOS materials and SF. Follows light and dark.','linear-gradient(150deg,#d6dfeb,#ebe2d8)'],
+ ['instrument','Instrument','Dark grid of cells, monospaced figures, amber.','#07080a'],
+ ['editorial','Editorial','Paper, serif figures, ink rules.','#e7dfcf'],
+ ['glass','Glass','Frosted panes, rounded cards and type.','linear-gradient(135deg,#8b5cf6,#22d3ee 55%,#fb7185)'],
+ ['terminal','Terminal','Green on black, monospaced, [brackets].','#000'],
+ ['swiss','Swiss','Black, white, one red. Huge figures.','#ececec'],
+ ['soft','Soft','Pastel cards, rounded and warm.','linear-gradient(160deg,#ffe4d6,#f6e7ff 60%,#dff3ff)'],
+ ['quiet','Quiet','Greys only, no motion, state by shape.','#dcdcd6']];
+const miniPop=id=>`<div class="pop sp" data-look="system" data-theme="${id}"${id==='native'?` data-appearance="${document.body.dataset.appearance||'auto'}"`:''}><div class="pop-h">${sym('chart',28)}<div><h3 class="pop-t">Training run</h3><p class="pop-s">Epoch 2 of 3</p></div><span class="state live">Live</span></div><div class="pop-b">
+ <section class="blk v" data-type="value"><div class="val"><div><span class="k">MRR</span><span class="sub">best so far</span></div><div>${fig('0.784','is-best')}</div></div></section>
+ <section class="blk v" data-type="value"><div class="val"><div><span class="k">Loss</span><span class="sub">−0.012</span></div><div>${fig('0.318','is-good')}</div></div></section>
+ <section class="blk" data-type="progress"><div class="blk-h"><span class="cap">Progress</span><span>68%</span></div>${track(68)}</section></div></div>`;
+/* the theme on this window, and the window's own titlebar colour in the Mac app */
+function setTheme(t){if(t==='native')delete document.body.dataset.theme;else document.body.dataset.theme=t;
+ if(APP){const c=getComputedStyle(document.body).getPropertyValue('--chrome').trim();send({do:'chrome',bg:t==='native'?'':c,dark:['instrument','terminal'].includes(t)})}}
 const keys=t=>{const m=/^([⌃⌥⇧⌘]*)(.*)$/.exec(t||'');return[...m[1],m[2]].filter(Boolean).map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')};
 const addLabel=()=>picked.size?`Add ${picked.size} spotter${picked.size>1?'s':''}`:'Skip';
 const summary=()=>{const n=ST.items.length,k=ST.items.filter(x=>['warn','bad'].includes(x.state.cls)).length;return`${n} spotter${n===1?'':'s'}${k?` · ${k} need${k===1?'s':''} a look`:' · all quiet'}`};
@@ -115,14 +147,15 @@ function drawRows(first){const box=$('#rows');if(!box)return;const old=new Map([
 function go(v,dir='fwd'){view=v;const[m,f]=V[v]();main.innerHTML=`<div class="view ${v==='loading'?'':dir}">${m}</div>`;foot.innerHTML=f;
  if(v==='list')drawRows(true);main.scrollTop=0}
 /* the engine's state: { first, dir, switcher, app, appearance, items: [...], templates: [...] } */
-window.homeState=s=>{const had=ST;ST=s;if(s.appearance)setAppear(s.appearance);
- if(view==='welcome'||view==='pick')return;              // don't pull the floor out from under a step
+window.homeState=s=>{const had=ST;ST=s;if(s.appearance)setAppear(s.appearance);if(s.theme!==had?.theme)setTheme(s.theme||'native');
+ if(view==='welcome'||view==='pick'||view==='themes')return;              // don't pull the floor out from under a step
  if(s.first)return go('welcome');
  const want=s.items.length?'list':'empty';
  if(view!==want)return go(want,had?'fwd':'');
  if(want==='list')drawRows(false)};
 
-document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-go],[data-do]');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-go],[data-do],[data-theme-pick]');if(!t)return;
+ if(t.dataset.themePick){const id=t.dataset.themePick;ST={...ST,theme:id};setTheme(id);$$('.th').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themePick===id));return send({do:'theme',id})}
  if(t.dataset.t){const id=t.dataset.t;picked.has(id)?picked.delete(id):picked.add(id);t.setAttribute('aria-pressed',picked.has(id));const b=$('[data-go=add]');if(b)b.textContent=addLabel();return}
  const g=t.dataset.go;
  if(g==='next'){step=1;go('welcome')}
@@ -133,12 +166,17 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-g
  else if(g==='done'){view='';homeState({...ST,first:false})}
  else if(g==='tour'){view='';homeState({...ST,first:false});send({do:'tour'})}
  else if(g==='pick'){go('pick')}
+ else if(g==='themes'){go('themes')}
  else if(g==='list'){view='';homeState(ST)}
  if(t.dataset.do)send({do:t.dataset.do,id:t.dataset.id})});
 /* the browser prototype hosts this page in a frame and talks over postMessage */
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterState)homeState(e.data.spotterState)});
 document.addEventListener('keydown',e=>{if(view==='welcome'&&e.key==='Enter'&&!e.target.closest('button'))$('.wfoot .btn.pri')?.click()});
-go('loading');send({do:'ready'});
+const PREVIEW=new URLSearchParams(location.search).get('preview');
+if(PREVIEW){const it=(id,icon,name,sub,parts,text,cls,key)=>({id,icon,name,sub,parts,state:{text,cls},badge:0,key});
+ homeState({first:false,theme:PREVIEW,dir:'~/.config/spotter/spotters',switcher:'⌥Space',templates:[],items:[it('t','chart','Reranker fine-tune','Epoch 2 · 38 min left',[{n:'0.784'},{sliver:.68}],'Live','live','⌥1'),
+  it('c','agent','Claude Code','docs-site wants to run a command',[{n:'2'}],'Needs you','warn','⌥2'),it('ci','branch','CI · api main','Failed on main, 4 min ago',[{n:'2:41'}],'Failed','bad','⌥3'),it('f','timer','Focus','2 of 6 laps today',[{n:'18:20'}],'Running','run','⌥4')]})}
+else{go('loading');send({do:'ready'})}
 </script>
 </body>
 </html>
