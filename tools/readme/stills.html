@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- README stills, on a transparent ground so they read in GitHub's light and dark themes. ?s=looks or ?s=anatomy shows one; tools/readme/record.mjs captures them. -->
+<html lang="en"><head><meta charset="utf-8"><title>Spotter README stills</title>
+<style>
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;background:transparent;-webkit-font-smoothing:antialiased;font-family:var(--sans)}
+[data-still]{display:none;padding:24px 20px 40px}[data-still].on{display:block}
+/* nine looks: one CI popover per look, each named underneath on a small pill */
+#looks{width:1800px}
+#looks .row{display:grid;grid-template-columns:repeat(9,1fr);gap:16px;align-items:start}
+#looks figure{margin:0;display:grid;justify-items:center;gap:10px}
+#looks img{width:100%;filter:drop-shadow(0 0 .6px rgba(0,0,0,.35)) drop-shadow(0 16px 24px rgba(0,0,0,.22))}
+.nm{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;background:#fff;color:#1d1d1f;font:600 13px var(--sans);box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 4px 10px -4px rgba(0,0,0,.25)}
+.nm i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.3)}
+/* anatomy: the file with its five parts coloured, and what each part does */
+#anatomy{width:1400px}
+#anatomy .row{display:grid;grid-template-columns:780px 1fr;gap:36px;align-items:center}
+#anatomy pre{margin:0;padding:22px 26px;border-radius:18px;background:#1c1d22;color:#e5e5ea;font:15.5px/1.85 var(--mono);box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 24px 50px -24px rgba(0,0,0,.6)}
+#anatomy pre>span{display:block;white-space:pre;border-radius:6px;margin:0 -12px;padding:0 12px}
+#anatomy pre>span[style]{background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 3px 0 0 var(--c)}
+#anatomy .k{color:#ff9eda}#anatomy .s{color:#9ee6a8}#anatomy .n{color:#8ac7ff}
+#anatomy ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#anatomy li{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;background:#fff;color:#1d1d1f;box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 10px 24px -14px rgba(0,0,0,.35)}
+#anatomy li b{display:block;font:600 17px var(--display);letter-spacing:-.01em}#anatomy li span{display:block;color:#6e6e73;font-size:14.5px}
+#anatomy li i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;font:700 14px var(--sans);font-style:normal}
+</style></head><body>
+<div data-still id="looks"><div class="row"></div></div>
+<div data-still id="anatomy"><div class="row"><pre></pre><ol></ol></div></div>
+<script>
+const L=[['system','System','#ffffff'],['pitwall','Pit wall','#111111'],['paper','Paper','#f4efe2'],['night','Night','#101a33'],['papaya','Papaya','#2b2b2e'],['green','Racing green','#0f3a24'],['graphite','Graphite','#3a3a3c'],['dune','Dune','#e6d6bd'],['signal','Signal','#000000']];
+document.querySelector('#looks .row').innerHTML=L.map(([id,n,sw])=>`<figure><img src="../../site/media/looks/${id}-ci.webp" alt=""><span class="nm"><i style="background:${sw}"></i>${n}</span></figure>`).join('');
+const P=[['#0a84ff','Name','What it is called, and its icon.'],['#30b0c7','Sources','Where the data comes from: a URL, a file, a command.'],['#ff9f0a','Bar','What the menu bar shows.'],['#bf5af2','Blocks','What the popover shows.'],['#ff375f','Alerts','When it speaks up. It fires on a change, never for something already true.']];
+const F=[[-1,'{'],[0,'  "name": "API health",'],[0,'  "icon": "globe",'],[1,'  "sources": {'],[1,'    "api": { "url": "https://api.acme.dev/health", "every": "30s" }'],[1,'  },'],[2,'  "bar": { "blocks": ["latency"] },'],[3,'  "blocks": ['],[3,'    { "id": "latency", "type": "value", "value": "latency_ms" }'],[3,'  ],'],[4,'  "alerts": ['],[4,'    { "when": "latency_ms", "above": 800, "say": "Slow" }'],[4,'  ]'],[-1,'}']];
+const paint=t=>t.replace(/"([^"]+)":/g,'<span class="k">"$1"</span>:').replace(/: "([^"]*)"/g,': <span class="s">"$1"</span>').replace(/: (\d+)/g,': <span class="n">$1</span>').replace(/\[("[^"]*")\]/g,'[<span class="s">$1</span>]');
+document.querySelector('#anatomy pre').innerHTML=F.map(([p,l])=>`<span${p<0?'':` style="--c:${P[p][0]}"`}>${paint(l)}</span>`).join('');
+document.querySelector('#anatomy ol').innerHTML=P.map(([c,b,s],i)=>`<li style="--c:${c}"><i>${i+1}</i><div><b>${b}</b><span>${s}</span></div></li>`).join('');
+const s=new URLSearchParams(location.search).get('s');document.querySelectorAll('[data-still]').forEach(e=>e.classList.toggle('on',!s||e.id===s));
+</script>
+</body></html>

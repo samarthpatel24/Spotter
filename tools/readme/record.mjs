@@ -14,3 +14,11 @@ const out=root+'docs/media/readme-hero.gif';
 execFileSync('ffmpeg',['-loglevel','error','-y','-framerate',String(fps),'-i',join(dir,'f%04d.png'),'-vf',
   `scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,'-loop','0',out],{stdio:'inherit'});
 console.log(out,`(${T*fps} frames, frames kept in ${dir})`);
+
+/* the stills (stills.html): measure each, then capture it at 2× on a transparent ground */
+const page=s=>`file://${root}tools/readme/stills.html?s=${s}`,cdp=(url,st)=>{writeFileSync(join(dir,'st.json'),JSON.stringify(st));return execFileSync('node',[root+'tools/cdp.mjs',url,join(dir,'st.json')],{encoding:'utf8'})};
+for(const s of ['looks','anatomy']){
+  const [w,h]=JSON.parse(cdp(page(s),[['size',2000,1600],['wait',600],['eval',`JSON.stringify([document.getElementById('${s}').offsetWidth,document.getElementById('${s}').offsetHeight])`]]).match(/=> "(.*)"/)[1].replace(/\\"/g,'"'));
+  const f=root+`docs/media/readme-${s}.png`;
+  cdp(page(s),[['cdp','Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}}],['cdp','Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:false}],['wait',800],['shot',f]]);
+  console.log(f,`${w}×${h} @2x`)}
