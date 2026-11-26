@@ -111,3 +111,17 @@ h1{view-transition-name:title}
 @keyframes vt-out{to{opacity:0;transform:scale(.97)}}
 @keyframes vt-in{from{opacity:0;transform:translateY(18px)}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* R1: Apple-style docs. An accent bar marks the section you're in, small labels sit over headings, code is dark like the landing's anatomy, notes are callouts */
+.toc a{position:relative}.toc a.on::before{content:"";position:absolute;left:-2px;top:7px;bottom:7px;width:2.5px;border-radius:2px;background:var(--accent)}
+.prose .ey{margin:72px 0 6px;font:700 11.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#0a84ff}
+.prose .ey+h2{margin-top:0}
+.prose pre{background:#1c1d22;color:#e5e5ea;border-radius:14px;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 18px 40px -26px rgba(0,0,0,.5);scrollbar-width:thin;scrollbar-color:#48484a transparent}
+.prose pre code{color:inherit}.prose pre .k{color:#ff9eda}.prose pre .s{color:#9ee6a8}.prose pre .n{color:#8ac7ff}
+.call{display:flex;gap:12px;margin:24px 0;padding:14px 18px;border-radius:12px;background:#eef5ff;box-shadow:inset 3px 0 0 #0a84ff;font-size:15.5px;line-height:1.55}
+.call b{flex:none;color:#0060df;font-weight:600}.call div{min-width:0}
+.call.note{background:#fff6e8;box-shadow:inset 3px 0 0 #ff9f0a}.call.note b{color:#9a6700}
+.prose th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.prose tbody tr{transition:background-color .2s}.prose tbody tr:hover{background:rgba(0,0,0,.025)}
+.prose td:first-child{white-space:nowrap}
+@media (max-width:860px){.prose .ey{margin-top:56px}}
+

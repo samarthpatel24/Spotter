@@ -261,13 +261,13 @@ details.file[open] > summary { margin-bottom: 12px; }
 pre.code {
   margin: 14px 0 18px;
   padding: 16px 18px;
-  background: var(--pg-ground);
+  background: #1c1d22;   /* dark, like the docs and the landing's anatomy */
   border-radius: 14px;
   overflow-x: auto;
   font-size: 13.5px;
   line-height: 1.6;
   white-space: pre;
-  color: var(--pg-ink);
+  color: #e5e5ea;
 }
 pre.code code {
   background: none;

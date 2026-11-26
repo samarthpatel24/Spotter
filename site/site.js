@@ -106,20 +106,14 @@ function mkDesk(box,onAnswer){
    <svg class="dcur" viewBox="0 0 24 24"><use href="#arrow"/></svg></div>`;
   const dk=$('.desk',box),api=$('.xbi[data-k=api]',dk),ag=$('.xbi[data-k=ag]',dk),dpA=$('.dp[data-k=api]',dk),dpG=$('.dp[data-k=ag]',dk),agRp=$('.rp',dpG),allow=$('button[data-a=Allow]',agRp),fw=$('.fw2',dk),rl=$('.rl',dk),cur=$('.dcur',dk);
   own($('.rp',dpA));own(agRp,onAnswer);
-  /* the rest of the desktop, so the scene reads as a real Mac (variants under review: ?desk=d1|d2|d3) */
-  const DV=new URLSearchParams(location.search).get('desk')||'',sk=(...w)=>w.map(x=>`<div class="sk" style="width:${x}%"></div>`).join('');
-  const win=(cls,st,title,body)=>`<div class="xw ${cls}" style="${st}"><div class="tb"><i></i><i></i><i></i><span>${title}</span></div>${body}</div>`;
-  let extra=`<span class="dbl"><b class="app">Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></span>`;
-  if(DV==='d1'||DV==='d3')extra+=win('','left:34px;top:58px;width:400px;height:250px','Projects',sk(62,80,48,70,56))+win('','left:150px;top:200px;width:360px;height:230px;background:rgba(255,255,255,.75)','Notes',sk(74,52,66))
-    +['Projects','Screenshots','spotter'].map((n,i)=>`<div class="ic" style="left:${36+i*80}px;top:470px"><i></i>${n}</div>`).join('');
-  if(DV==='d3')extra+=`<div class="dock">${['#0a84ff','#30d158','#ff9f0a','#bf5af2','#ff375f','#64d2ff','#1d1d1f'].map(c=>`<i style="--c:${c}"></i>`).join('')}</div>`;
-  if(DV==='d2')extra+=win('main web','left:30px;top:52px;width:470px;height:330px','acme.dev · status',`<div class="pg"><b>API latency</b><small>p50 · last 15 min</small><svg viewBox="0 0 440 150" preserveAspectRatio="none"><path class="calm" d="M0 120 L60 118 L120 121 L180 117 L240 119 L300 116 L360 118 L440 117"/><path class="spike" d="M0 120 L60 118 L120 121 L180 117 L240 112 L300 96 L360 58 L440 20"/></svg>${sk(80,64)}</div>`)
-    +win('main term','left:30px;top:52px;width:470px;height:330px','claude · rerank',`<pre>$ claude\n› Running the tests for rerank\n  ⏺ Bash(pytest tests/ -x)\n\n  Waiting for permission…<span class="cu"></span></pre>`);
-  dk.insertAdjacentHTML('afterbegin',extra);
-  if(DV==='d3')[...$$('.db>span',dk)].at(-1).insertAdjacentHTML('beforebegin','<span class="sys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg><i class="bat"></i></span>');
+  /* the rest of the desktop: the app you're working in follows the story (a status page, then the agent's terminal; the file at the end) */
+  const sk=(...w)=>w.map(x=>`<div class="sk" style="width:${x}%"></div>`).join(''),win=(cls,title,body)=>`<div class="xw main ${cls}" style="left:30px;top:52px;width:470px;height:330px"><div class="tb"><i></i><i></i><i></i><span>${title}</span></div>${body}</div>`;
+  dk.insertAdjacentHTML('afterbegin',win('web','acme.dev · status',`<div class="pg"><b>API latency</b><small>p50 · last 15 min</small><svg viewBox="0 0 440 150" preserveAspectRatio="none"><path class="calm" d="M0 120 L60 118 L120 121 L180 117 L240 119 L300 116 L360 118 L440 117"/><path class="spike" d="M0 120 L60 118 L120 121 L180 117 L240 112 L300 96 L360 58 L440 20"/></svg>${sk(80,64)}</div>`)
+    +win('term','claude · rerank',`<pre>$ claude\n› Running the tests for rerank\n  ⏺ Bash(pytest tests/ -x)\n\n  Waiting for permission…<span class="cu"></span></pre>`));
+  $('.db',dk).insertAdjacentHTML('afterbegin','<span class="dbl"><b class="app">Safari</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></span>');   // inside the bar, above its blur
   const dvApp=$('.dbl .app',dk),dvWeb=$('.xw.web',dk),dvTerm=$('.xw.term',dk);
   let k=1,prev={},tgt=[700,160];const fit=()=>{k=box.clientWidth/900;dk.style.transform=`scale(${k})`};fit();new ResizeObserver(fit).observe(box);
-  return{set(st){if(DV==='d2'){const t=st.agentPop?'term':st.file?'':'web';dvWeb.classList.toggle('on',t==='web');dvTerm.classList.toggle('on',t==='term');dvWeb.classList.toggle('hot',(st.lat??182)>800);dvApp.textContent=t==='term'?'Terminal':t==='web'?'Safari':'TextEdit'}
+  return{set(st){{const t=st.agentPop?'term':st.file?'':'web';dvWeb.classList.toggle('on',t==='web');dvTerm.classList.toggle('on',t==='term');dvWeb.classList.toggle('hot',(st.lat??182)>800);dvApp.textContent=t==='term'?'Terminal':t==='web'?'Safari':'TextEdit'}
     const lat=Math.round(st.lat??182);$('.v',api).textContent=lat+' ms';$('.big .v',dpA).textContent=lat+' ms';
     const called=lat>800;api.classList.toggle('called',called);api.classList.toggle('peek',called);if(called&&!prev.called)hop(api);
     const asking=!!st.ask&&!st.ok;ag.classList.toggle('called',asking);ag.classList.toggle('peek',asking);$('.badge',ag).classList.toggle('off',!asking);if(asking&&!prev.asking)hop(ag);
@@ -252,6 +246,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    if(off>.75)play();else if(off<.02)reset()})}   // starts as the lights are going out, not only once the section reaches the very top
 
 /* ---------- looks: nine slides, scroll sideways ---------- */
+/* the looks' renders load when the section is about a screen and a half away, all at once, so no look pops in on its first swipe */
+{const f=$('#lk');new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){$$('img',f).forEach(i=>i.loading='eager');o.disconnect()}},{rootMargin:'150% 0px'}).observe(f)}
 {const f=$('#lk'),trk=$('.track',f),names=$('.names',f),L=$('.arr.l',f),R=$('.arr.r',f),sl=$$('.slide',f),bs=$$('button',names);let cur=0,lock=0;
  const mark=i=>{cur=i;f.style.setProperty('--bg',sl[i].dataset.bg);bs.forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-pressed',k===i)});L.disabled=i===0;R.disabled=i===sl.length-1;
    names.scrollTo({left:bs[i].offsetLeft-names.clientWidth/2+bs[i].offsetWidth/2,behavior:'smooth'})};

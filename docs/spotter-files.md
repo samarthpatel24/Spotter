@@ -55,7 +55,7 @@ It also holds `slots` (`false` turns off `⌥1`–`⌥9`). The Settings tabs in 
 | `chart` | A line of `y` against `x`, with optional `markers` |
 | `table` | Rows from a list. Columns can use `fmt` (`mmss`, `k`, `badge`), `fig` and `cls`. Optional `actions` |
 | `log` | The latest lines or events. `colors` maps a regex to a state (`best`, `good`, `warn`, `bad`, `run`) |
-| `sessions` | Agent sessions (Claude Code): Needs you with Deny, Always allow and Allow; Working, expandable; Recent. Rows use `project`, `branch`, `model`, `status`, `tool`, `action`, `ask`, `cmd`, `todo`, `tasks_done`, `context_pct`, `added`, `removed` |
+| `sessions` | Coding agent sessions: Needs you with Deny, Always allow and Allow; Working, expandable; Recent. Rows use `project`, `branch`, `model`, `status`, `tool`, `action`, `ask`, `cmd`, `todo`, `tasks_done`, `context_pct`, `added`, `removed` |
 | `webapp` | A web app the Mac app hosts, like WhatsApp Web: unread chats and previews from its own notifications. States: linked, previews off, not linked, logged out |
 | `clip` | A crop of one element on a web page: live for local pages, a snapshot (scripts off) for online ones |
 | `page` | Any web page, live, unless the site blocks embedding (then an Open button) |
@@ -81,8 +81,8 @@ A `file://` source that names a folder reads every `*.json` in it as a list (eac
 spotter shows every job. A ready-made one, with a banner when a job fails:
 [jobs.json](../Tests/SpotterCoreTests/Fixtures/jobs.json).
 
-Tell your agent once, for example in `CLAUDE.md` or `AGENTS.md`: *"Start long-running commands (dev servers, watchers,
-builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`."*
+> **Tip:** Tell your agent once, for example in `CLAUDE.md` or `AGENTS.md`: *"Start long-running commands (dev servers, watchers,
+> builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`."*
 
 ## Coding agents (native app)
 
@@ -105,15 +105,24 @@ Claude Code, Codex and Gemini CLI use the same shape (one entry per event):
 {"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "spotter hook claude-code"}]}]}}
 ```
 
-Cursor: `{"version": 1, "hooks": {"preToolUse": [{"command": "spotter hook cursor"}]}}`.
-Copilot CLI names the event on the command line: `{"version": 1, "hooks": {"preToolUse": [{"type": "command", "bash": "spotter hook copilot-cli preToolUse"}]}}`.
+Cursor:
 
-**Allow and Deny from the menu bar** work where the agent has an event that fires only when it would ask you (Claude
-Code and Codex): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says
-"Allowed" only once the hook has taken the answer. The others are watched, never held up: Cursor and Gemini CLI only
-have before-tool hooks, which fire on every call, and Copilot CLI's permissionRequest runs before its own rules (so
-also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter:
-[agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
+```json
+{"version": 1, "hooks": {"preToolUse": [{"command": "spotter hook cursor"}]}}
+```
+
+Copilot CLI names the event on the command line:
+
+```json
+{"version": 1, "hooks": {"preToolUse": [{"type": "command", "bash": "spotter hook copilot-cli preToolUse"}]}}
+```
+
+> **Note:** Allow and Deny from the menu bar work where the agent has an event that fires only when it would ask you (Claude
+> Code and Codex): the hook waits up to 20 s for your answer, then the agent asks in its own window as usual. Spotter says
+> "Allowed" only once the hook has taken the answer. The others are watched, never held up: Cursor and Gemini CLI only
+> have before-tool hooks, which fire on every call, and Copilot CLI's permissionRequest runs before its own rules (so
+> also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter:
+> [agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
 
 ## States
 

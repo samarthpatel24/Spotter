@@ -13,14 +13,22 @@ const inline=(s,from)=>{const codes=[];s=s.replace(/`([^`]+)`/g,(_,c)=>`\u0000${
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_,t,h)=>`<a href="${esc(link(h,from))}">${t}</a>`);
   return s.replace(/\u0000(\d+)\u0000/g,(_,i)=>`<code>${codes[i]}</code>`)};
 
+/* small labels over the docs' sections (headings ending "(native app)" get "Native app") */
+const EY={'settings-json':'Setup','the-file':'Format','block-types':'Reference','states':'Reference'};
+/* JSON colours, as on the landing: keys, strings, numbers and literals; one pass so nothing inside a string is touched */
+const paint=c=>c.replace(/("(?:[^"\\\n]|\\.)*")(\s*:)?|\b(-?\d+(?:\.\d+)?|true|false|null)\b/g,(m,str,colon,lit)=>str?(colon?`<span class="k">${str}</span>${colon}`:`<span class="s">${str}</span>`):`<span class="n">${lit}</span>`);
 function md(src,from){
   const L=src.replace(/\r/g,'').split('\n'),out=[],toc=[];let i=0;
   const para=[];const flush=()=>{if(para.length){out.push(`<p>${inline(para.join(' '),from)}</p>`);para.length=0}};
   while(i<L.length){const l=L[i];
     if(/^```/.test(l)){flush();const lang=l.slice(3).trim(),b=[];i++;while(i<L.length&&!/^```/.test(L[i]))b.push(L[i++]);i++;
-      out.push(`<pre><code${lang?` class="lang-${lang}"`:''}>${esc(b.join('\n'))}</code></pre>`);continue}
+      const code=esc(b.join('\n'));out.push(`<pre><code${lang?` class="lang-${lang}"`:''}>${lang==='json'||/^\s*[{[]/.test(code)?paint(code):code}</code></pre>`);continue}
+    if(/^>\s?/.test(l)){flush();const b=[];while(i<L.length&&/^>\s?/.test(L[i]))b.push(L[i++].replace(/^>\s?/,''));   // > **Tip:** / > **Note:** become callouts
+      const t=b.join(' '),m=t.match(/^\*\*(Tip|Note):\*\*\s*(.*)/);out.push(m?`<aside class="call ${m[1].toLowerCase()}"><b>${m[1]}</b><div>${inline(m[2],from)}</div></aside>`:`<blockquote>${inline(t,from)}</blockquote>`);continue}
     const h=l.match(/^(#{1,3})\s+(.*)/);
-    if(h){flush();const n=h[1].length,t=inline(h[2],from),id=slug(t);if(n===2)toc.push([id,t]);out.push(`<h${n}${n>1?` id="${id}"`:''}>${t}</h${n}>`);i++;continue}
+    if(h){flush();const n=h[1].length;let t=inline(h[2],from);const id=slug(t);let ey=EY[id]||'';   // the id keeps the full heading, so old links still land
+      if(n===2&&/\s*\(native app\)$/.test(t)){t=t.replace(/\s*\(native app\)$/,'');ey='Native app'}
+      if(n===2)toc.push([id,t]);out.push(`${n===2&&ey?`<p class="ey">${ey}</p>`:''}<h${n}${n>1?` id="${id}"`:''}>${t}</h${n}>`);i++;continue}
     if(/^\|/.test(l)){flush();const rows=[];while(i<L.length&&/^\|/.test(L[i]))rows.push(L[i++]);
       const cells=r=>r.replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>inline(c.trim(),from));
       const [hd,,...body]=rows;out.push(`<div class="scroll"><table><thead><tr>${cells(hd).map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${cells(r).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);continue}
