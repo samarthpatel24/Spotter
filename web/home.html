@@ -160,11 +160,11 @@ const PANE={
   +srow('Spotter files',`<code>${esc(ST.dir)}</code>`,APP?'<button class="btn" type="button" data-do="folder">Open folder</button>':''),
  appearance:()=>`<h2>Appearance</h2><p class="pane-p">The theme changes the popovers, the quick switcher and this window. The menu bar stays as macOS draws it.</p><div class="themes">${THEMES.map(([id,name,line,wall])=>`<button class="th" type="button" data-theme-pick="${id}" aria-pressed="${ST.theme===id}"><span class="tp" style="--wall:${wall}">${miniPop(id)}</span><b>${name}</b><small>${line}</small></button>`).join('')}</div>
   <div class="sec">Spotters</div>`+srow('Default look','For spotters that don’t set their own. A look recolours one spotter inside the theme.',sel('look',ST.looks||[],ST.look,'Default look')),
- spotters:()=>ST.items.length?`<div class="hd"><div><h1>Spotters</h1><p id="sum">${summary()}</p></div><button class="ib" type="button" data-do="tour" aria-label="Show the tips again" title="Show the tips again">${I.info}</button><button class="btn pri" type="button" data-do="new">${I.plus}New spotter</button></div><p class="pane-p">Bar order, left to right, is also <kbd>⌥1</kbd>–<kbd>⌥9</kbd>. Use the arrows to move one.</p><ul class="rows" id="rows"></ul>`
+ spotters:()=>ST.items.length?`<div class="hd"><div><h1>Spotters</h1><p id="sum">${summary()}</p></div><button class="ib" type="button" data-do="tour" aria-label="Show the tips again" title="Show the tips again">${I.info}</button><button class="btn pri" type="button" data-do="new">${I.plus}New spotter</button></div><p class="pane-p">Bar order is left to right${ST.slots!==false?', and also <kbd>⌥1</kbd>–<kbd>⌥9</kbd>':''}. Use the arrows to move one.</p><ul class="rows" id="rows"></ul>`
   :`<div class="empty" style="min-height:100%">${I.blank}<b>No spotters yet</b><p>A spotter pins one thing to the menu bar: a number, a status, a list. Start from a template, or write a file yourself.</p><div class="acts"><button class="btn pri" type="button" data-go="pick">Pick templates</button>${APP?`<button class="btn ghost" type="button" data-do="folder">Open folder</button>`:''}</div></div>`,
  shortcuts:()=>`<h2>Shortcuts</h2><p class="pane-p">These work from any app. Click one, then press the keys: it needs ⌘, ⌥ or ⌃. Esc cancels, Delete clears.</p>`
   +srow('Quick switcher','Find and open any spotter',recKey('switcher','the quick switcher',ST.switcher))
-  +srow('Open spotters 1–9','By their place in the menu bar','<span><kbd>⌥1</kbd> … <kbd>⌥9</kbd></span>')
+  +srow('Open spotters with <kbd>⌥1</kbd>–<kbd>⌥9</kbd>','By their place in the menu bar. Turn off if your keyboard types characters with ⌥ and a digit',tgl(ST.slots!==false,'slots','Open spotters with Option 1 to 9'))
   +`<div class="sec">Each spotter</div>`+(ST.items.length?ST.items.map(x=>srow(esc(x.name),x.slot?`Also <kbd>${esc(x.slot)}</kbd>`:'',recKey(x.id,x.name,x.hotkey))).join(''):'<p class="pane-p">No spotters yet.</p>'),
  notifications:()=>{const m=/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$/.exec(ST.quiet||''),pd=t=>t.padStart(5,'0');
   return`<h2>Notifications</h2><p class="pane-p">An alert calls in the menu bar first: the spotter hops, tints and can peek a word. Each rule in a spotter’s file picks <code>peek</code>, <code>glow</code> or <code>banner</code>.</p>`
@@ -180,7 +180,7 @@ const PANE={
   +srow('Spotter files',`<code>${esc(ST.dir)}</code> · plain JSON, one file per spotter`,''),
  about:()=>`<div class="about">${appIcon(undefined,72)}<h1 style="margin:4px 0 0;font-size:var(--t-fig)">Spotter</h1><span style="color:var(--fg-3)">Version 0.1.0</span><p>Pin anything to the menu bar. Your spotters are plain files, and your data stays on this Mac.</p><div class="acts" style="display:flex;gap:6px;margin-top:6px"><button class="btn" type="button" data-do="url" data-url="https://github.com/samarthpatel24/Spotter">Source on GitHub</button><button class="btn ghost" type="button" data-do="tour">Show the tips</button></div></div>`};
 /* what each pane shows, to redraw it only when that changes (never while recording a key or typing) */
-const SIG={general:s=>[s.show_icon,s.every,s.dir],appearance:s=>[s.theme,s.look],spotters:s=>[s.items.length>0],shortcuts:s=>[s.switcher,s.items.map(x=>[x.id,x.name,x.hotkey,x.slot])],notifications:s=>[s.quiet],accounts:s=>[s.accounts],advanced:s=>[s.dir],about:()=>[]};
+const SIG={general:s=>[s.show_icon,s.every,s.dir],appearance:s=>[s.theme,s.look],spotters:s=>[s.items.length>0,s.slots],shortcuts:s=>[s.switcher,s.slots,s.items.map(x=>[x.id,x.name,x.hotkey,x.slot])],notifications:s=>[s.quiet],accounts:s=>[s.accounts],advanced:s=>[s.dir],about:()=>[]};
 function drawPane(force){const box=$('#pane');if(!box)return;const sig=JSON.stringify(SIG[pane](ST));
  if(!force&&sig===paneSig){if(pane==='spotters')drawRows(false);return}
  if(!force&&(box.querySelector('.listening')||box.contains(document.activeElement)&&document.activeElement.matches('input,select')))return;
@@ -278,7 +278,8 @@ document.addEventListener('click',e=>{const pb=e.target.closest('[data-pane]');i
  if(t.dataset.do)send({do:t.dataset.do,id:t.dataset.id})});
 /* settings controls: each sends one change; the engine writes settings.json or the spotter file */
 function setting(k,v){
- if(k==='show_icon'||k==='every'||k==='look')return send({do:'set',key:k,value:v});
+ if(k==='look')return send({do:'look',value:v});
+ if(k==='show_icon'||k==='slots'||k==='every')return send({do:'set',key:k,value:v});
  if(k.startsWith('quiet')){const on=$('[data-set=quiet_on]').getAttribute('aria-checked')==='true';$$('[data-set^=quiet_]').forEach(i=>{if(i.matches('input'))i.disabled=!on});
   send({do:'set',key:'quiet_hours',value:on?`${$('[data-set=quiet_from]').value}-${$('[data-set=quiet_to]').value}`:''})}}
 document.addEventListener('change',e=>{const c=e.target.closest('[data-set]');if(c&&!c.matches('.toggle'))setting(c.dataset.set,c.value)});

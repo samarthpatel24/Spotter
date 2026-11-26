@@ -350,7 +350,9 @@ const fileOf=id=>`${FILES.dir}/${id}.json`;
 const toText=p=>JSON.stringify(strip(p),null,2)+'\n';
 const tplOf=id=>{const t=id.replace(/-\d+$/,'');return TPL[t]?t:undefined};
 /* settings.json, next to the spotters folder: bar order (also ⌥1–9), the switcher shortcut, quiet hours for alerts */
-const SET_DEF={order:[],switcher:'option+space',quiet_hours:'',theme:'native',every:'5s',show_icon:true};
+const SET_DEF={order:[],switcher:'option+space',quiet_hours:'',theme:'native',every:'5s',show_icon:true,slots:true};
+/* ⌥1–9 by bar order; off for keyboard layouts that type characters with ⌥ and a digit */
+const slotOf=i=>SETTINGS.slots!==false&&i<9?'⌥'+(i+1):'';
 let SETTINGS={...SET_DEF,...store.get('spotter-demo-settings',{})};
 function saveSettings(){if(!FILES.on)return store.set('spotter-demo-settings',SETTINGS);const t=JSON.stringify(SETTINGS,null,2)+'\n';FILES.settings=t;FILES.gen++;
  fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:t}).then(r=>{if(!r.ok)throw 0}).catch(()=>toast('Could not save settings.json'))}
@@ -807,7 +809,7 @@ const keyMatch=(k,e)=>!!k&&e.ctrlKey===k.mods.has('⌃')&&e.altKey===k.mods.has(
 const fromLabel=t=>{const m=/^([⌃⌥⇧⌘]+)(.+)$/.exec(t);return m?[...m[1]].map(c=>MOD_WORD[c]).concat(m[2].toLowerCase()).join('+'):null};
 function hotkeyHTML(p){const k=parseKey(p.hotkey),i=PANELS.indexOf(p),clash=k&&PANELS.find(x=>x!==p&&parseKey(x.hotkey)&&keyLabel(parseKey(x.hotkey))===keyLabel(k));
  return`<section class="blk"><div class="blk-h"><span class="cap">Shortcut</span><span>hotkey</span></div><div class="hk-row"><button type="button" class="field rec" data-hk="${esc(p.id)}" aria-label="Shortcut for ${esc(p.name)}">${k?keyLabel(k):'Not set'}</button>
-  <span>${i<9?`Also <kbd>⌥${i+1}</kbd> by its place in the bar. `:''}${clash?`<b class="is-warn">${esc(clash.name)} uses it too.</b>`:'Click, then press keys. Delete clears it.'}</span></div></section>`}
+  <span>${slotOf(i)?`Also <kbd>${slotOf(i)}</kbd> by its place in the bar. `:''}${clash?`<b class="is-warn">${esc(clash.name)} uses it too.</b>`:'Click, then press keys. Delete clears it.'}</span></div></section>`}
 const HK={el:null};
 document.addEventListener('click',e=>{const r=e.target.closest('.rec[data-hk]');if(r)HK.el=r});
 /* runs after kit's recorder (same capture phase, added later): turn what it recorded into the file's form */
@@ -819,7 +821,7 @@ document.addEventListener('keydown',e=>{if(recording||e.repeat||HK.ev===e)return
  if(keyMatch(parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switcher),e)){e.preventDefault();return SW.open?closeSwitcher():openSwitcher()}
  const toggle=p=>{e.preventDefault();closeSwitcher();if(!PK.el.hidden)closePicker();ui.id===p.id?hide():show(p.id)};
  const own=PANELS.find(p=>keyMatch(parseKey(p.hotkey),e));if(own)return toggle(own);
- if(e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&/^Digit[1-9]$/.test(e.code)){const p=PANELS[+e.code.slice(5)-1];if(p)toggle(p)}},true);
+ if(SETTINGS.slots!==false&&e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&/^Digit[1-9]$/.test(e.code)){const p=PANELS[+e.code.slice(5)-1];if(p)toggle(p)}},true);
 
 /* quick switcher (⌥Space): type to filter, ↑↓ to move, ↩ to open, ⌘↩ to edit */
 const SW={open:false,sel:0,el:$('#sw')};
@@ -828,7 +830,7 @@ SW.el.innerHTML=`<div class="sw-dim"></div><div class="switch sp" data-look="sys
 const swQ=$('#sw-q'),swL=$('#sw-l');
 const swItems=()=>{const q=swQ.value.trim().toLowerCase();return PANELS.map((p,i)=>({p,i})).filter(({p})=>!q||p.name.toLowerCase().includes(q)||p.id.includes(q))};
 function drawSwitcher(){if(!SW.open)return;const L=swItems();SW.sel=Math.max(0,Math.min(SW.sel,L.length-1));
- swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span>${st.text?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}<kbd>${k?keyLabel(k):i<9?'⌥'+(i+1):''}</kbd></li>`}).join('')
+ swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span>${st.text?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}<kbd>${k?keyLabel(k):slotOf(i)}</kbd></li>`}).join('')
   :`<li class="switch-empty" role="option" aria-disabled="true">No spotter matches “${esc(swQ.value)}”</li>`;
  swQ.setAttribute('aria-activedescendant',L.length?'sw-'+SW.sel:'');swL.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
 function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();if(!NATIVE.on)replay(SW.el.querySelector('.switch'),'opening');swQ.focus();nativeSize()}
@@ -892,9 +894,9 @@ function applyTheme(){const t=themeOf();for(const el of[popEl,SW.el.querySelecto
 /* the data of the first app:// or demo:// source of a kind (whatsapp, claude), or undefined when no spotter reads it */
 const acctOf=kind=>{for(const p of PANELS)for(const[k,s]of Object.entries(p.sources||{}))if(/^(app|demo):\/\//.test(s.url||'')&&s.url.replace(/^\w+:\/\//,'').startsWith(kind))return R(p.id).data[k]||{}};
 function homeSnap(){const wa=acctOf('whatsapp'),cc=acctOf('claude');return{first:FIRST,theme:themeOf(),dir:FILES.on?FILES.dir:'browser storage',switcher:swLabel(),app:NATIVE.on,appearance:NATIVE.on?undefined:document.body.dataset.appearance,
- every:SETTINGS.every,show_icon:SETTINGS.show_icon!==false,quiet:SETTINGS.quiet_hours||'',look:DEF_LOOK,looks:LOOKS,
+ every:SETTINGS.every,show_icon:SETTINGS.show_icon!==false,slots:SETTINGS.slots!==false,quiet:SETTINGS.quiet_hours||'',look:DEF_LOOK,looks:LOOKS,
  accounts:{whatsapp:wa?{state:wa.state||'loading'}:null,claude:cc?{installed:cc.installed}:null},
- items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey),slot=i<9?'⌥'+(i+1):'';return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):slot,hotkey:k?keyLabel(k):'',slot}}),
+ items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey),slot=slotOf(i);return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):slot,hotkey:k?keyLabel(k):'',slot}}),
  templates:HOME_TPL.map(id=>({id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon})),
  all:Object.keys(TPL).filter(t=>!(NATIVE.on&&TPL[t].pick)).map(id=>{const u=urlOf(id);return{id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon,name:TPL[id].cfg.name,url:/^https?:/.test(u)?u:'',src:id==='blank'||/^https?:/.test(u)||id==='monitor',fields:id==='blank'||id==='monitor',need:id==='monitor'}}),
  probe:PROBE&&{url:PROBE.url,busy:PROBE.busy,err:PROBE.err,fields:PROBE.raw?.slice(0,30).map(f=>({path:f.path,label:f.label,v:String(f.v??f.lines?.at(-1)??''),kind:f.kind}))}}}
@@ -911,7 +913,7 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'switcher':return openSwitcher();
  case'theme':if(!THEMES.includes(id))return;SETTINGS.theme=id;saveSettings();applyTheme();homeSync();return renderPop();
  case'set':{const k=m.key,v=m.value;
-  if(k==='every'?!(parseDur(v)>0):k==='show_icon'?typeof v!=='boolean':k==='quiet_hours'?!(v===''||/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(v)):true)return;
+  if(k==='every'?!(parseDur(v)>0):k==='show_icon'||k==='slots'?typeof v!=='boolean':k==='quiet_hours'?!(v===''||/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(v)):true)return;
   SETTINGS[k]=v;saveSettings();if(k==='every')for(const p of PANELS)R(p.id).due={};return syncItems()}
  case'look':if(!LOOKS.some(l=>l[0]===m.value))return;DEF_LOOK=m.value;store.set('spotter-look',DEF_LOOK);renderPop();return homeSync();
  case'move':{const ids=PANELS.filter(p=>!p._ph).map(p=>p.id),i=ids.indexOf(id),j=i+m.dir;if(i<0||j<0||j>=ids.length)return;
@@ -974,7 +976,7 @@ const barSeg=h=>[...h.matchAll(/<span class="(n|l|sliver)">(?:<i style="width:([
 function nativeSync(){if(!NATIVE.on)return;
  NATIVE.once('bars',{type:'bars',items:PANELS.map(p=>{const b=barParts(p);return{id:p.id,name:p.name,svg:I[p.icon]||I.dot,parts:barSeg(b.h),state:b.st.cls,word:b.st.text,badge:b.badge,loading:!!b.st.loading}})});
  NATIVE.once('prefs',{type:'prefs',show_icon:SETTINGS.show_icon!==false});
- NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:i<9?i+1:null}))})}
+ NATIVE.once('keys',{type:'keys',switcher:SETTINGS.switcher||SET_DEF.switcher,items:PANELS.map((p,i)=>({id:p.id,hotkey:parseKey(p.hotkey)?p.hotkey:null,slot:slotOf(i)?i+1:null}))})}
 function nativeSize(){if(!NATIVE.on)return;const el=SW.open?SW.el.querySelector('.switch'):ui.id&&!float.hidden?popEl:null;
  if(el)NATIVE.post({type:'size',what:SW.open?'switch':'pop',id:ui.id||'',w:Math.ceil(el.offsetWidth),h:Math.ceil(el.offsetHeight)})}
 if(NATIVE.on){document.body.classList.add('app');document.documentElement.style.setProperty('--maxh',(+Q.get('maxh')||700)+'px');
