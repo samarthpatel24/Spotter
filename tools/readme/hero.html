@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- The README's header animation. Every frame is a pure function of time t (0–13 s, loops), so it previews live here
+     and tools/readme/record.mjs records it frame by frame into readme-hero.gif. Open this file in a browser to watch. -->
+<html lang="en"><head><meta charset="utf-8"><title>Spotter README header</title>
+<style>
+:root{--ink:#1d1d1f;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;background:#fff}
+#frame{position:relative;width:1280px;height:640px;overflow:hidden;background:#fbfbfd;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+svg{flex:none}
+/* the desktop: a wallpaper, two blurred windows, a menu bar. It lives in "world" and the camera scales it */
+#world{position:absolute;left:0;top:0;width:1280px;height:640px;transform-origin:0 0}
+#desk{position:absolute;inset:0;background:radial-gradient(70% 80% at 12% 105%,#d5e1ff,transparent 62%),radial-gradient(60% 70% at 92% 100%,#f6d9ec,transparent 60%),linear-gradient(180deg,#f3f4f9,#f6f2f4)}
+.win{position:absolute;border-radius:12px;background:rgba(255,255,255,.55);box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 30px 60px -30px rgba(0,0,0,.25)}
+.win i{position:absolute;left:12px;top:11px;width:8px;height:8px;border-radius:50%;background:#ff5f57;box-shadow:13px 0 #febc2e,26px 0 #28c840}
+.win b{position:absolute;left:18px;right:18px;height:8px;border-radius:4px;background:rgba(0,0,0,.06)}
+#mb{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:4px;padding:0 14px;background:rgba(255,255,255,.62);font:600 13px var(--sans)}
+#mb .apple{width:13px;height:15px;border-radius:5px 5px 6px 6px;background:#1d1d1f;margin-right:14px}
+#mb .menus{display:flex;gap:18px;font-weight:500;color:#1d1d1f}#mb .menus span:first-child{font-weight:700}
+#mb .sp{flex:1}
+.mi{position:relative;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mi svg{width:16px;height:16px}.mi .pk{display:inline-block;overflow:hidden;color:#b26a00;max-width:0}
+.mi .dt{width:7px;height:7px;border-radius:50%;background:#ff9f0a;scale:0}
+#clock{padding:0 4px 0 10px}
+/* the wall of quiet, in frame space */
+#wall{position:absolute;inset:0}
+.pl{position:absolute;display:flex;align-items:center;gap:8px;padding:0 13px;border-radius:12px;background:#f2f2f5;color:#b8b8bd;font:600 14px var(--sans);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.pl svg{width:16px;height:16px}.pl .nm{font-weight:500}
+#title{position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center;padding:40px 110px;border-radius:50%;background:radial-gradient(closest-side,rgba(251,251,253,.97) 58%,rgba(251,251,253,0))}
+#title b{display:block;font:700 104px/1 var(--display);letter-spacing:-.05em}
+#title b i{display:inline-block;width:.19em;height:.19em;margin-left:.03em;border-radius:50%;background:#28c840}
+#title small{display:block;margin-top:14px;font:500 24px var(--sans);letter-spacing:-.02em;color:#6e6e73}
+/* the popover, drawn four times, once per look; the looks crossfade */
+.pop{position:absolute;width:300px;border-radius:16px;overflow:hidden;transform-origin:85% 0;font-size:12px;
+ background:var(--bg);color:var(--fg);box-shadow:0 0 0 .5px var(--edge),0 26px 60px -22px rgba(0,0,0,.45)}
+.pop .hd{display:flex;align-items:center;gap:9px;padding:13px 14px 8px}
+.pop .tl{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--tile);color:#fff}.pop .tl svg{width:17px;height:17px}
+.pop .hd b{display:block;font-size:13px;letter-spacing:var(--ls,0);text-transform:var(--tt,none)}.pop .hd small{display:block;color:var(--sub);font-size:11px}
+.pop .st{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--acc);text-transform:var(--tt,none)}.pop .st i{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.pop .fig{padding:2px 14px 0;font:700 40px/1.05 var(--ffig);letter-spacing:-.02em;color:var(--acc);font-variant-numeric:tabular-nums}
+.pop .lb{padding:2px 14px 0;color:var(--sub);font-size:11px;text-transform:var(--tt,none);letter-spacing:var(--ls,0)}
+.pop .ch{position:relative;height:62px;margin:8px 14px 6px}
+.pop .ch svg{position:absolute;inset:0;width:100%;height:100%}
+.pop .bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:4px}
+.pop .bars i{flex:1;border-radius:3px 3px 1px 1px;background:var(--acc)}
+.pop .rows{position:relative;margin:0 14px;height:130px}
+.pop .row{position:absolute;left:0;right:0;height:32px;display:flex;justify-content:space-between;align-items:center;border-top:.5px solid var(--line)}
+.pop .row span{color:var(--sub);text-transform:var(--tt,none);letter-spacing:var(--ls,0);font-size:11.5px}.pop .row b{font-weight:600;font-variant-numeric:tabular-nums}
+.pop .ft{display:flex;align-items:center;gap:7px;padding:10px 14px 12px;border-top:.5px solid var(--line)}
+.pop .ft small{margin-right:auto;color:var(--sub);font-size:10.5px}
+.pop .ft span{white-space:nowrap;padding:5px 10px;border-radius:7px;background:var(--btn);font-size:11px;font-weight:500;text-transform:var(--tt,none)}
+.pop .ft span.p{background:var(--acc);color:var(--onacc)}
+.lk-system{--bg:rgba(250,250,252,.98);--fg:#1d1d1f;--sub:#6e6e73;--edge:rgba(0,0,0,.14);--line:rgba(0,0,0,.08);--acc:#c27c00;--onacc:#fff;--tile:#ff9f0a;--btn:rgba(0,0,0,.07);--ffig:var(--display)}
+.lk-papaya{--bg:#1b1b1d;--fg:#f5f5f7;--sub:#8e8e93;--edge:rgba(255,255,255,.1);--line:rgba(255,255,255,.1);--acc:#ff7a1a;--onacc:#1b1b1d;--tile:#ff7a1a;--btn:rgba(255,255,255,.1);--ffig:var(--mono);--tt:uppercase;--ls:.04em}
+.lk-green{--bg:#0f3a24;--fg:#eef5f0;--sub:#9db8a6;--edge:rgba(255,255,255,.12);--line:rgba(255,255,255,.12);--acc:#e2c25a;--onacc:#0f3a24;--tile:#e2c25a;--btn:rgba(255,255,255,.12);--ffig:"New York",Georgia,serif}
+.lk-night{--bg:#0e1730;--fg:#e8edff;--sub:#8f9bc2;--edge:rgba(255,255,255,.1);--line:rgba(255,255,255,.1);--acc:#7fb0ff;--onacc:#0e1730;--tile:#4c7dff;--btn:rgba(255,255,255,.1);--ffig:var(--mono)}
+</style></head><body>
+<div id="frame">
+ <div id="world"><div id="desk"><div class="win" style="left:110px;top:120px;width:520px;height:330px"><i></i><b style="top:52px;width:60%"></b><b style="top:72px;width:78%"></b><b style="top:92px;width:52%"></b></div><div class="win" style="left:420px;top:250px;width:420px;height:300px;background:rgba(255,255,255,.7)"><i></i><b style="top:52px;width:70%"></b><b style="top:72px;width:44%"></b></div></div>
+  <div id="mb"><span class="apple"></span><span class="menus"><span>Finder</span><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></span><span class="sp"></span>
+   <span class="mi" data-k="claude"><svg><use href="#agent"/></svg><span>Claude</span><span>2</span></span>
+   <span class="mi" data-k="train"><svg><use href="#chart"/></svg><span>62%</span></span>
+   <span class="mi" data-k="api"><svg><use href="#globe"/></svg><span class="v">182 ms</span><span class="pk">&nbsp;Slow</span><span class="dt"></span></span>
+   <span class="mi" data-k="ci"><svg><use href="#branch"/></svg><span>3:12</span></span>
+   <span id="clock">Thu 14:02</span></div>
+  <div id="pops"></div>
+ </div>
+ <div id="wall"></div>
+ <div id="title"><b>Spotter<i></i></b><small>Quiet until it matters.</small></div>
+</div>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M4 15l4-6 4 2 4-5 4 4"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/></symbol>
+ <symbol id="agent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l3 3-3 3M13 15h3M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 8v8M9 18h6a2 2 0 0 0 2-2v-5"/></symbol>
+ <symbol id="bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 3v7h6l-8 11v-7H5l8-11"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 5.5l1.5 1.5 2.5-2.5M3.5 11.5l1.5 1.5 2.5-2.5M3.5 17.5l1.5 1.5 2.5-2.5M11 6h9M11 12h9M11 18h9"/></symbol>
+ <symbol id="run" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0M12 8v4l2.5 2.5"/></symbol>
+ <symbol id="mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l9 6 9-6"/></symbol>
+</svg>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const T=13,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,win=(t,a,b)=>clamp((t-a)/(b-a));
+const ease=t=>1-Math.pow(1-t,3),io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,back=t=>1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);
+const seed=i=>{const x=Math.sin(i*12.9898+3)*43758.5453;return x-Math.floor(x)};
+
+/* ---- the wall: 8 × 7 quiet boxes; four of them are the menu bar items they fly to ---- */
+const W=[['globe','API','182 ms'],['chart','Train','62%'],['branch','CI','3:12'],['mail','Inbox','3'],['bolt','Deploy','Live'],['run','Jobs','2'],['agent','Claude','2'],['check','Today','3/5'],['chart','Disk','71%'],['run','Queue','14'],['globe','Status','OK'],['chart','Stripe','$1.2k']];
+const COLS=8,ROWS=7,PX=64,GAP=10,PH=42,PW=(1280-2*PX-GAP*(COLS-1))/COLS,TOP=(640-(ROWS*PH+(ROWS-1)*GAP))/2;
+const HERO={claude:2*COLS+6,train:2*COLS+1,api:4*COLS+0,ci:4*COLS+7};   // which boxes become the bar items (away from the title)
+const kOf=Object.fromEntries(Object.entries(HERO).map(([k,i])=>[i,k]));
+const wall=$('#wall');
+wall.innerHTML=Array.from({length:COLS*ROWS},(_,i)=>{const k=kOf[i],w=k?{claude:W[6],train:W[1],api:W[0],ci:W[2]}[k]:W[Math.floor(seed(i)*W.length)];
+ return`<div class="pl"${k?` data-k="${k}"`:''}><svg><use href="#${w[0]}"/></svg><span class="nm">${w[1]}</span><span>${w[2]}</span></div>`}).join('');
+const pls=$$('.pl',wall);
+const home=i=>({x:PX+(i%COLS)*(PW+GAP),y:TOP+Math.floor(i/COLS)*(PH+GAP),w:PW,h:PH});
+/* targets: where each bar item sits in the menu bar (world = frame at camera scale 1) */
+const tgt={};$$('#mb .mi').forEach(m=>{const r=m.getBoundingClientRect(),f=$('#frame').getBoundingClientRect();tgt[m.dataset.k]={x:r.left-f.left,y:r.top-f.top,w:r.width,h:r.height}});
+
+/* ---- popovers: one per look, same content ---- */
+const LOOKS=['system','papaya','green','night'];
+$('#pops').innerHTML=LOOKS.map(l=>`<div class="pop lk-${l}"><div class="hd"><span class="tl"><svg><use href="#globe"/></svg></span><div><b>API health</b><small>api.acme.dev/health · every 30 s</small></div><span class="st"><i></i><span class="sw">Live</span></span></div>
+ <div class="fig">182 ms</div><div class="lb">Latency · your limit is 800 ms</div>
+ <div class="ch"><svg viewBox="0 0 272 62" preserveAspectRatio="none"><path class="ar" fill="var(--acc)" opacity=".12"/><path class="ln" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/></svg><div class="bars">${'<i></i>'.repeat(14)}</div></div>
+ <div class="rows">${[['Uptime','99.98%'],['Errors','3 in 5 min'],['Region','iad1'],['p95','1.1 s']].map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+ <div class="ft"><small>Updated 2 s ago</small><span>Mute 1 h</span><span class="p">Open dashboard</span></div></div>`).join('');
+const pops=$$('.pop'),apiMi=$('#mb .mi[data-k=api]');
+const HIST=[180,176,190,185,182,201,214,240,310,420,560,760,860,912];
+
+/* ---- the score: everything below is a function of t ---- */
+const lat=t=>t<5.1?182:t<6.3?Math.round(lerp(182,912,io(win(t,5.1,6.3)))):t<10.7?912:t<11.3?Math.round(lerp(912,182,io(win(t,10.7,11.3)))):182;
+const T_CALL=5.1+1.2*.62;   // when the climb passes 800 (io(.62)≈.82 of the way)
+function render(t){t=((t%T)+T)%T;
+ /* 1 · the wall and title: there at the start and at the end; boxes fly to the bar and back */
+ const out=io(win(t,2.0,3.5)),back_=io(win(t,11.7,12.9)),fly=out*(1-back_);   // 0 = wall, 1 = bar
+ const tOut=ease(win(t,1.8,2.5))*(1-ease(win(t,12.3,12.95)));
+ $('#title').style.cssText=`opacity:${1-tOut};filter:blur(${tOut*10}px);transform:scale(${1-tOut*.06})`;
+ pls.forEach((p,i)=>{const h=home(i),k=p.dataset.k;
+  if(k){const g=tgt[k],q=fly,arc=Math.sin(q*Math.PI)*-60;
+   const x=lerp(h.x,g.x,q),y=lerp(h.y,g.y,q)+arc,w=lerp(h.w,g.w,q),hh=lerp(h.h,g.h,q);
+   p.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${hh}px;opacity:${fly>.97?0:1};border-radius:${lerp(12,6,q)}px;font-size:${lerp(14,13,q)}px;padding:0 ${lerp(13,9,q)}px;background:${q>.5?'rgba(255,255,255,0)':'#f2f2f5'};color:${q>.3?'#1d1d1f':'#b8b8bd'};gap:${lerp(8,6,q)}px`;
+   $('.nm',p).style.display=k==='claude'||q<.5?'':'none'}
+  else{const s=seed(i+11),d=clamp((fly-s*.35)/.5);
+   p.style.cssText=`left:${h.x}px;top:${h.y}px;width:${h.w}px;height:${h.h}px;opacity:${1-ease(d)};transform:translateY(${-ease(d)*40}px) scale(${1-ease(d)*.25})`}});
+ $$('#mb .mi').forEach(m=>m.style.opacity=fly>.97?1:0);   // the real bar items take over once the boxes land
+ /* 2 · the desktop fades in under the flying boxes */
+ const deskO=ease(win(t,2.4,3.3))*(1-ease(win(t,12.0,12.8)));
+ $('#world').style.opacity=deskO;
+ /* 3 · the camera: wide, then in on the API item and its popover, then wide again */
+ const z=io(win(t,3.9,5.0))*(1-io(win(t,11.0,11.8))),S=lerp(1,1.5,z);
+ const ar=tgt.api,fx=ar.x+ar.w*.6,fy=0,tx=Math.max(lerp(0,860-fx*S,z),1280-1280*S),ty=lerp(0,8-fy*S,z);   // never pan past the desktop's right edge
+ $('#world').style.transform=`translate(${tx}px,${ty}px) scale(${S})`;
+ /* 4 · the climb, the call, the hop */
+ const L=lat(t),called=L>800;apiMi.querySelector('.v').textContent=L+' ms';
+ const hopT=t-T_CALL,hop=hopT>0&&hopT<.62?Math.sin(hopT/.62*Math.PI*2)*-4*(1-hopT/.62):0;
+ apiMi.style.cssText=`opacity:${fly>.97?1:0};background:${called?'rgba(255,159,10,.26)':t>6.4&&t<10.9?'rgba(0,0,0,.08)':'transparent'};translate:0 ${hop}px`;
+ const pk=called?ease(clamp((t-T_CALL)/.6)):0;apiMi.querySelector('.pk').style.maxWidth=pk*50+'px';apiMi.querySelector('.dt').style.scale=called?1:0;
+ /* 5 · the popover: drops, changes its chart and rows, then wears four looks, then closes */
+ const open=ease(win(t,6.4,6.75))*(1-ease(win(t,10.75,11.05)));
+ const bars=io(win(t,7.0,7.8)),reord=io(win(t,7.5,8.3)),extra=io(win(t,7.9,8.5));
+ const lk=t<8.7?0:t<9.2?1:t<9.7?2:t<10.2?3:0,lkT=t<8.7?1:clamp((t-[8.7,9.2,9.7,10.2][Math.max(0,[8.7,9.2,9.7,10.2].findIndex((s,j,a)=>t>=s&&(j===a.length-1||t<a[j+1])))])/.22);
+ const prevLk=t<8.7?0:t<9.2?0:t<9.7?1:t<10.2?2:3;
+ const px=ar.x+ar.w-300+40,py=ar.y+ar.h+8;
+ const hist=HIST.map((v,j)=>j===HIST.length-1?L:Math.min(v,L));
+ const ln=hist.map((v,j)=>`${j?'L':'M'}${(j/(hist.length-1))*272} ${62-4-(v/1000)*54}`).join(' ');
+ pops.forEach((p,j)=>{const op=open*(j===lk?(lk===prevLk?1:lkT):j===prevLk&&lk!==prevLk?1-lkT:0);
+  p.style.cssText=`left:${px}px;top:${py}px;opacity:${op};transform:scale(${lerp(.94,1,open)}) translateY(${(1-open)*-8}px);z-index:${j===lk?2:1}`;
+  $('.fig',p).textContent=L+' ms';$('.st .sw',p).textContent=called?'Slow':'Live';
+  $('.ln',p).setAttribute('d',ln);$('.ar',p).setAttribute('d',ln+' L272 62 L0 62Z');$('.ch svg',p).style.opacity=1-bars;
+  $$('.bars i',p).forEach((b,k)=>{b.style.height=bars*Math.max(6,(hist[k]/1000)*58)+'px';b.style.opacity=bars?.85:0});
+  $('.lb',p).textContent=bars>.5?'Latency, last 14 checks · limit 800 ms':'Latency · your limit is 800 ms';
+  /* rows: Errors moves to the top, p95 slides in below */
+  const order0=[0,1,2,3],order1=[1,0,2,3];$$('.row',p).forEach((r,k)=>{const y=lerp(order0.indexOf(k),order1.indexOf(k),reord)*32;r.style.transform=`translateY(${y}px)`;
+   r.style.opacity=k===3?extra:1;if(k===3)r.style.transform=`translateY(${3*32+(1-extra)*14}px)`});
+  $('.rows',p).style.height=lerp(96,128,extra)+'px'});
+}
+window.__render=render;   // the recorder drives frames through this
+if(!new URLSearchParams(location.search).has('record')){const t0=performance.now();const loop=now=>{render((now-t0)/1000);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+else render(0);
+</script>
+</body></html>
