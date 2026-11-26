@@ -248,6 +248,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var server: Server!
     var logo: NSStatusItem!
     var items: [String: NSStatusItem] = [:]
+    var names: [String: String] = [:]
+    var pendingGo: String?
     var itemOrder: [String] = []
     var bars: [String: [String: Any]] = [:]
     var hotkeys: [EventHotKeyRef] = []
@@ -372,6 +374,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         } else { w.backgroundColor = nativeChrome; w.appearance = nil }
     }
 
+    /// a view the engine asked the window to show (New spotter), once the page is ready
+    func flushGo() { if homeReady, let v = pendingGo { pendingGo = nil; homeWeb?.evaluateJavaScript("homeGo(\(quoted(v)))", completionHandler: nil); snap(homeWeb, as: "home", after: 1.5) } }
+
     func pushHome() { if homeReady, !homeState.isEmpty { homeWeb?.evaluateJavaScript("homeState(\(homeState))", completionHandler: nil); snap(homeWeb, as: "home", after: 1.5) } }
 
     func load() {
@@ -388,7 +393,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         if message.name == "home" {
             guard let m = message.body as? [String: Any], let what = m["do"] as? String else { return }
             switch what {
-            case "ready": homeReady = true; pushHome()
+            case "ready": homeReady = true; pushHome(); flushGo()
             case "folder": openFolder()
             case "chrome": chrome(m)
             case "reload": reload()
@@ -410,6 +415,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "bars": updateBars(m["items"] as? [[String: Any]] ?? [])
         case "home": if let st = m["state"], let d = try? JSONSerialization.data(withJSONObject: st) { homeState = String(decoding: d, as: UTF8.self); pushHome() }
         case "keys": registerKeys(m)
+        case "homeGo": pendingGo = m["view"] as? String; showHome(); flushGo()
         case "prefs": logo.isVisible = m["show_icon"] as? Bool ?? true
         case "size": showPanel(what: m["what"] as? String ?? "pop", id: m["id"] as? String ?? "", w: m["w"] as? CGFloat ?? 440, h: m["h"] as? CGFloat ?? 300)
         case "closed": hidePanel()
@@ -425,6 +431,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func updateBars(_ list: [[String: Any]]) {
         let ids = list.compactMap { $0["id"] as? String }
+        for it in list { if let id = it["id"] as? String { names[id] = it["name"] as? String ?? id } }
         emptyItem.isHidden = !ids.isEmpty
         let fresh = ids.filter { !itemOrder.contains($0) && items[$0] == nil }
         if ids != itemOrder {
@@ -435,6 +442,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
                 it.button?.target = self
                 it.button?.action = #selector(clicked(_:))
+                it.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
                 it.button?.identifier = NSUserInterfaceItemIdentifier(id)
                 items[id] = it
             }
@@ -511,7 +519,35 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     @objc func clicked(_ sender: NSStatusBarButton) {
         guard let id = sender.identifier?.rawValue else { return }
+        if NSApp.currentEvent?.type == .rightMouseUp { return itemMenu(id, sender) }
         js("spotterNative.open(\(quoted(id)))")
+    }
+    /// right-click on a bar item: Open, Edit, Remove
+    func itemMenu(_ id: String, _ button: NSStatusBarButton) {
+        js("spotterNative.close()")
+        let menu = NSMenu()
+        for (title, act) in [("Open", "open"), ("Edit…", "edit"), ("Remove…", "remove")] {
+            if act == "remove" { menu.addItem(.separator()) }
+            let mi = menu.addItem(withTitle: title, action: #selector(itemAction(_:)), keyEquivalent: "")
+            mi.target = self
+            mi.representedObject = [act, id]
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
+    }
+    @objc func itemAction(_ mi: NSMenuItem) {
+        guard let a = mi.representedObject as? [String], a.count == 2 else { return }
+        let (act, id) = (a[0], a[1])
+        if act == "remove" {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = "Remove “\(names[id] ?? id)”?"
+            alert.informativeText = "It leaves the menu bar. Its file moves to .trash in the spotters folder, so you can bring it back."
+            alert.addButton(withTitle: "Remove")
+            alert.addButton(withTitle: "Cancel")
+            alert.buttons[0].hasDestructiveAction = true
+            if alert.runModal() != .alertFirstButtonReturn { return }
+        }
+        if let d = try? JSONSerialization.data(withJSONObject: ["do": act, "id": id]) { js("spotterNative.home(\(String(decoding: d, as: UTF8.self)))") }
     }
     @objc func newSpotter() { js("spotterNative.open('new')") }
     @objc func switcher() { NSApp.activate(ignoringOtherApps: true); js("spotterNative.key('switcher')") }

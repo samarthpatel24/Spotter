@@ -265,20 +265,8 @@ const simOf=url=>SIM[url.slice(7).split(/[/?]/)[0]];
 /* ---------------- templates: starting points, each just a spotter file ---------------- */
 const IN_APP=new URLSearchParams(location.search).get('app')==='1';
 const TPL={
- training:{label:'Training run',desc:'Live metrics from a local JSON endpoint',cfg:{name:'Training run',icon:'chart',link:'http://127.0.0.1:8790/',
-  sources:{run:{url:'http://127.0.0.1:8790/data',every:'5s'}},
-  status:{alive:'alive',age:'log_age_s',stale_after:'10m'},
-  subtitle:"= 'step ' + d.losses.at(-1)[0] + ' of ' + Math.floor(d.run.epochs * d.run.train_groups)",
-  bar:{blocks:['progress','mrr']},
-  alerts:[{when:'losses[-1][1]',above:2,for:'2m',say:'Loss {value}'},{when:'evals[-1][2]',changes:true,tone:'good',say:'MRR {value}',digits:3},{offline:true,for:'1m',show:'banner',say:'{name} stopped'}],
-  blocks:[
-   {id:'progress',type:'progress',title:'Progress',value:'losses[-1][0]',total:'= d.run.epochs * d.run.train_groups',eta_min:'losses[-1][3]',ticks:'evals[*][0]'},
-   {id:'mrr',type:'value',title:'MRR',history:'evals[*][2]',better:'higher',baseline:'evals[0][2]',digits:3},
-   {id:'top1',type:'value',title:'Top-1',history:'evals[*][1]',better:'higher',baseline:'evals[0][1]',digits:3},
-   {id:'loss',type:'value',title:'Loss',history:'losses[*][1]',better:'lower',digits:3},
-   {id:'speed',type:'value',title:'Speed',history:'losses[*][2]',better:'higher',unit:'g/s',digits:2},
-   {id:'trace',type:'chart',title:'Loss',x:'losses[*][0]',y:'losses[*][1]',markers:'evals[*][0]',better:'lower'},
-   {id:'log',type:'log',title:'Log',value:'tail',last:6,colors:{'best':'best','error|nan|fail|oom':'bad','valid':'good'}}]}},
+ monitor:{label:'Monitor',desc:'Watch any URL that returns JSON: pick the numbers, get told when it goes offline',cfg:{name:'Monitor',icon:'chart',
+  sources:{data:{url:''}},bar:{blocks:[]},alerts:[{offline:true,for:'1m',say:'{name} is offline'}],blocks:[]}},
  claude:{label:'Claude Code',desc:'Sessions that need you, with Allow and Deny',cfg:{name:'Claude Code',icon:'agent',
   sources:{cc:{url:IN_APP?'app://claude':'demo://claude-code',every:'1s'}},
   subtitle:"= d.sessions.length + ' sessions · ' + d.sessions.filter(s => s.status == 'needs_you').length + ' needs you'",
@@ -322,11 +310,6 @@ const TPL={
 
 /* simulated edits: what Claude would write into the file when asked */
 const TRIES={
- training:[['Show Top-1 in the menu bar',j=>{j.bar.blocks=['progress','top1']}],
-  ['Call it stale after 2 min',j=>{j.status.stale_after='2m'}],
-  ['Banner when loss is above 1',j=>{j.alerts=[...(j.alerts||[]),{when:'losses[-1][1]',above:1,show:'banner',say:'Loss {value}'}]}],
-  ['Check every 2 s',j=>{j.sources.run.every='2s'}],
-  ['Add an MRR chart',j=>{j.blocks.splice(3,0,{id:'mrr_trace',type:'chart',title:'MRR by eval',x:'evals[*][0]',y:'evals[*][2]',better:'higher',digits:3})}]],
  claude:[['Tokens in the menu bar too',j=>{if(!j.blocks.some(b=>b.id==='tokens'))j.blocks.push({id:'tokens',type:'value',title:'Tokens today',value:'tokens_today',fmt:'k'});j.bar.blocks=['working','tokens']}],
   ['Only the last 3 events',j=>{j.blocks.find(b=>b.id==='events').last=3}]],
  whatsapp:[['Show the first-time link screen',j=>{j.sources.wa.url='demo://whatsapp?state=not_linked'}],['Previews turned off in WhatsApp',j=>{j.sources.wa.url='demo://whatsapp?state=no_previews'}],
@@ -605,13 +588,13 @@ function bodyParts(p){const s0=firstSrc(p),r=R(p.id),h=[];
  if(ui.edit){const f=fieldsOf(dataOf(p)),shown=ui.allFields?f:f.slice(0,6);
   if(f.length)h.push(['fields',`<section class="blk"><div class="blk-h"><span class="cap">Add from ${esc(s0)}</span><span>${f.length} fields</span></div><div class="fcards">${shown.map(x=>fcardHTML(x,'fadd')).join('')}</div>${f.length>6?`<div class="row-btns"><button class="btn ghost" type="button" data-act="fall">${ui.allFields?'Fewer fields':`All ${f.length} fields`}</button></div>`:''}</section>`]);
   h.push(['pal',`<section class="blk"><div class="blk-h"><span class="cap">Add a block</span></div><div class="pal">${PAL.map(([t,ic,ds])=>`<button type="button" data-act="add" data-arg="${t}">${I[ic]}<span><b>${t}</b><small>${ds}</small></span></button>`).join('')}</div>
-  <div class="row-btns"><button class="btn" type="button" data-act="add-src">Add a source</button><button class="btn ghost" type="button" data-act="panel-del">Remove spotter</button></div></section>`])}
+  <div class="row-btns"><button class="btn" type="button" data-act="add-src">Add a source</button><button class="btn ghost${armed(p)?' sure':''}" type="button" data-act="panel-del">${armed(p)?'Click again to remove':'Remove spotter'}</button></div></section>`])}
  return h}
 function footHTML(p){if(p._ph)return`<span class="pop-meta">${esc(p.id)}.json</span>`;const now=Date.now(),r=R(p.id);let upd;
  if(now<toastUntil)upd=`<span class="pop-meta t">${esc(toastMsg)}</span>`;
  else{const ss=Object.entries(p.sources||{});upd=`<span class="pop-meta">${ss.length?ss.map(([k,s])=>{const ok=r.at[k],e=r.err[k]&&!r.data[k];
   return`<i class="sd ${e?'bad':ok?'':'wait'}"></i>${esc(k)} ${e?'offline':ok?Math.round((now-ok)/1000)+' s ago':'…'} · every ${esc(s.every||SETTINGS.every)}`}).join('  '):''}</span>`}
- return`<button class="btn${ui.edit?' pri':''}" type="button" data-act="edit">${ui.edit?'Done':'Edit'}</button><button class="btn ghost" type="button" data-act="cfg">File</button>${p.link?`<a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">Open</a>`:''}${upd}`}
+ return`<button class="btn${ui.edit?' pri':''}" type="button" data-act="edit">${ui.edit?'Done':'Edit'}</button><button class="btn ghost" type="button" data-act="cfg">File</button>${p.link?`<a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">Open</a>`:''}${upd}${armed(p)?'<button class="btn sure" type="button" data-act="panel-del">Remove?</button>':`<button class="ib" type="button" data-act="panel-del" aria-label="Remove ${esc(p.name)}" title="Remove">${I.trash}</button>`}`}
 
 /* ---------------- the spotter file editor ---------------- */
 function check(p){if(typeof p.name!=='string')return'"name" must be text';if(!Array.isArray(p.blocks))return'"blocks" must be a list';
@@ -696,13 +679,11 @@ function patch(box,parts){const old=new Map([...box.children].map(el=>[el.datase
   const want=prev?prev.nextElementSibling:box.firstElementChild;if(want!==el)box.insertBefore(el,want);prev=el;n++}
  old.forEach(el=>el.remove())}
 function renderPop(){if(!ui.id)return;const fid=document.activeElement?.dataset?.fid;let hd,parts,ft='';
- const L=lookOf(ui.id==='new'?null:byId(ui.id));popEl.dataset.look=L.theme;FLAP=L.figures==='flap';
+ const L=lookOf(byId(ui.id));popEl.dataset.look=L.theme;FLAP=L.figures==='flap';
  L.accent?popEl.style.setProperty('--accent',L.accent):popEl.style.removeProperty('--accent');
- if(ui.id==='new'){hd=head('logo','New spotter','Pick a start. Each one is a file you can edit.');parts=[['gal',`<div class="gal"><div class="tiles">${Object.entries(TPL).map(([k,t])=>
-  `<button class="tile" type="button" data-act="tpl" data-arg="${k}">${sym(t.cfg.icon,32)}<b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div></div>`]]}
- else{const p=byId(ui.id);if(!p)return hide(false);hd=head(p.icon,p.name,subOf(p),stateOf(p));parts=ui.ed?[[`ed-${ui.ed.scope}-${ui.ed.idx}`,edHTML(p)]]:bodyParts(p);ft=ui.ed?'':footHTML(p)}
+ {const p=byId(ui.id);if(!p)return hide(false);hd=head(p.icon,p.name,subOf(p),stateOf(p));parts=ui.ed?[[`ed-${ui.ed.scope}-${ui.ed.idx}`,edHTML(p)]]:bodyParts(p);ft=ui.ed?'':footHTML(p)}
  setHTML(popEl.children[0],hd);patch(popEl.children[1],parts);setHTML(popEl.children[2],ft);
- popEl.setAttribute('aria-label',ui.id==='new'?'New spotter':byId(ui.id).name);
+ popEl.setAttribute('aria-label',byId(ui.id).name);
  popEl.querySelectorAll('[data-act],[data-ans],.sess[aria-expanded],[data-watab],.wa-chat[data-chat],[data-wa-back],[data-wa-open]').forEach(b=>{b.dataset.fid??=(b.dataset.act||b.dataset.ans||b.dataset.watab||(b.matches('.wa-chat')?'wa:'+b.querySelector('.wa-l1 b').textContent:'')||(b.hasAttribute('data-wa-back')?'wa-back':b.hasAttribute('data-wa-open')?'wa-open':'sess'))+(b.dataset.b||'')+(b.dataset.arg||'')+(b.closest('[data-sess]')?.dataset.sess||'')});
  if(fid&&!ui.ed&&!popEl.contains(document.activeElement))popEl.querySelector(`[data-fid="${CSS.escape(fid)}"]`)?.focus({preventScroll:true});
  popEl.querySelectorAll('.cv iframe').forEach(fitClip);tipSync()}
@@ -715,13 +696,17 @@ function fitClip(f){const cv=f.parentElement,msg=cv.querySelector('.cm');let doc
 popEl.addEventListener('load',e=>{const f=e.target;if(f.tagName!=='IFRAME'||!f.closest('.cv'))return;try{const st=f.contentDocument.createElement('style');st.textContent='html{scrollbar-width:none}::-webkit-scrollbar{display:none}';f.contentDocument.head.append(st)}catch{}fitClip(f)},true);
 function place(){const b=$('#bi-'+ui.id);if(!b)return;const r=b.getBoundingClientRect(),w=popEl.offsetWidth;
  float.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}
-function show(id){if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign(ui,{id,edit:false,tab:'blocks',ed:null,allFields:false});
+function show(id){if(id==='new')return newInWindow();if(ui.id===id)return hide();if(ui.id)hide(false);Object.assign(ui,{id,edit:false,tab:'blocks',ed:null,allFields:false});
  const b=$('#bi-'+id);b?.setAttribute('aria-expanded','true');b?.classList.add('open');float.hidden=false;
- popEl.children[1].replaceChildren();renderPop();place();if(!NATIVE.on)replay(popEl,'opening');nativeSize();if(id!=='new')tipMaybe('tour')}
+ popEl.children[1].replaceChildren();renderPop();place();if(!NATIVE.on)replay(popEl,'opening');nativeSize();tipMaybe('tour')}
 function hide(focusBack=true){if(!ui.id)return;tipEnd();const b=$('#bi-'+ui.id);b?.setAttribute('aria-expanded','false');b?.classList.remove('open');if(focusBack)b?.focus();
  Object.assign(ui,{id:null,edit:false,ed:null});NATIVE.on?setTimeout(()=>{if(!ui.id)float.hidden=true},180):float.hidden=true;NATIVE.post({type:'closed'})}
-function newPanel(t){let id=t,k=1;while(byId(id))id=`${t}-${++k}`;const p=mk(t,id);PANELS.push(p);writeFile(p);welcome();return id}
-function addTemplates(ids){ids.filter(t=>TPL[t]).forEach(newPanel);welcome();order();syncItems()}
+/* a new spotter is set up in the Spotter window first; it reaches the bar only when added there */
+function newInWindow(){closeSwitcher();hide(false);if(NATIVE.on)return NATIVE.post({type:'homeGo',view:'new'});$('#home')?.contentWindow?.postMessage({spotterGo:'new'},location.origin)}
+const armed=p=>ui.del===p.id&&Date.now()-ui.delAt<4000;
+function removePanel(p){PANELS=PANELS.filter(x=>x!==p);removeFile(p.id);order();if(ui.id===p.id)hide(false);syncItems()}
+function newPanel(t,fix,base=t){let id=base,k=1;while(byId(id))id=`${base}-${++k}`;const p=mk(t,id);fix?.(p);PANELS.push(p);writeFile(p);welcome();return id}
+function addTemplates(ids){ids.filter(t=>TPL[t]).forEach(t=>newPanel(t));welcome();order();syncItems()}
 function create(t){const id=newPanel(t),p=byId(id);order();syncItems();
  hide(false);show(id);if(t==='blank'||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);toast(`Created ${fileOf(id)}`)}
 
@@ -771,7 +756,6 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   second(true);if(wt.dataset.chat!=null||wt.hasAttribute('data-wa-back'))popEl.querySelector(wt.dataset.chat!=null?'[data-wa-back]':'.wa-chat')?.focus();return}
  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,arg=t.dataset.arg,b=p?.blocks.find(x=>x.id===t.dataset.b);
  switch(a){
-  case'tpl':return create(arg);
   case'edit':ui.edit=!ui.edit;ui.tab='blocks';second(true);if(ui.edit)tipMaybe('edit');return;
   case'tab':ui.tab=arg;break;
   case'cfg':return openEd(p,'panel');
@@ -785,7 +769,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'fadd':{const f=fieldsOf(dataOf(p)).find(x=>x.path===arg);return f&&newBlock(p,f.kind==='status'?'value':f.kind,fdraft(f))}
   case'fall':ui.allFields=!ui.allFields;break;
   case'add-src':{openEd(p,'panel');const j=strip(clone(p));j.sources={...j.sources,src:{url:'http://127.0.0.1:8790/data',every:'5s'}};return setEdText(JSON.stringify(j,null,2))}
-  case'panel-del':if(confirm(`Remove ${fileOf(p.id)}? It moves to .trash in the same folder.`)){PANELS=PANELS.filter(x=>x!==p);removeFile(p.id);order();hide(false);syncItems()}return;
+  case'panel-del':if(!armed(p)){ui.del=p.id;ui.delAt=Date.now();return renderPop()}return removePanel(p);
   case'timer':{const s=loc(p,b,tinit(b));if(arg==='toggle')s.run=!s.run;
    if(arg==='skip'){s.mode=s.mode==='focus'?'break':'focus';s.rem=parseDur(s.mode==='focus'?b.focus||'25m':b.break||'5m')}
    if(arg==='reset'){s.rem=parseDur(s.mode==='focus'?b.focus||'25m':b.break||'5m');s.run=false}saveLoc();break}
@@ -807,7 +791,7 @@ document.addEventListener('click',e=>{if(ui.id&&!float.contains(e.target)&&!e.ta
 document.addEventListener('keydown',e=>{if(SW.open||recording)return;if(e.key==='Escape'&&TIP.set)return tipEnd();if(e.key==='Escape'&&!PK.el.hidden)return closePicker();if(!PK.el.hidden)return;if(e.key==='Escape'){if(ui.ed){ui.ed=null;return renderPop()}return hide()}
  if(e.target.matches('input:not([type=checkbox]),textarea,[role=button]')||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='n'||e.key==='N')return show('new');
- if((e.key==='e'||e.key==='E')&&ui.id&&ui.id!=='new'&&!ui.ed){ui.edit=!ui.edit;return renderPop()}
+ if((e.key==='e'||e.key==='E')&&ui.id&&!ui.ed){ui.edit=!ui.edit;return renderPop()}
  const k=+e.key;if(k>=1&&k<=PANELS.length)show(PANELS[k-1].id)});
 addEventListener('resize',()=>ui.id&&place());
 
@@ -895,9 +879,10 @@ $('#pk-add').onclick=()=>{const p=byId(PK.pid),el=PK.sel;if(!p||!el)return;
 
 /* ---------------- the home window (home.html): the engine sends it the state and does what its buttons ask.
    In the Mac app it is a real window; here it sits on the desk in a frame ---------------- */
-let FIRST=null,HOME_SENT='';
+let FIRST=null,HOME_SENT='',PROBE=null;
+const urlOf=t=>Object.values(TPL[t].cfg.sources||{})[0]?.url||'';
 const welcome=()=>{FIRST=false;store.set('spotter-welcomed',true)};
-const HOME_TPL=['status','focus','routine','claude','training','ci','whatsapp','pages'];
+const HOME_TPL=['monitor','status','focus','routine','claude','ci','whatsapp','pages'];
 const swLabel=()=>keyLabel(parseKey(SETTINGS.switcher)||parseKey(SET_DEF.switcher));
 /* the app theme (settings.json "theme"): set on each app surface; the menu bar is never themed */
 const THEMES=['native','instrument','editorial','glass','terminal','swiss','soft','quiet'];
@@ -909,14 +894,16 @@ function homeSnap(){const wa=acctOf('whatsapp'),cc=acctOf('claude');return{first
  every:SETTINGS.every,show_icon:SETTINGS.show_icon!==false,quiet:SETTINGS.quiet_hours||'',look:DEF_LOOK,looks:LOOKS,
  accounts:{whatsapp:wa?{state:wa.state||'loading'}:null,claude:cc?{installed:cc.installed}:null},
  items:PANELS.map((p,i)=>{const b=barParts(p),k=parseKey(p.hotkey),slot=i<9?'⌥'+(i+1):'';return{id:p.id,name:p.name,icon:p.icon,sub:subOf(p),state:{text:b.st.text,cls:b.st.cls},parts:barSeg(b.h),badge:b.badge,key:k?keyLabel(k):slot,hotkey:k?keyLabel(k):'',slot}}),
- templates:HOME_TPL.map(id=>({id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon}))}}
+ templates:HOME_TPL.map(id=>({id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon})),
+ all:Object.keys(TPL).filter(t=>!(NATIVE.on&&TPL[t].pick)).map(id=>{const u=urlOf(id);return{id,label:TPL[id].label,desc:TPL[id].desc,icon:TPL[id].cfg.icon,name:TPL[id].cfg.name,url:/^https?:/.test(u)?u:'',src:id==='blank'||/^https?:/.test(u)||id==='monitor',fields:id==='blank'||id==='monitor',need:id==='monitor'}}),
+ probe:PROBE&&{url:PROBE.url,busy:PROBE.busy,err:PROBE.err,fields:PROBE.raw?.slice(0,30).map(f=>({path:f.path,label:f.label,v:String(f.v??f.lines?.at(-1)??''),kind:f.kind}))}}}
 function homeSync(){if(FIRST===null)return;const s=homeSnap(),j=JSON.stringify(s);if(j===HOME_SENT)return;HOME_SENT=j;
  if(NATIVE.on)NATIVE.post({type:'home',state:s});else $('#home')?.contentWindow?.postMessage({spotterState:s},location.origin)}
 function homeCmd(m){const id=m.id;switch(m.do){
  case'ready':HOME_SENT='';return homeSync();
  case'open':closeSwitcher();if(ui.id!==id)show(id);return;
  case'edit':closeSwitcher();if(ui.id!==id)show(id);ui.edit=true;ui.tab='blocks';renderPop();return tipMaybe('edit');
- case'new':closeSwitcher();if(ui.id!=='new')show('new');return;
+ case'new':return newInWindow();
  case'create':addTemplates(m.ids||[]);return homeSync();
  case'welcomed':welcome();return homeSync();
  case'tour':{TIP_SEEN={};store.set('spotter-tips',{});const p=PANELS.find(x=>!x._ph);if(!p)return;closeSwitcher();if(ui.id===p.id)tipStart('tour');else show(p.id);return}
@@ -931,7 +918,19 @@ function homeCmd(m){const id=m.id;switch(m.do){
  case'hotkey':{const p=byId(id);if(!p||m.key&&!parseKey(m.key))return;return mutate(p,q=>{if(m.key)q.hotkey=m.key;else delete q.hotkey})}
  case'switcherKey':if(m.key&&!parseKey(m.key))return;SETTINGS.switcher=m.key||SET_DEF.switcher;saveSettings();return renderBars();
  case'url':if(!/^https:\/\//.test(m.url||''))return;return NATIVE.on?NATIVE.post({type:'url',url:m.url}):window.open(m.url,'_blank','noopener');
- case'reload':return location.reload()}}
+ case'reload':return location.reload();
+ case'remove':{const p=byId(id);return p&&removePanel(p)}
+ case'probe':{const url=String(m.url||'').trim();if(!/^https?:\/\/./.test(url))return;PROBE={url,busy:1};homeSync();
+  fetch('/api/proxy?url='+encodeURIComponent(url),{cache:'no-store'}).then(x=>x.json().then(j=>{if(!x.ok||j.error)throw 0;PROBE={url,raw:fieldsOf(j)}}))
+   .catch(()=>{PROBE={url,err:1}}).finally(homeSync);return}
+ case'add':{const t=m.t,name=String(m.name||'').trim().slice(0,60),url=String(m.url||'').trim();if(!TPL[t]||url&&!/^https?:\/\/./.test(url))return;
+  const F=PROBE?.url===url&&PROBE.raw||[],pick=F.filter(f=>(m.fields||[]).includes(f.path));
+  const nid=newPanel(t,p=>{if(name)p.name=name;if(m.icon in I)p.icon=m.icon;
+   if(url){const k=firstSrc(p);if(k)p.sources[k].url=url;else p.sources={data:{url}}}
+   for(const f of pick){let bid=f.path.replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'').toLowerCase()||'field';while(p.blocks.some(b=>b.id===bid))bid+='_2';
+    p.blocks.push(f.kind==='table'?{id:bid,type:'table',title:f.label,rows:f.path,columns:f.cols.map(c=>({label:human(c),value:c}))}:f.kind==='log'?{id:bid,type:'log',title:f.label,value:f.path,last:6}:{id:bid,type:'value',title:f.label,value:f.path})}
+   const n=pick.find(f=>f.kind==='value'&&/^[-+]?[\d.,:]+\s?[a-z%]*$/i.test(f.v));if(n&&!p.bar.blocks.length)p.bar.blocks=[p.blocks.find(b=>b.value===n.path).id]},name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||t);
+  PROBE=null;order();syncItems();show(nid);const p=byId(nid);if(!p.blocks.length||TPL[t].pick){ui.edit=true;renderPop()}if(TPL[t].pick)openPicker(p);return toast(`Created ${fileOf(nid)}`)}}}
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterHome)homeCmd(e.data.spotterHome)});
 /* a click in the home frame is a click outside the popover */
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===$('#home'))hide(false)}));
@@ -947,7 +946,7 @@ const TIPS={
   ['.pop-f .pop-meta:not(:empty)|.pop-f','Open it from anywhere',`Press ${kbdKeys(swLabel())} for the quick switcher, or <kbd>⌥</kbd> with <kbd>1</kbd> to <kbd>9</kbd> to open spotters by their place in the bar.`]],
  edit:()=>[['.ed-top .seg','One tab per part','Blocks, alerts, look and shortcut. The pin on a block shows its value in the menu bar.']],
  file:()=>[['[data-act=apply]','Checked before it saves','Apply only saves a valid file. While it has an error, the spotter keeps its last good version.']]};
-function tipStart(set){if(!ui.id||ui.id==='new')return;tipEnd(false);TIP.set=set;TIP.i=0;TIP.key='';tipSync()}
+function tipStart(set){if(!ui.id)return;tipEnd(false);TIP.set=set;TIP.i=0;TIP.key='';tipSync()}
 const tipMaybe=set=>{if(!TIP_SEEN[set]&&!TIP.set)tipStart(set)};
 function tipEnd(seen=true){if(TIP.set&&seen){TIP_SEEN[TIP.set]=1;store.set('spotter-tips',TIP_SEEN)}TIP.set=null;TIP.key='';TIP.el?.remove();TIP.el=null;TIP.on?.classList.remove('tip-on');TIP.on=null}
 const tipFind=sel=>{for(const x of sel.split('|')){const el=popEl.querySelector(x);if(el?.getClientRects().length)return el}return null};

@@ -131,7 +131,7 @@
 .pop-s{margin:1px 0 0;font-size:var(--t-sec);color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .pop-b{padding:0 var(--s2)}
 .pop-f{display:flex;align-items:center;gap:var(--s1);padding:var(--s2) var(--s3);border-top:.5px solid var(--line-2)}
-.pop-meta{margin-left:auto;font-size:var(--t-cap);color:var(--fg-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pop-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto;font-size:var(--t-cap);color:var(--fg-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* state word */
 .state{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:var(--t-sec);font-weight:600;text-transform:var(--case);letter-spacing:var(--track);white-space:nowrap}
@@ -486,6 +486,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;backgr
 .lrow>.lic{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--surface-2);color:var(--fg-2)}
 .lrow>.lic svg{width:15px;height:15px}
 .grip{color:var(--fg-3);cursor:grab}.grip svg{width:14px;height:14px}
+.btn.sure{background:var(--bad);color:#fff}
 .ib{display:grid;place-items:center;width:26px;height:26px;flex:none;border:0;border-radius:6px;background:none;color:var(--fg-2);cursor:pointer}
 .ib:hover{background:var(--surface-2);color:var(--fg)}.ib svg{width:14px;height:14px}
 .ib[aria-pressed=true]{color:var(--accent)}
