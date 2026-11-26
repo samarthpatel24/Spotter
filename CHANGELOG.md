@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased (0.1.0)
+
+First version: the Mac app, the browser prototype and the Claude Code plugin.
+
+- Menu bar items for every spotter file, with popovers, the quick switcher (`⌥Space`), `⌥1`–`⌥9` (can be turned off) and per-spotter shortcuts.
+- The Spotter window: welcome, New spotter set up before anything reaches the bar, and Settings (general, appearance, spotters, shortcuts, notifications, accounts, advanced, about).
+- Blocks: value, progress, chart, table, log, sessions, webapp, clip, page, links, timer, counter, checklist. Drag to reorder.
+- Alerts per spotter: above, below, is, changes, offline, needs you; quiet hours; banners on request.
+- Eight app themes and nine per-spotter looks; a menu bar icon per spotter (or none).
+- Clipping parts of local pages (live) and online pages (scripts off).
+- WhatsApp Web in its own window (read only) and Claude Code sessions with Allow and Deny, through the plugin.

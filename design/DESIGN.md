@@ -177,7 +177,7 @@ components:
 
 # Spotter design system
 
-Source of truth: `web/spotter.css`. Live reference: `web/system.html` (every element, every look, light and dark, motion replays). This file describes them; if they disagree, the CSS wins.
+Source of truth: `web/spotter.css`. Live reference: `design/system.html` (served at `/design/system.html` by `web/serve.py`) (every element, every look, light and dark, motion replays). This file describes them; if they disagree, the CSS wins.
 
 ## Overview
 

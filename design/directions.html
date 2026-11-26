@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="spotter.css">
+<link rel="stylesheet" href="../spotter.css">
 <link rel="stylesheet" href="page.css">
 <style>
 /* Eight directions for the whole app. Each one restyles the same markup: a menu bar, a popover and the Spotter window.
@@ -45,8 +45,8 @@
  <div id="dirs"></div>
 </section>
 </main>
-<script src="icons-tabler.js"></script>
-<script src="kit.js"></script>
+<script src="../icons-tabler.js"></script>
+<script src="../kit.js"></script>
 <script>
 const DIRS=[
  ['native','A','Native','What you have: macOS materials, SF, translucent popover, quiet colour. Disappears into the system.',null,
@@ -78,7 +78,7 @@ const scene=(id,appear)=>{const th=`data-look="system" data-theme="${id}"${appea
      <tr><td>Eval</td><td class="r">${fig('0:19','sm is-best')}</td><td class="r">0:21</td></tr><tr><td>Train</td><td class="r">${fig('1:18','sm is-run')}</td><td class="r">1:47</td></tr><tr><td>Save</td><td class="r"><span class="pill good">done</span></td><td class="r">0:04</td></tr></tbody></table></section>
    </div>
    <div class="pop-f"><button class="btn" type="button">Edit</button><button class="btn ghost" type="button">File</button><span class="pop-meta">run 2 s ago · every 5 s</span></div></div>
-  <div class="hw sp" ${th}><div class="hw-t"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>Spotter</div><iframe src="home.html?preview=${id}" title="The Spotter window in this theme" loading="lazy"></iframe></div>
+  <div class="hw sp" ${th}><div class="hw-t"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>Spotter</div><iframe src="../home.html?preview=${id}" title="The Spotter window in this theme" loading="lazy"></iframe></div>
  </div>`};
 
 function draw(){$('#dirs').innerHTML=DIRS.map(([id,L,name,idea,mode,facts])=>`<article class="dir" id="d-${id}">

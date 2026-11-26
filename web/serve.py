@@ -22,6 +22,7 @@ import html, http.server, json, os, re, sys, time, urllib.parse, urllib.request
 
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 DIR = os.path.abspath(os.path.expanduser(os.environ.get("SPOTTER_DIR", "~/.config/spotter/spotters")))
+DESIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "design")
 SETTINGS = os.path.join(os.path.dirname(DIR), "settings.json")
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 MAX = 256 * 1024
@@ -74,6 +75,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def translate_path(self, path):
+        """/design/... are the design pages in ../design; everything else is this folder."""
+        p = urllib.parse.unquote(urllib.parse.urlsplit(path).path)
+        if p.startswith("/design/"):
+            root = os.path.realpath(DESIGN)
+            f = os.path.realpath(os.path.join(root, p[len("/design/"):]))
+            return f if f.startswith(root + os.sep) else os.path.join(root, "missing")
+        return super().translate_path(path)
 
     def send_json(self, code, obj):
         body = json.dumps(obj).encode()
