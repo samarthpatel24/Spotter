@@ -151,6 +151,7 @@ const EVERY=[['1s','1 second'],['2s','2 seconds'],['5s','5 seconds'],['10s','10 
 const sel=(set,list,cur,label)=>`<select class="field" data-set="${set}" aria-label="${label}">${list.map(([v,t])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const recKey=(k,label,cur)=>`<button type="button" class="field rec" data-key="${esc(k)}" aria-label="Shortcut for ${esc(label)}">${esc(cur||'Not set')}</button>`;
 const WA_WORD={off:'Off',loading:'Starting…',not_linked:'Not linked yet',linked:'Linked',no_previews:'Linked, previews off',logged_out:'Logged out'};
+const CC_CMDS=['/plugin install spotter --marketplace samarthpatel24/Spotter'],CC_OFF='/plugin uninstall spotter@spotter';
 const PANE={
  general:()=>`<h2>General</h2>`+srow('Show the Spotter icon','When off, open Spotter with the quick switcher or by opening the app again',tgl(ST.show_icon!==false,'show_icon','Show the Spotter icon'))
   +srow('Check sources every','Spotters that set their own <code>every</code> keep it',sel('every',EVERY,ST.every||'5s','Check sources every'))
@@ -171,7 +172,6 @@ const PANE={
   return`<h2>Accounts</h2><p class="pane-p">Apps that Spotter reads from on this Mac. Spotter never sends messages and never sees your passwords.</p>
   <div class="acct">${sym('chat',28)}<div><b>WhatsApp</b><small>${wa?esc(WA_WORD[wa.state]||wa.state):'Add the WhatsApp template to use it'} · runs WhatsApp Web in its own window</small></div>${APP&&wa?`<span class="acts">${wa.state==='off'?'<button class="btn pri" type="button" data-do="whatsapp" data-on="1">Open WhatsApp</button>':'<button class="btn" type="button" data-do="whatsapp" data-on="1">Show</button><button class="btn ghost" type="button" data-do="whatsapp" data-on="0">Turn off</button>'}</span>`:''}</div>
   <div class="acct">${sym('agent',28)}<div><b>Claude Code</b><small>${!cc?'Add the Claude Code template to use it':cc.installed===false?'Not connected. In Claude Code, run:':'Connected through Spotter’s plugin. To remove it, run this in Claude Code:'}</small>${cc?(cc.installed===false?CC_CMDS:[CC_OFF]).map(c=>`<div class="cmd"><code>${esc(c)}</code><button class="btn ghost" type="button" data-do="copy" data-text="${esc(c)}">Copy</button></div>`).join(''):''}</div></div>`},
-const CC_CMDS=['/plugin install spotter --marketplace samarthpatel24/Spotter'],CC_OFF='/plugin uninstall spotter@spotter';
  advanced:()=>`<h2>Advanced</h2>`+(APP?srow('Reload Spotter','Reads every file again and redraws the bar','<button class="btn" type="button" data-do="reload">Reload</button>'):'')
   +srow('Tips','The first-run tour and the Edit and file tips','<button class="btn" type="button" data-do="tour">Show again</button>')
   +srow('Debug log','Start Spotter with <code>SPOTTER_DEBUG=1</code> to log what the page sends the app','')

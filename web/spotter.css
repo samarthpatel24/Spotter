@@ -362,7 +362,8 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:4px;backgr
 .switch-q input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:17px}
 .switch-q input::placeholder{color:var(--fg-3)}
 .switch-l{position:relative;margin:0;padding:6px;list-style:none;max-height:344px;overflow:auto}
-.switch-l li{display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:var(--s3);padding:6px var(--s2);border-radius:8px;cursor:default}
+.switch-l .state{max-width:150px}.switch-l .state>span{overflow:hidden;text-overflow:ellipsis}
+.switch-l li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;align-items:center;gap:var(--s3);padding:6px var(--s2);border-radius:8px;cursor:default}
 .switch-l li[aria-selected=true]{background:var(--accent);color:var(--accent-fg)}
 .switch-l li[aria-selected=true] .state,.switch-l li[aria-selected=true] small{color:inherit}
 .switch-l li[aria-selected=true] kbd{background:rgba(255,255,255,.22);color:inherit;box-shadow:none}

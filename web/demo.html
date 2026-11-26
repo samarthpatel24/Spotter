@@ -389,8 +389,14 @@ const toast=m=>{toastMsg=m;toastUntil=Date.now()+4000};
 let DEF_LOOK=store.get('spotter-look','system');if(!LOOKS.some(l=>l[0]===DEF_LOOK))DEF_LOOK='system';
 
 /* ---------------- fields of a source, as visual cards ---------------- */
+/* a field that is a moment (an ISO date, or epoch seconds or ms under a time-like key) reads as "5 min ago", not raw */
+function whenOf(k,v){let t=NaN;
+ if(typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v))t=Date.parse(v);
+ else if(typeof v==='number'&&/(^|_)(ts|time|at|date|timestamp|updated|created|started|ended|since)(_|$)|(At|Time)$/.test(k))t=v>1e12&&v<1e13?v:v>1e9&&v<1e10?v*1000:NaN;
+ if(!Number.isFinite(t))return null;const s=Math.round((Date.now()-t)/1000),a=Math.abs(s),u=a<60?'now':a<3600?Math.round(a/60)+' min':a<86400?Math.round(a/3600)+' h':a<7*86400?Math.round(a/86400)+' d':'';
+ return!u?new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'}):u==='now'?'just now':s>0?u+' ago':'in '+u}
 function fieldsOf(d){const out=[];if(!d||typeof d!=='object'||Array.isArray(d))return out;
- const walk=(o,pre,depth)=>{for(const[k,v]of Object.entries(o)){const p=pre+k,lb=human(k);
+ const walk=(o,pre,depth)=>{for(const[k,v]of Object.entries(o)){const p=pre+k,lb=human(k),w=whenOf(k,v);if(w){out.push({path:p,label:lb,v:w,kind:'value'});continue}
   if(typeof v==='number')out.push({path:p,label:lb,v:fmt(v),kind:'value'});
   else if(typeof v==='boolean')out.push({path:p,label:lb,v:v?'Yes':'No',pill:v?'good':'bad',kind:'status'});
   else if(typeof v==='string'&&v.length<=60)out.push(TONE[v.toLowerCase()]?{path:p,label:lb,v,pill:TONE[v.toLowerCase()],kind:'status'}:{path:p,label:lb,v,kind:'value'});
@@ -841,7 +847,7 @@ SW.el.innerHTML=`<div class="sw-dim"></div><div class="switch sp" data-look="sys
 const swQ=$('#sw-q'),swL=$('#sw-l');
 const swItems=()=>{const q=swQ.value.trim().toLowerCase();return PANELS.map((p,i)=>({p,i})).filter(({p})=>!q||p.name.toLowerCase().includes(q)||p.id.includes(q))};
 function drawSwitcher(){if(!SW.open)return;const L=swItems();SW.sel=Math.max(0,Math.min(SW.sel,L.length-1));
- swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span>${st.text?`<span class="state ${st.cls}">${esc(st.text)}</span>`:''}<kbd>${k?keyLabel(k):slotOf(i)}</kbd></li>`}).join('')
+ swL.innerHTML=L.length?L.map(({p,i},j)=>{const st=stateOf(p),k=parseKey(p.hotkey);return`<li role="option" id="sw-${j}" data-i="${i}" aria-selected="${j===SW.sel}">${sym(p.icon in I?p.icon:'dot',28)}<span><b>${esc(p.name)}</b><small>${esc(subOf(p))}</small></span>${st.text?`<span class="state ${st.cls}" title="${esc(st.text)}"><span>${esc(st.text)}</span></span>`:''}<kbd>${k?keyLabel(k):slotOf(i)}</kbd></li>`}).join('')
   :`<li class="switch-empty" role="option" aria-disabled="true">No spotter matches “${esc(swQ.value)}”</li>`;
  swQ.setAttribute('aria-activedescendant',L.length?'sw-'+SW.sel:'');swL.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})}
 function openSwitcher(){if(SW.open)return;hide(false);SW.open=true;SW.sel=0;swQ.value='';SW.el.hidden=false;drawSwitcher();if(!NATIVE.on)replay(SW.el.querySelector('.switch'),'opening');swQ.focus();nativeSize()}
