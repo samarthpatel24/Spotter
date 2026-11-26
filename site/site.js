@@ -280,6 +280,19 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  /* Copy sends a green wave out from the button through the wall */
  $('button',brew).addEventListener('click',()=>{if(reduce)return;const b=brew.getBoundingClientRect();ps.forEach(p=>{const pr=p.getBoundingClientRect(),dd=Math.hypot(pr.left+pr.width/2-b.left-b.width/2,pr.top+pr.height/2-b.top-b.height/2);setTimeout(()=>{p.classList.add('lit');setTimeout(()=>p.classList.remove('lit'),520)},dd*1.1)})})}
 
+/* settle: a scroll that stops part-way through a scroll-driven change finishes it in the direction you were going (or backs
+   out if you only nudged it), and a section top that stops near the top of the window lines up. Free scrolling elsewhere. */
+if($('#anatomy')&&!reduce){let last=scrollY,t=0,held=false;
+ const top=el=>el.getBoundingClientRect().top+scrollY,
+  settle=()=>{if(held)return;const y=scrollY,vh=innerHeight,an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,s0=top(show),c0=top($('#close')),ag=top($('#agents')),lk=top($('#looks'));
+   const zones=[[s0,s0+1.3*vh],[s0+4.3*vh,ag],[a0-.85*vh,a0],[a1-.6*vh,a1],[c0-vh,c0+.7*vh]],dir=Math.sign(y-last);let to=null;   // same ranges the scroll handlers above animate over
+   for(const[a,b]of zones)if(y>a+2&&y<b-2){const p=(y-a)/(b-a);to=dir>=0?(p>.2?b:a):(p<.8?a:b);break}
+   if(to===null)for(const s of[ag,lk])if(Math.abs(y-s)<vh*.12){to=s;break}
+   last=to??y;if(to!==null&&Math.abs(to-y)>2)scrollTo({top:to,behavior:'smooth'})},
+  arm=()=>{clearTimeout(t);t=setTimeout(settle,140)};
+ addEventListener('scroll',arm,{passive:true});
+ for(const[on,off]of[['touchstart','touchend'],['mousedown','mouseup']]){addEventListener(on,()=>held=true,{passive:true});addEventListener(off,()=>{held=false;arm()},{passive:true})}}   // never while a finger or the scrollbar is held
+
 /* clean addresses: links within the landing go to their spot without leaving #… in the address bar, and a link that arrives with one (/#get-spotter from the docs) lands, then the bar reads plain / */
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]:not(.skip),a[href="/"]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const h=a.getAttribute('href'),t=h==='/'?null:document.getElementById(h.slice(1));if(h!=='/'&&!t)return;e.preventDefault();t?t.scrollIntoView():scrollTo(0,0);if(location.hash)history.replaceState(null,'','/')});
