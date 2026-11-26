@@ -1,5 +1,5 @@
 // Renders real popovers for the website's looks section from the prototype engine (web/demo.html):
-// every look × a few templates, transparent background, as WebP. node tools/capture-looks.mjs [out-dir]
+// every look × a few templates, transparent background, no shadow (the site adds it), as WebP. node tools/capture-looks.mjs [out-dir]
 // Needs Google Chrome and python3. Uses scratch folders; your spotters are untouched.
 // ponytail: rendered from the browser prototype; re-capture from the native app once it reaches parity.
 import {spawn} from 'node:child_process';
@@ -35,8 +35,8 @@ const made=[];
 for(const [look] of LOOKS){write(look);await load();
   for(const t of PICK){
     await js(`(()=>{document.body.click();document.querySelector('#items [data-id^="${t}"]').click();return 1})()`);await wait(1400);
-    await js(`(()=>{const s=document.createElement('style');s.id='still';s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';document.head.append(s);return 1})()`);await wait(1200);   // digits mid-roll otherwise
+    await js(`(()=>{const s=document.createElement('style');s.id='still';s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}#pop{box-shadow:none!important}';document.head.append(s);return 1})()`);await wait(1200);   // digits mid-roll otherwise
     const r=await js(`(()=>{const r=document.querySelector('#pop').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`);
-    const pad=36,clip={x:Math.max(0,r[0]-pad),y:Math.max(0,r[1]-4),width:r[2]+pad*2,height:r[3]+pad*1.6,scale:1};
+    const pad=2,clip={x:r[0]-pad,y:r[1]-pad,width:r[2]+pad*2,height:r[3]+pad*2,scale:1};   // no shadow: lossy WebP turns faint shadow pixels pale; the site draws the shadow
     const f=join(out,`${look}-${t}.webp`);writeFileSync(f,Buffer.from((await send('Page.captureScreenshot',{format:'webp',quality:90,clip})).result.data,'base64'));made.push(f);await js(`document.getElementById('still')?.remove()`)}}
 console.log(made.length,'images in',out);process.exit(0);

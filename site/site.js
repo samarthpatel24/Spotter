@@ -12,7 +12,8 @@ const S=[['globe','API','182 ms','Slow: 912 ms','warn'],['branch','CI','3:12','B
 const pillHTML=s=>`${ic(s[0])}<span class="nm">${s[1]}</span><span>${s[2]}</span>`;
 /* a seeded shuffle for the walls: no box matches the one left of it or above it */
 const order=(n,len,cols)=>{const a=[];for(let i=0;i<n;i++){const x=Math.sin(i*12.9898+1)*43758.5453;let k=Math.floor((x-Math.floor(x))*len);while(k===a[i-1]||k===a[i-cols])k=(k+1)%len;a.push(k)}return a};
-const rowsFor=(band,h)=>Math.ceil(Math.max(screen.height,innerHeight)*band/h)+1;   // enough rows for the tallest window; the rest clip under a soft edge
+const rowsFor=(band,h)=>Math.ceil(Math.max(screen.height,innerHeight)*band/h)+1;   // enough rows for the tallest window this screen allows
+const fitRows=(w,ps,cols,h)=>{const n=cols*Math.max(1,Math.floor((w.clientHeight+10)/h));ps.forEach((p,i)=>p.hidden=i>=n)};   // show only whole rows that fit the band
 const fill=(w,n=32)=>{const o=order(n,S.length,innerWidth<760?4:8);w.innerHTML=Array.from({length:n},(_,i)=>{const k=o[i];return`<button type="button" class="pill" data-i="${k}" aria-label="${S[k][1]}: ${S[k][2]}">${pillHTML(S[k])}</button>`}).join('');return $$('.pill',w)};
 const TILE={warn:'#ff9f0a',bad:'#ff3b30',best:'#bf5af2',good:'#28c840',run:'#0a84ff'};
 const D=[
@@ -71,7 +72,7 @@ const fileHTML=i=>{const s=S[i],d=D[i],ag=!!d.code;
 const own=(rp,onAnswer)=>{$$('button[data-a]',rp).forEach(b=>{const a=b.dataset.a;b.removeAttribute('data-a');b.dataset.b=a;b.onclick=e=>{e.stopPropagation();const d=rp.querySelector('.done');if(d)d.textContent=a==='Deny'?'Denied. It was told not to run it.':'Allowed. Claude is running pytest.';onAnswer?.(a)}});
   rp.insertAdjacentHTML('beforeend','<div class="done">Allowed. Claude is running pytest.</div>')};
 const hop=b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')};
-const fall=(ps,p)=>ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.3/Math.max(1,rows-1)-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''});
+const fall=(all,p)=>{const ps=all.filter(q=>!q.hidden);ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.3/Math.max(1,rows-1)-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''})};
 
 /* an overlay that grows out of the clicked box; any click closes it except on a button */
 const openOver=(h,p,html,after)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.innerHTML=html;h.append(o);
@@ -127,7 +128,7 @@ const hero=(()=>{let tm=[],last=-1;
   const ps=wall(stage,p=>{if(atTop())pick(p)});
   const cycle=()=>{if(!atTop()||document.hidden)return;
     if(stage._open){heroClose?.();later(cycle,600);return}
-    const wr=$('.wall',stage).getBoundingClientRect(),vis=ps.filter(p=>{const r=p.getBoundingClientRect();return r.top>=wr.top+30&&r.bottom<=wr.bottom-30});
+    const vis=ps.filter(p=>!p.hidden);
     let k;do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
     later(()=>$('.flip',ov).classList.add('back'),1700);
     later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre),pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
@@ -146,7 +147,7 @@ const go=n=>{const from=cur.lat,to=P3[n].lat,t0=performance.now();cur={...P3[n],
   caps.forEach((c,i)=>c.classList.toggle('on',i===n-1));$$('b',steps).forEach((b,i)=>b.style.width=i<=n?'100%':'0');cancelAnimationFrame(raf);
   const tick=now=>{const q=reduce?1:ease(clamp((now-t0)/400));cur.lat=lerp(from,to,q);desk.set(cur);nav.classList.toggle('call',cur.lat>800);if(q<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)};
 
-const layout=()=>{vh=innerHeight;const W=document.documentElement.clientWidth,narrow=W<760;
+const layout=()=>{vh=innerHeight;fitRows($('.wall',stage),hero.ps,innerWidth<760?4:8,52);const W=document.documentElement.clientWidth,narrow=W<760;
   hl.style.fontSize='';hl.style.padding='0';fs0=parseFloat(getComputedStyle(hl).fontSize);w0=hl.getBoundingClientRect().width;hl.style.padding='';
   const x=narrow?20:Math.max(W*.05,40),dw=narrow?W-40:Math.min(Math.max(W*.5,W-2*x-616),(vh-130)*900/560,1200),dh=dw*560/900,colW=narrow?W-40:W-dw-2*x-56;
   L={W,x,fsE:Math.min(narrow?44:64,fs0*colW/w0),capTop:narrow?vh*.13:vh*.34};
@@ -204,7 +205,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    lns.forEach(l=>{const pk=+l.dataset.p,own=pk<0?(l===lns[0]?0:4):pk,ls=pk<0?[l]:byPart(pk);l.style.setProperty('--r',clamp((q-.02-own*.18-ls.indexOf(l)*.03)/.05).toFixed(3))});
    light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)};
  const DUR=14000;let t0=0,played=false;draw(reduce?1:0);
- const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}setTimeout(()=>{t0=performance.now();const tick=now=>{const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},900)};
+ const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}setTimeout(()=>{t0=performance.now();const tick=now=>{const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},250)};
  /* the lights follow the scroll (the page dims as the agents drift up and away); the build itself runs on its own slow timer once it is dark */
  const ag=$('#agents'),inn=$('.an-in',sec);
  onScroll(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight,off=clamp((vh*.85-r.top)/(vh*.85)),on=clamp((vh*.6-r.bottom)/(vh*.6)),dark=ease(off)*(1-ease(on));
@@ -212,7 +213,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    nav.style.setProperty('--na',(.72+.24*dark).toFixed(3));   // stays white, not grey, over the dark page
    ag.style.opacity=1-clamp(off*1.4);ag.style.transform=off?`translateY(${-off*60}px)`:'';
    inn.style.opacity=reduce?1:win(off,.55,1)*(1-ease(on));inn.style.translate=`0 ${(1-ease(win(off,.55,1)))*24}px`;
-   if(off>.95)play()})}
+   if(off>.75)play()})}   // starts as the lights are going out, not only once the section reaches the very top
 
 /* ---------- looks: nine slides, scroll sideways ---------- */
 {const f=$('#lk'),trk=$('.track',f),names=$('.names',f),L=$('.arr.l',f),R=$('.arr.r',f),sl=$$('.slide',f),bs=$$('button',names);let cur=0,lock=0;
@@ -229,12 +230,13 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  const WP=[['globe','API','182 ms'],['branch','CI','3:12'],['agent','Claude','2'],['chart','Train','62%'],['bolt','Deploy','Live'],['mail','Inbox','3'],['check','Today','3/5'],['run','Jobs','2']];
  const cols=innerWidth<900?4:8,N=cols*rowsFor(.72,50);
  const o=order(N,WP.length,cols);w.innerHTML=Array.from({length:N},(_,i)=>{const p=WP[o[i]];return`<div class="cbx">${ic(p[0])}<span>${p[1]}</span><span>${p[2]}</span></div>`}).join('');const ps=$$('.cbx',w);
+ const fit=()=>fitRows(w,ps,cols,50);fit();addEventListener('resize',fit);
  hh.setAttribute('aria-label','Get Spotter');hh.firstChild.replaceWith(...[...'Get Spotter'].map(c=>{const s=document.createElement('span');s.className='ch';s.setAttribute('aria-hidden','true');s.innerHTML=c===' '?'&nbsp;':c;return s}));
  sub.innerHTML=sub.textContent.split(' ').map(x=>`<span class="wm2"><span class="wi">${x}</span></span>`).join(' ');
  const chs=$$('.ch',hh),swi=$$('.wi',sub),sched=ps.map((_,i)=>({s:.02+seed(i+7)*.42,d:.16,dx:(seed(i)-.5)*1100,dy:180+seed(i+3)*420,rot:(seed(i+5)-.5)*120}));
  let fullW=0;
  onScroll(()=>{const r=sec.getBoundingClientRect(),q=reduce?1:clamp((innerHeight-r.top)/r.height);if(!fullW){brew.style.maxWidth='';fullW=brew.scrollWidth}
-   ps.forEach((p,i)=>{const s=sched[i],t=clamp((q-s.s)/s.d);if(t<=0){p.style.opacity=0;return}const ex=ease(t),ey=back(t);p.style.opacity=Math.min(1,t*2.5);p.style.transform=t>=1?'':`translate(${(1-ex)*s.dx}px,${(1-ey)*s.dy}px) rotate(${(1-ex)*s.rot}deg)`});
+   ps.forEach((p,i)=>{if(p.hidden)return;const s=sched[i],t=clamp((q-s.s)/s.d);if(t<=0){p.style.opacity=0;return}const ex=ease(t),ey=back(t);p.style.opacity=Math.min(1,t*2.5);p.style.transform=t>=1?'':`translate(${(1-ex)*s.dx}px,${(1-ey)*s.dy}px) rotate(${(1-ex)*s.rot}deg)`});
    cc.style.setProperty('--halo',ease(win(q,.46,.72)).toFixed(3));   // the soft halo behind the words grows in with them
    chs.forEach((el,j)=>{const t=clamp((q-.5-j*.01)/.08);el.style.cssText=`opacity:${t};filter:blur(${(1-t)*8}px);transform:translateY(${(1-ease(t))*.25}em)`});
    const d=win(q,.66,.78),sq=d>=1?Math.max(0,1-(q-.78)/.03):0;dot.style.opacity=d>0?1:0;dot.style.transform=`translateY(${(1-bounce(d))*-4}em) scale(${1+sq*.35},${1-sq*.3})`;
