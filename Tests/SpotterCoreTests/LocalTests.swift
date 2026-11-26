@@ -72,6 +72,17 @@ import Testing
         await #expect(throws: SpotterStore.Failure.self) { try await Local.run(["/no/such/thing"]) }
     }
 
+    @Test func foldersReadAsAListOfTheirJSONFiles() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "spotter-folder-\(UUID().uuidString)")
+        try put(#"{"name":"b","status":"running"}"#, dir.appending(path: "b.json"))
+        try put(#"{"name":"a"}"#, dir.appending(path: "a.json"))
+        try put("{ broken", dir.appending(path: "c.json"))
+        try put("[1]", dir.appending(path: "d.json"))
+        try put(#"{"x":1}"#, dir.appending(path: ".hidden.json"))
+        try put("log", dir.appending(path: "a.log"))
+        #expect(try Local.read(dir.path, lines: nil).compact() == #"[{"_id":"a","name":"a"},{"_id":"b","name":"b","status":"running"}]"#)
+    }
+
     @Test func checksSourceShapes() throws {
         func c(_ s: String) throws -> String? { Spotter.check(try JSON.parse(#"{"name":"A","blocks":[],"sources":{"s":\#(s)}}"#)) }
         #expect(try c(#"{"command":"~/bin/x.sh --json"}"#) == nil)
