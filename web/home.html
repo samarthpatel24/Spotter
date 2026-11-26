@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotter</title>
+<link rel="stylesheet" href="spotter.css">
+<style>
+/* the home window: first-run welcome and template picker, then a live list of every spotter.
+   It only draws: the engine (demo.html) sends its state and does what the buttons ask */
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:var(--bg-solid);overflow:hidden}
+main{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;overflow:auto;scrollbar-width:thin}
+.view{display:grid;align-content:start;min-width:0}
+.wfoot{min-height:44px;box-sizing:border-box}.wfoot:empty{display:none}
+/* list */
+.hd{display:flex;align-items:center;gap:12px;padding:20px 24px 12px}
+.hd>div{flex:1;min-width:0}.hd h1{margin:0;font-size:var(--t-head);font-weight:600}.hd p{margin:1px 0 0;font-size:var(--t-sec);color:var(--fg-3)}
+.rows{margin:0;padding:0 16px 16px;list-style:none}
+.hr{display:flex;align-items:center;gap:4px;border-radius:10px}
+.hr+.hr{box-shadow:0 -.5px 0 var(--line)}
+.hr:hover{background:var(--surface)}
+.ho{display:flex;flex:1;align-items:center;gap:12px;min-width:0;height:52px;padding:0 8px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ho:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ht{flex:1;min-width:0}.ht b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht small{display:block;font-size:var(--t-sec);color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.hv{display:flex;align-items:center;gap:6px;flex:none;color:var(--fg)}
+.hv .fig.sm{font-size:var(--t-body);font-weight:600}
+.hv .l{font-size:var(--t-cap);font-weight:600;color:var(--fg-3)}
+.hv .sliver{position:relative;width:24px;height:4px;overflow:hidden;border-radius:999px;background:color-mix(in srgb,currentColor 18%,transparent)}
+.hv .sliver i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--accent);transition:width var(--d-slow) var(--ease)}
+.hv .badge{min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center}
+.hr .state,.hr .st0{flex:none;min-width:88px;max-width:150px;justify-content:flex-end}.hr .state>span{overflow:hidden;text-overflow:ellipsis}
+.hr kbd{min-width:28px;text-align:center}
+.hr .ib{opacity:0;transition:opacity var(--d-fast) var(--ease)}.hr:hover .ib,.hr .ib:focus-visible{opacity:1}
+.hf{display:flex;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--fg-3);font:var(--t-cap) var(--font-code);cursor:pointer}
+.hf svg{width:13px;height:13px;flex:none}.hf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hf:hover{color:var(--fg)}.hf:disabled{cursor:default;color:var(--fg-3)}
+.hk{display:flex;align-items:center;gap:4px;margin-left:auto;padding:0 4px;border:0;border-radius:6px;background:none;color:var(--fg-3);font-size:var(--t-cap);white-space:nowrap;cursor:pointer}.hk:hover{color:var(--fg)}
+/* welcome */
+.view:has(>.welcome,>.empty){align-content:stretch}
+.welcome{display:grid;justify-items:center;align-content:center;gap:10px;padding:32px 48px;text-align:center}
+.welcome h1{margin:6px 0 0;font-size:var(--t-fig);font-weight:700;letter-spacing:-.01em}
+.welcome p{max-width:44ch;margin:0;color:var(--fg-2)}
+.welcome>.ok{width:44px;height:44px;color:var(--good)}
+.pick{padding:24px 24px 16px}.pick h1{margin:0 0 4px;font-size:var(--t-head);font-weight:600}.pick>p{margin:0 0 16px;font-size:var(--t-sec);color:var(--fg-3)}
+.pick code{font:var(--t-cap) var(--font-code);color:var(--fg-2)}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.empty{align-content:center}.empty p{max-width:40ch;margin:0}.empty .acts{display:flex;gap:8px;margin-top:8px}
+/* the logo draws its racing line, then the car lands on it: once, on the welcome */
+.draw path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 900ms var(--ease) 240ms forwards}
+.draw circle{transform-box:fill-box;transform-origin:center;animation:land 420ms var(--ease) 980ms both}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes land{from{transform:scale(0);opacity:0}60%{transform:scale(1.25);opacity:1}to{transform:none}}
+.welcome .appicon{animation:icon-in 520ms var(--ease) both}
+@keyframes icon-in{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.welcome>:not(.appicon){animation:rise var(--d-slow) var(--ease) both}
+.welcome>:nth-child(2){animation-delay:420ms}.welcome>:nth-child(3){animation-delay:500ms}.welcome>:nth-child(4){animation-delay:580ms}
+/* moving between steps */
+.fwd{animation:from-r 300ms var(--ease) both}.back{animation:from-l 300ms var(--ease) both}
+@keyframes from-r{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes from-l{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.skrow{display:flex;align-items:center;gap:12px;height:52px;padding:0 8px}.skrow .skel:first-child{width:32px;height:32px;border-radius:9px}
+::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+</style>
+</head>
+<body class="sp" data-look="system" data-appearance="auto">
+<main id="main" aria-live="polite"></main>
+<footer class="wfoot" id="foot"></footer>
+<script src="icons-tabler.js"></script>
+<script src="kit.js"></script>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const APP=!!window.webkit?.messageHandlers?.home;
+const send=m=>APP?window.webkit.messageHandlers.home.postMessage(m):parent!==window&&parent.postMessage({spotterHome:m},location.origin);
+const main=$('#main'),foot=$('#foot');
+let ST=null,view='',step=0,picked=new Set(['status','focus']),prevFig=new Map();
+const ICONOF=i=>i in I?i:'dot';
+
+/* the views. Each returns [main html, footer html] */
+const V={
+ loading:()=>[`<div class="hd"><span class="skel" style="width:36px;height:36px;border-radius:10px"></span><div><span class="skel" style="width:120px"></span><span class="skel" style="width:180px;margin-top:6px"></span></div></div>
+  <div class="rows">${[0,1,2].map(()=>`<div class="skrow"><span class="skel"></span><div style="flex:1"><span class="skel" style="width:40%"></span><span class="skel" style="width:60%;margin-top:6px"></span></div><span class="skel" style="width:48px"></span></div>`).join('')}</div>`,''],
+ welcome:()=>[[
+  ()=>`<div class="welcome">${appIcon(undefined,88).replace('<svg','<svg class="draw"')}<h1>Spotter</h1><p>Keep an eye on anything from the menu bar: a training run, a build, a status page, your chats, a checklist. It stays quiet until something needs you.</p></div>`,
+  ()=>`<div class="pick"><h1>Pick a few to start</h1><p>Each one becomes a file in <code>${esc(ST.dir)}</code>. Change or delete it any time.</p><div class="tiles" id="tiles">${ST.templates.map(t=>`<button class="tile" type="button" data-t="${t.id}" aria-pressed="${picked.has(t.id)}">${sym(ICONOF(t.icon),36)}<b>${esc(t.label)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div></div>`,
+  ()=>`<div class="welcome">${I.ok.replace('<svg','<svg class="ok"')}<h1>You’re set</h1><p>Your spotters are in the menu bar, top right. Click one to open it, or press ${keys(ST.switcher)} to find any of them.</p></div>`][step](),
+  `<div class="steps" aria-label="Step ${step+1} of 3">${[0,1,2].map(i=>`<i class="${i===step?'on':''}"></i>`).join('')}</div><span class="sp-r"></span>`+
+  [`<button class="btn ghost" type="button" data-go="skip">Skip</button><button class="btn pri" type="button" data-go="next">Get started</button>`,
+   `<button class="btn ghost" type="button" data-go="back">Back</button><button class="btn pri" type="button" data-go="add">${addLabel()}</button>`,
+   `<button class="btn ghost" type="button" data-go="done">Done</button><button class="btn pri" type="button" data-go="tour">Show me around</button>`][step]],
+ /* the picker again, later, from the empty state */
+ pick:()=>{step=1;const [m]=V.welcome();return[m,`<span class="sp-r"></span><button class="btn ghost" type="button" data-go="list">Cancel</button><button class="btn pri" type="button" data-go="add">${addLabel()}</button>`]},
+ empty:()=>[`<div class="empty">${I.blank}<b>No spotters yet</b><p>A spotter pins one thing to the menu bar: a number, a status, a list. Start from a template, or write a file yourself.</p><div class="acts"><button class="btn pri" type="button" data-go="pick">Pick templates</button>${APP?`<button class="btn ghost" type="button" data-do="folder">Open folder</button>`:''}</div></div>`,footHTML()],
+ list:()=>[`<div class="hd">${appIcon(undefined,36)}<div><h1>Spotter</h1><p id="sum">${summary()}</p></div><button class="ib" type="button" data-do="tour" aria-label="Show the tips again" title="Show the tips again">${I.info}</button><button class="btn pri" type="button" data-do="new">${I.plus}New spotter</button></div><ul class="rows" id="rows"></ul>`,footHTML()]};
+const keys=t=>{const m=/^([⌃⌥⇧⌘]*)(.*)$/.exec(t||'');return[...m[1],m[2]].filter(Boolean).map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')};
+const addLabel=()=>picked.size?`Add ${picked.size} spotter${picked.size>1?'s':''}`:'Skip';
+const summary=()=>{const n=ST.items.length,k=ST.items.filter(x=>['warn','bad'].includes(x.state.cls)).length;return`${n} spotter${n===1?'':'s'}${k?` · ${k} need${k===1?'s':''} a look`:' · all quiet'}`};
+const footHTML=()=>`<button class="hf" type="button" data-do="folder"${APP?'':' disabled'} title="${APP?'Open the folder in Finder':'The folder with the spotter files'}">${I.folder}<span>${esc(ST.dir)}</span></button><button class="hk" type="button" data-do="switcher">${keys(ST.switcher)} Quick switcher</button>`;
+
+/* a row's value: only the characters that changed roll */
+function rollFig(key,text){const old=prevFig.get(key);prevFig.set(key,text);let h='';
+ for(let i=0;i<text.length;i++){const c=text[i];h+=`<span${old!==undefined&&old[i]!==c?' class="chg"':''}>${esc(c)}</span>`}return`<span class="fig sm" role="img" aria-label="${esc(text)}">${h}</span>`}
+const valHTML=x=>x.parts.map(p=>p.n!=null?rollFig(x.id,p.n):p.sliver!=null?`<span class="sliver"><i style="width:${Math.round(p.sliver*100)}%"></i></span>`:`<span class="l">${esc(p.l)}</span>`).join('')+(x.badge?`<span class="badge">${x.badge}</span>`:'');
+const rowInner=x=>`<button class="ho" type="button" data-do="open" data-id="${esc(x.id)}">${sym(ICONOF(x.icon),32)}<span class="ht"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span><span class="hv">${valHTML(x)}</span>${x.state.text?`<span class="state ${x.state.cls}" title="${esc(x.state.text)}"><span>${esc(x.state.text)}</span></span>`:'<span class="st0"></span>'}</button>
+  <button class="ib" type="button" data-do="edit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}" title="Edit">${I.pen}</button>${x.key?`<kbd>${esc(x.key)}</kbd>`:'<kbd style="visibility:hidden">⌥0</kbd>'}`;
+/* keyed rows: live values update in place; a new spotter rises in */
+function drawRows(first){const box=$('#rows');if(!box)return;const old=new Map([...box.children].map(li=>[li.dataset.id,li]));let i=0,prev=null;
+ for(const x of ST.items){let li=old.get(x.id);old.delete(x.id);const h=rowInner(x);
+  if(!li){li=document.createElement('li');li.className='hr enter';li.dataset.id=x.id;li.style.animationDelay=(first?Math.min(i,8)*35+120:0)+'ms'}
+  if(li._h!==h){const f=document.activeElement,fid=li.contains(f)?f.dataset.do:null;li.innerHTML=h;li._h=h;if(fid)li.querySelector(`[data-do="${fid}"]`)?.focus()}
+  const want=prev?prev.nextElementSibling:box.firstElementChild;if(want!==li)box.insertBefore(li,want);prev=li;i++}
+ old.forEach(li=>li.remove());const sm=$('#sum');if(sm)sm.textContent=summary()}
+
+function go(v,dir='fwd'){view=v;const[m,f]=V[v]();main.innerHTML=`<div class="view ${v==='loading'?'':dir}">${m}</div>`;foot.innerHTML=f;
+ if(v==='list')drawRows(true);main.scrollTop=0}
+/* the engine's state: { first, dir, switcher, app, appearance, items: [...], templates: [...] } */
+window.homeState=s=>{const had=ST;ST=s;if(s.appearance)setAppear(s.appearance);
+ if(view==='welcome'||view==='pick')return;              // don't pull the floor out from under a step
+ if(s.first)return go('welcome');
+ const want=s.items.length?'list':'empty';
+ if(view!==want)return go(want,had?'fwd':'');
+ if(want==='list')drawRows(false)};
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-go],[data-do]');if(!t)return;
+ if(t.dataset.t){const id=t.dataset.t;picked.has(id)?picked.delete(id):picked.add(id);t.setAttribute('aria-pressed',picked.has(id));const b=$('[data-go=add]');if(b)b.textContent=addLabel();return}
+ const g=t.dataset.go;
+ if(g==='next'){step=1;go('welcome')}
+ else if(g==='back'){step=0;go('welcome','back')}
+ else if(g==='skip'){send({do:'welcomed'});step=0;view='';homeState({...ST,first:false})}
+ else if(g==='add'){if(!picked.size){send({do:'welcomed'});view='';return homeState({...ST,first:false})}
+  send({do:'create',ids:[...picked]});if(view==='pick'){view='';return}step=2;go('welcome')}
+ else if(g==='done'){view='';homeState({...ST,first:false})}
+ else if(g==='tour'){view='';homeState({...ST,first:false});send({do:'tour'})}
+ else if(g==='pick'){go('pick')}
+ else if(g==='list'){view='';homeState(ST)}
+ if(t.dataset.do)send({do:t.dataset.do,id:t.dataset.id})});
+/* the browser prototype hosts this page in a frame and talks over postMessage */
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.spotterState)homeState(e.data.spotterState)});
+document.addEventListener('keydown',e=>{if(view==='welcome'&&e.key==='Enter'&&!e.target.closest('button'))$('.wfoot .btn.pri')?.click()});
+go('loading');send({do:'ready'});
+</script>
+</body>
+</html>

@@ -320,6 +320,13 @@ A look can also be made in the look builder (`system.html#builder`). It outputs 
 **Alert rule** (`.rule`): one line of the spotter's `alerts` list, written as plain fields:
 `{"when": "losses[-1][1]", "above": 2, "for": "2m", "say": "Loss spiked to {value}"}`. The other conditions are `below`, `changes`, `offline` and `needs_you`.
 
+**Spotter window** (`web/home.html`): opens on every launch and from the Spotter menu.
+- First launch: a three-step welcome (the logo draws its racing line, then the car lands; pick templates; you're set, with Show me around). Nothing is added until the user picks.
+- After that: a live list of every spotter (symbol, name, sub-line, the bar item's value, state word, shortcut; Edit on hover), the folder and the switcher key in the footer. No spotters: an empty state with Pick templates.
+- It only draws; the engine page sends it the state and runs what its buttons ask.
+
+**Tip** (`.tip`, `.tip-on`): a short note pointing at one control, with an arrow, inside the popover. The first-run tour (state word, Edit, File, shortcuts; "1 of 4", Skip tour, Next) and one tip the first time Edit or the file editor opens. The control gets a 2px accent outline. Each shows once.
+
 **Settings window** (`.win`)
 - Sidebar with eight panes: General, Appearance, Spotters, Shortcuts, Notifications, Accounts, Advanced, About. Rows are `.row`: label and sub-line on the left, control on the right. Settings always uses the sidebar; the spotter editor uses toolbar tabs.
 - Key recorder (`.rec`, `.listening`): needs a modifier. Esc cancels, Delete clears.
@@ -355,7 +362,12 @@ A look can also be made in the look builder (`system.html#builder`). It outputs 
 | Switcher open | 160ms from `scale(.98)` with a 2px blur |
 | Bar call | 620ms hop and a 1.5s state tint; the peek word shows for about 2.2s |
 | Turns bad | Red ring pings twice from the dot, then stops |
-| Live | State dot breathes on a 2.4s cycle; nothing else loops |
+| Launch | Bar items arrive left to right, 60ms apart: 380ms fade and a 4–5pt drop from the top edge |
+| Welcome | The logo's line draws in 900ms, the dot lands at 980ms; title and text rise after it |
+| New part of a view | Rises 6px with a 2px blur, 260ms (a tab, Edit rows, the editor, a home row). Steps slide 18px, 300ms, by direction |
+| Connecting | Blocks show grey skeleton bars that breathe; each block rises in when its data arrives |
+| Tip | 260ms in from 4px toward its control |
+| Live | State dot breathes on a 2.4s cycle; nothing else loops (the loading breathe is the other) |
 
 Reduced motion (OS setting, or `data-motion="reduce"` from the app setting): every animation and transition drops to 1ms. The popover, switcher and banner use a 120ms fade instead.
 

@@ -12,7 +12,7 @@ Each menu bar item is a **spotter**: one small JSON file of blocks bound to your
 app/build.sh && open app/build/Spotter.app
 ```
 
-This builds `Spotter.app` from source with Apple's free Command Line Tools (`xcode-select --install`). An app built on your own Mac opens without the "unverified developer" warning, so no paid Apple account is needed. Each spotter in `~/.config/spotter/spotters` becomes a real menu bar item; the Spotter icon at the right has New Spotter, Quick Switcher and Open Spotters Folder. `⌥Space` opens the switcher and `⌥1`–`⌥9` open spotters from any app. Banners from alert rules go through Notification Center.
+This builds `Spotter.app` from source with Apple's free Command Line Tools (`xcode-select --install`). An app built on your own Mac opens without the "unverified developer" warning, so no paid Apple account is needed. Each spotter in `~/.config/spotter/spotters` becomes a real menu bar item; the Spotter icon at the right has Open Spotter, New Spotter, Quick Switcher and Open Spotters Folder. Each launch the items arrive one after another and the **Spotter window** opens: a live list of every spotter. The first launch adds nothing on its own; the window welcomes you and lets you pick templates. The first popover you open shows a short tour, and Edit and the file editor each show one tip the first time (the ⓘ in the window shows them again). `⌥Space` opens the switcher and `⌥1`–`⌥9` open spotters from any app. Banners from alert rules go through Notification Center.
 
 The app reuses the prototype page (`web/demo.html?app=1`) as its engine and popover, and serves the same `/api` routes itself, so there is no Python and no server. Set `SPOTTER_DEBUG=1` and run `app/build/Spotter.app/Contents/MacOS/Spotter` to print what the page sends the app. Add `SPOTTER_SHOTS=<folder>` to save each menu bar item as `<id>.png` whenever it is drawn (no Screen Recording permission needed).
 
@@ -24,9 +24,9 @@ In the app, WhatsApp and Claude Code are live: WhatsApp Web runs in its own wind
 cd web && python3 serve.py
 ```
 
-Open http://127.0.0.1:8791/demo.html, click an item in the mock menu bar, then press **Edit**.
+Open http://127.0.0.1:8791/demo.html. The Spotter window (`home.html`) sits on the mock desktop; click a spotter in it or in the mock menu bar, then press **Edit**.
 
-Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). The first run adds Training run, Claude Code and WhatsApp. Edit a file by hand or ask Claude Code to change it: the prototype checks the folder every second, applies the change and flashes what moved. `settings.json`, next to the spotters folder, holds the bar order (which also decides `⌥1`–`⌥9`), the switcher shortcut and quiet hours: `{"order": ["training", "claude"], "switcher": "option+space", "quiet_hours": "22:00-07:00"}`. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
+Each spotter is a file in `~/.config/spotter/spotters/<id>.json` (set `SPOTTER_DIR` to use another folder). On a new folder nothing is added: the Spotter window shows the welcome and the template picker. Edit a file by hand or ask Claude Code to change it: the prototype checks the folder every second, applies the change and flashes what moved. `settings.json`, next to the spotters folder, holds the bar order (which also decides `⌥1`–`⌥9`), the switcher shortcut and quiet hours: `{"order": ["training", "claude"], "switcher": "option+space", "quiet_hours": "22:00-07:00"}`. A file with an error shows **File error** and keeps its last good version until it is fixed. Removing a spotter moves its file to `.trash/` in the same folder.
 
 `serve.py` is only needed by the browser prototype. It binds to `127.0.0.1` and does these jobs:
 
