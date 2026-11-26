@@ -459,7 +459,7 @@ const BR={
   const row=r=>{const s=E(r),dn=r.tasks_done||0;return{...s,k:s.project,time:mins(r.elapsed_s||0),act:[TOOL_IC[r.tool]||'agent',s.action||''],tasks:[dn,r.todo?.length||0],ctx:r.context_pct??null,add:r.added||0,del:r.removed||0,
    todo:r.todo?.map((t,i)=>[esc(t),i<dn?1:i===dn?2:0]),files:(r.files||[]).map(([f,a,x])=>x==null?[esc(f),`${a} edit${a>1?'s':''}`,'']:[esc(f),'+'+a,'−'+x]),say:s.say||'…'}};
   let h='';
-  if(need.length)h+=blk(`Needs you <span class="cnt">${need.length}</span>`,'',need.map(r=>sessNeed({...E(r),k:esc(r.project),wait:mins(r.waiting_s||0)})).join(''));
+  if(need.length)h+=blk(`Needs you <span class="cnt">${need.length}</span>`,'',need.map(r=>sessNeed({...E(r),k:esc(r.project),wait:mins(r.waiting_s||0),live:!!r.rid||!IN_APP})).join(''));
   h+=blk(`Working <span class="cnt">${work.length}</span>`,'',work.length?work.map(r=>sessRow(row(r),r.project===openK)).join(''):none('Nothing running'));
   if(rest.length)h+=blk('Recent','',rest.map(r=>sessRecent({k:esc(r.project),st:r.status==='done'?'done':r.status==='idle'?'idle':'fail',time:mins(r.ended_s||0)+' ago',what:esc(r.summary||r.status),add:r.added||0,del:r.removed||0})).join(''));
   return{raw:1,inner:h}},
@@ -748,7 +748,7 @@ function second(manual){if(!manual){const d=new Date();clock.textContent=d.toLoc
 function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
  if(src.url.startsWith('app://claude')){R(p.id).due={};if(!row?.rid)return toast('That request is no longer waiting here. Answer it in the terminal.');
   return fetch('/api/claude/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rid:row.rid,decision:name==='deny'?'deny':'allow'})})
-   .then(r=>toast(r.ok?`${name==='deny'?'Denied':'Allowed'} · ${row.project}`:'Could not answer; use the terminal')).catch(()=>toast('Could not answer; use the terminal'))}
+   .then(r=>toast(r.ok?`${name==='deny'?'Denied':'Allowed'} · ${row.project}`:'Claude stopped waiting. Answer in the terminal.')).catch(()=>toast('Could not answer. Answer in the terminal.'))}
  if(src.url.startsWith('demo://')){simOf(src.url)?.call(name,row);R(p.id).due={};toast(`POST ${src.url.split('?')[0]}/${name}${row?.project?' · '+row.project:''}`)}
  else toast(`Would POST ${src.url.replace(/\/[^/]*$/,'')}/${name}`)}
 

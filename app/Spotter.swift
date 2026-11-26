@@ -88,8 +88,12 @@ final class Server: NSObject, WKURLSchemeHandler {
                   rid.range(of: #"^[0-9]{1,12}-[0-9]{1,10}$"#, options: .regularExpression) != nil, ["allow", "deny"].contains(d) else {
                 return json(400, ["error": "send {rid, decision: allow | deny}"])
             }
-            Claude.answer(rid: rid, decision: d)
-            return json(200, ["ok": true])
+            // success only once the hook has taken the answer; a hook that stopped waiting gets nothing
+            guard Claude.answer(rid: rid, decision: d) else { return json(500, ["error": "could not write the answer"]) }
+            Claude.confirm(rid: rid) { taken in
+                taken ? json(200, ["ok": true]) : json(409, ["error": "Claude stopped waiting; answer in the terminal"])
+            }
+            return
         }
         if path == "/api/proxy" || path == "/api/frameable" {
             guard let s = query.first(where: { $0.name == "url" })?.value, let target = URL(string: s), ["http", "https"].contains(target.scheme ?? "") else {
@@ -754,10 +758,22 @@ enum Claude {
         return ["installed": installed, "lines": lines.suffix(800).map { $0 }, "now": Int(Date().timeIntervalSince1970)]
     }
 
-    static func answer(rid: String, decision: String) {
+    static func answer(rid: String, decision: String) -> Bool {
         let d = dir.appendingPathComponent("answers")
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
-        try? decision.write(to: d.appendingPathComponent(rid), atomically: true, encoding: .utf8)
+        return (try? decision.write(to: d.appendingPathComponent(rid), atomically: true, encoding: .utf8)) != nil
+    }
+
+    /// Waits up to 1.5 s for the hook to take the answer (it renames the file to claim it). If it doesn't, takes the
+    /// answer back with a rename too, so exactly one side wins and Spotter never reports a decision Claude didn't get.
+    static func confirm(rid: String, done: @escaping (Bool) -> Void) {
+        let f = dir.appendingPathComponent("answers/\(rid)").path
+        DispatchQueue.global().async {
+            for _ in 0..<15 where FileManager.default.fileExists(atPath: f) { usleep(100_000) }
+            let taken = rename(f, f + ".withdrawn") != 0  // gone: the hook claimed it
+            if !taken { unlink(f + ".withdrawn") }
+            DispatchQueue.main.async { done(taken) }
+        }
     }
 
 }

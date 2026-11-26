@@ -11,8 +11,9 @@ case "$IN" in *'"hook_event_name":"PermissionRequest"'*|*'"hook_event_name": "Pe
 W=$(cat "$D/wait" 2>/dev/null || echo 20)
 i=0
 while [ "$i" -lt $((W * 2)) ]; do
-  if [ -f "$D/answers/$RID" ]; then
-    A=$(cat "$D/answers/$RID"); rm -f "$D/answers/$RID"
+  # claim the answer with a rename: Spotter takes it back the same way once it stops waiting, so only one side wins
+  if mv "$D/answers/$RID" "$D/answers/$RID.taken" 2>/dev/null; then
+    A=$(cat "$D/answers/$RID.taken"); rm -f "$D/answers/$RID.taken"
     if [ "$A" = allow ]; then printf '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}\n'
     else printf '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Spotter menu bar"}}}\n'; fi
     exit 0

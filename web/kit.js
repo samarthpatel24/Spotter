@@ -112,7 +112,7 @@ const meter=(p,label)=>`<span class="meter${p>=80?' hi':''}" title="${label} ${p
 const diff=(a,d)=>a||d?`<span class="diff"><span class="add">+${a}</span> <span class="del">−${d}</span></span>`:'';
 function sessNeed(s){return`<div class="sess-need" data-sess="${s.k}"><div class="sess-l1"><span class="sess-st need"></span><b>${s.k}</b>${tag(s.branch,'branch')}${tag(s.model)}<time>waiting ${s.wait}</time></div>
  <div class="sess-ask">${I.agent}${s.ask}</div><div class="code">${s.cmd}</div>
- <div class="acts"><button class="btn ghost" type="button" data-ans="deny">Deny</button><span style="flex:1"></span><button class="btn" type="button" data-ans="always">Always allow</button><button class="btn pri" type="button" data-ans="allow">Allow</button></div></div>`}
+ ${s.live===false?'<p class="sess-term">Claude stopped waiting here. Answer in the terminal.</p>':'<div class="acts"><button class="btn ghost" type="button" data-ans="deny">Deny</button><span style="flex:1"></span><button class="btn pri" type="button" data-ans="allow">Allow</button></div>'}</div>`}
 function sessRow(s,open){return`<div class="sess${open?' open':''}" data-sess="${s.k}" role="button" tabindex="0" aria-expanded="${!!open}">
  <span class="sess-st work"></span><div class="sess-main"><div class="sess-l1"><b>${s.k}</b>${tag(s.branch,'branch')}${tag(s.model)}<time>${s.time}</time></div>
  <div class="sess-l2">${I[s.act[0]]}<span>${s.act[1]}</span></div>
@@ -128,7 +128,7 @@ const claude=()=>pop({t:'Claude Code',s:'4 sessions · 1 needs you · $3.42 toda
  foot:`<button class="btn" type="button">Open terminal</button><button class="btn ghost" type="button">New session</button><span class="pop-meta">1.2M tokens today</span>`});
 /* expand a session row; answer a permission request */
 document.addEventListener('click',e=>{const a=e.target.closest('.sess-need [data-ans]');
- if(a){const n=a.closest('.sess-need'),k=n.dataset.sess,t={allow:['good','ok',`Allowed. <b>${k}</b> is running the command.`],always:['good','ok',`Always allowed for <b>${k}</b> in this project.`],deny:['','x',`Denied. <b>${k}</b> was told not to run it.`]}[a.dataset.ans];
+ if(a){const n=a.closest('.sess-need'),k=n.dataset.sess,t={allow:['good','ok',`Allowed. <b>${k}</b> is running the command.`],deny:['','x',`Denied. <b>${k}</b> was told not to run it.`]}[a.dataset.ans];
   n.outerHTML=`<div class="notice ${t[0]}" style="margin:0">${I[t[1]]}<div>${t[2]}</div></div>`;return}
  const r=e.target.closest('.sess[aria-expanded]');if(r&&!e.target.closest('.sess-more .btn')){const o=!r.classList.contains('open');r.classList.toggle('open',o);r.setAttribute('aria-expanded',o)}});
 document.addEventListener('keydown',e=>{const r=e.target.closest?.('.sess[aria-expanded],.wa-chat[role=button]');if(r&&(e.key==='Enter'||e.key===' ')&&e.target===r){e.preventDefault();r.click()}});
