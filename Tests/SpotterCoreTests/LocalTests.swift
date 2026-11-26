@@ -84,7 +84,20 @@ import Testing
         try put(#"{"secret":1}"#, outside)
         try FileManager.default.createSymbolicLink(atPath: dir.appending(path: "link.json").path, withDestinationPath: outside.path)
         try put(#"{"deep":1}"#, dir.appending(path: "sub.json/x.json"))  // a folder named like a file
-        #expect(try Local.read(dir.path, lines: nil).compact() == #"[{"_id":"a","name":"a"},{"_id":"b","name":"b","status":"running"}]"#)
+        #expect(try Local.read(dir.path, lines: nil).data.compact() == #"[{"_id":"a","name":"a"},{"_id":"b","name":"b","status":"running"}]"#)
+    }
+
+    @Test func foldersStayWithinTheirBudgetNewestFirst() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "spotter-budget-\(UUID().uuidString)")
+        let pad = String(repeating: "x", count: 900_000)
+        for i in 1...6 {
+            let f = dir.appending(path: "f\(i).json")
+            try put(#"{"n":\#(i),"pad":"\#(pad)"}"#, f)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: Double(i - 10) * 60)], ofItemAtPath: f.path)
+        }
+        let r = try Local.read(dir.path, lines: nil)
+        #expect(r.data.array?.compactMap { $0["n"]?.number } == [3, 4, 5, 6])  // the 4 newest fit in 4 MB
+        #expect(r.note == "showing the newest 4 of 6 files (a folder reads at most 500 files and 4 MB)")
     }
 
     @Test func checksSourceShapes() throws {

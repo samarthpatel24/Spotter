@@ -63,7 +63,7 @@ public enum Value {
         "operational": .good, "none": .good, "degraded_performance": .warn, "partial_outage": .warn, "minor": .warn,
         "major_outage": .bad, "major": .bad, "critical": .bad, "working": .run, "running": .run, "needs_you": .warn,
         "waiting": .warn, "done": .good, "passed": .good, "pass": .good, "ok": .good, "stopped": .bad, "failed": .bad,
-        "fail": .bad, "error": .bad, "best": .best, "good": .good, "warn": .warn, "bad": .bad, "run": .run, "idle": .idle, "live": .live,
+        "fail": .bad, "error": .bad, "lost": .bad, "best": .best, "good": .good, "warn": .warn, "bad": .bad, "run": .run, "idle": .idle, "live": .live,
     ]
 }
 

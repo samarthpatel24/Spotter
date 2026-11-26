@@ -112,7 +112,7 @@ public enum Jobs {
             return update(id, in: dir) { $0.set("status", .string("failed")); $0.set("error", .string("\(error)")); $0.set("ended", now) }
         }
         update(id, in: dir) {
-            $0.set("status", .string("running")); $0.set("supervisor", .number(Double(getpid())))
+            $0.set("status", .string("running")); $0.set("supervisor", .number(Double(getpid()))); $0.set("seen", now)
             $0.set("pid", .number(Double(pid))); $0.set("log", .string(logPath))
         }
         var status: Int32 = 0, n = 0
@@ -121,7 +121,10 @@ public enum Jobs {
             n += 1
             guard n % 5 == 0 else { continue }
             trimLog(fd: fd, path: logPath)
-            update(id, in: dir) { $0.set("tail", .array(tail(logPath).map(JSON.string))) }
+            update(id, in: dir) {
+                $0.set("tail", .array(tail(logPath).map(JSON.string)))
+                if n % 25 == 0 { $0.set("seen", now) }  // the heartbeat: any reader can tell a lost job by a stale "seen"
+            }
         }
         let signalled = status & 0x7f != 0, code = (status >> 8) & 0xff
         update(id, in: dir) {
@@ -177,13 +180,17 @@ public enum Jobs {
     /// Ends a job and everything it started (its process group): TERM, then KILL after 3 s.
     public static func stop(_ id: String, in dir: URL = dir) throws {
         guard SpotterStore.isID(id), let j = read(id, in: dir) else { throw SpotterStore.Failure(message: "no job \"\(id)\"") }
-        guard j["status"]?.string == "running", let pid = j["pid"]?.number.map(pid_t.init), alive(j["supervisor"]?.number) else {
+        // pid > 1: kill(-0) would signal this process group and kill(-1) every process you own
+        guard j["status"]?.string == "running", let pid = j["pid"]?.number.map(pid_t.init), pid > 1, alive(j["supervisor"]?.number) else {
             throw SpotterStore.Failure(message: "\(id) is not running")
         }
-        kill(-pid, SIGTERM)
+        // succeeds only when the job is gone and its record says so; anything less is an error, never "Stopped"
+        if kill(-pid, SIGTERM) != 0, errno != ESRCH { throw SpotterStore.Failure(message: "can't stop \(id): \(String(cString: strerror(errno)))") }
         for _ in 0..<30 where kill(-pid, 0) == 0 { usleep(100_000) }
-        if kill(-pid, 0) == 0 { kill(-pid, SIGKILL) }
+        if kill(-pid, 0) == 0 { kill(-pid, SIGKILL); usleep(200_000) }
+        if kill(-pid, 0) == 0 { throw SpotterStore.Failure(message: "\(id) is still running after TERM and KILL") }
         for _ in 0..<20 where read(id, in: dir)?["status"]?.string == "running" { usleep(100_000) }  // the supervisor records it
+        if read(id, in: dir)?["status"]?.string == "running" { throw SpotterStore.Failure(message: "\(id) ended, but its record wasn't updated; see spotter jobs") }
     }
 
     /// Removes jobs that ended over a day ago, with their logs.

@@ -43,10 +43,36 @@ import Testing
         Jobs.supervise("t", in: dir)
         let text = try #require(fixtures().first { $0.0 == "jobs.json" }?.1)
         let s = Spotter(id: "jobs", raw: try JSON.parse(text)), eval = Evaluator()
-        let readings = ["jobs": SourceRunner.Reading(data: try Local.read(dir.path, lines: nil), at: Date())]
+        let readings = ["jobs": SourceRunner.Reading(data: try Local.read(dir.path, lines: nil).data, at: Date())]
         #expect(s.state(fileError: nil, readings: readings, eval: eval) == SpotterState(text: "Failed", tone: .bad))
         #expect(s.subtitle(placeholder: false, readings: readings, eval: eval) == "0 running")
         #expect(eval.value(s.alerts[0].when, data: readings["jobs"]?.data) == .string("T"))
+    }
+
+    @Test func stopNeverClaimsSuccessItCannotConfirm() throws {
+        let dir = folder()
+        try job(["x"], in: dir)
+        let pid = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)  // a job nobody supervises
+        Jobs.update("t", in: dir) { $0.set("status", .string("running")); $0.set("pid", .number(Double(pid))) }
+        #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }  // ended, but no record of it
+        #expect(kill(pid, 0) != 0 || { var s: Int32 = 0; return waitpid(pid, &s, WNOHANG) == pid }())
+        for bad in [0, 1] {
+            Jobs.update("t", in: dir) { $0.set("pid", .number(Double(bad))) }
+            #expect(throws: SpotterStore.Failure.self) { try Jobs.stop("t", in: dir) }  // refused before any signal
+        }
+    }
+
+    @MainActor @Test func aStaleHeartbeatReadsAsLost() throws {
+        let dir = folder()
+        try job(["true"], in: dir)
+        Jobs.supervise("t", in: dir)
+        #expect(Jobs.read("t", in: dir)?["seen"]?.number != nil)
+        Jobs.update("t", in: dir) { $0.set("status", .string("running")); $0.set("seen", .number(Date().timeIntervalSince1970 - 60)) }
+        let text = try #require(fixtures().first { $0.0 == "jobs.json" }?.1)
+        let s = Spotter(id: "jobs", raw: try JSON.parse(text)), eval = Evaluator()
+        let readings = ["jobs": SourceRunner.Reading(data: try Local.read(dir.path, lines: nil).data, at: Date())]
+        #expect(s.state(fileError: nil, readings: readings, eval: eval).text == "Failed")
+        #expect(s.subtitle(placeholder: false, readings: readings, eval: eval) == "0 running")
     }
 
     @Test func runningJobWithoutItsSupervisorIsLost() throws {

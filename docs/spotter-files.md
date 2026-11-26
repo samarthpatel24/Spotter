@@ -53,7 +53,9 @@ Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SP
 
 `spotter run` starts a command in the background so it outlives the shell (or coding agent) that started it, and keeps
 `~/.config/spotter/jobs/<id>.json` current: `name`, `command`, `folder`, `status` (`running`, `done`, `failed`,
-`stopped`, `lost`), `exit`, `started`, `ended`, `url`, and `tail` (the last log lines).
+`stopped`, `lost`), `exit`, `started`, `ended`, `url`, `tail` (the last log lines) and `seen`, a heartbeat the supervisor
+rewrites every 5 s while the job runs: a `running` job whose `seen` is over 15 s old lost its supervisor (a restart, say),
+so any reader can tell without asking the job. `spotter jobs` marks such jobs `lost`.
 
 ```
 spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev

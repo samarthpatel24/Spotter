@@ -12,6 +12,8 @@ import Observation
         public var at: Date?
         /// Why the last run failed; nil once one succeeds.
         public var error: String?
+        /// Something to know about good data, such as a folder that had more files than it reads.
+        public var note: String?
         public var failures = 0
     }
     public typealias Fetch = @Sendable (URL) async throws -> JSON
@@ -38,6 +40,7 @@ import Observation
     @ObservationIgnored private var due: [Key: Date] = [:]
     @ObservationIgnored private var busy: Set<Key> = []
     @ObservationIgnored private var gen: [String: Int] = [:]
+    @ObservationIgnored private var notes: [Key: String] = [:]
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored public private(set) var paused = true
 
@@ -160,7 +163,9 @@ import Observation
             let real = Local.real(p)
             if !Local.isInside(real, store.dir.deletingLastPathComponent().path) { try needOK("read:" + real, id, "read " + real) }
             let lines = s.lines
-            return try await Task.detached { try Local.read(real, lines: lines) }.value
+            let r = try await Task.detached { try Local.read(real, lines: lines) }.value
+            notes[Key(id: id, key: s.key)] = r.note
+            return r.data
         }
         if url.hasPrefix("app://") {
             let name = String(url.dropFirst(6).prefix { $0 != "/" && $0 != "?" })
@@ -182,7 +187,7 @@ import Observation
         guard g == gen[k.id, default: 0] else { return schedule() }  // the spotter's sources changed meanwhile
         var r = readings[k.id]?[k.key] ?? Reading()
         switch result {
-        case let .success(j): r = Reading(data: j, at: Date())
+        case let .success(j): r = Reading(data: j, at: Date(), note: notes.removeValue(forKey: k))
         case let .failure(e):
             r.failures += 1
             r.error = (e as? SpotterStore.Failure)?.message ?? (e as? JSON.ParseError).map { "the reply is not JSON: \($0.message)" } ?? e.localizedDescription

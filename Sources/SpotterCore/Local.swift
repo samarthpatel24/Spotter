@@ -34,26 +34,39 @@ public enum Local {
 
     // MARK: files
 
-    /// At most this many files from a folder.
+    /// A folder gives at most this many files, and this many bytes in all: the newest first.
     static let maxFiles = 500
+    static let maxFolderBytes = 4 << 20
 
     /// A JSON file (at most 1 MB); for `.jsonl` a list of its newest `lines` lines that parse (bad lines are skipped);
     /// for a folder, a list of its `*.json` objects by file name, each with its name as `"_id"` (bad files are skipped).
     /// A folder gives only the regular files directly in it: a link or subfolder could reach past what was approved.
-    static func read(_ path: String, lines: Int?) throws -> JSON {
+    /// `note` says when a folder had more than its budget (500 files, 4 MB) and the oldest files were left out.
+    static func read(_ path: String, lines: Int?) throws -> (data: JSON, note: String?) {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir) else { throw SpotterStore.Failure(message: "nothing at \(path)") }
-        if isDir.boolValue {
-            let folder = real(path)
-            let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [])
-                .filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }.sorted().suffix(maxFiles)
-            return .array(names.compactMap { name in
-                let child = folder + "/" + name
-                guard (try? FileManager.default.attributesOfItem(atPath: child))?[.type] as? FileAttributeType == .typeRegular,  // not followed
-                      real(child) == child, case let .object(pairs)? = try? read(child, lines: nil) else { return nil }
-                return .object([("_id", .string(String(name.dropLast(5))))] + pairs.filter { $0.0 != "_id" })
-            })
+        guard isDir.boolValue else { return (try readFile(path, lines: lines), nil) }
+        let fm = FileManager.default, folder = real(path)
+        let files: [(name: String, size: Int, date: Date)] = ((try? fm.contentsOfDirectory(atPath: folder)) ?? []).compactMap { name in
+            let child = folder + "/" + name, a = try? fm.attributesOfItem(atPath: child)  // links are not followed
+            guard name.hasSuffix(".json"), !name.hasPrefix("."), a?[.type] as? FileAttributeType == .typeRegular, real(child) == child,
+                  let size = a?[.size] as? Int, size <= maxBytes else { return nil }
+            return (name, size, a?[.modificationDate] as? Date ?? .distantPast)
         }
+        var total = 0
+        let kept = files.sorted { $0.date > $1.date }.prefix { f in
+            total += f.size
+            return total <= maxFolderBytes
+        }.prefix(maxFiles)
+        let list: [JSON] = kept.map(\.name).sorted().compactMap { name in
+            guard case let .object(pairs)? = try? readFile(folder + "/" + name, lines: nil) else { return nil }
+            return .object([("_id", .string(String(name.dropLast(5))))] + pairs.filter { $0.0 != "_id" })
+        }
+        let note = kept.count < files.count ? "showing the newest \(kept.count) of \(files.count) files (a folder reads at most \(maxFiles) files and 4 MB)" : nil
+        return (.array(list), note)
+    }
+
+    static func readFile(_ path: String, lines: Int?) throws -> JSON {
         guard let h = FileHandle(forReadingAtPath: path) else { throw SpotterStore.Failure(message: "can't read \(path)") }
         defer { try? h.close() }
         let size = (try? h.seekToEnd()) ?? 0
