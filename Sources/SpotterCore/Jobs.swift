@@ -127,8 +127,9 @@ public enum Jobs {
             return update(id, in: dir) { $0.set("status", .string("failed")); $0.set("error", .string("\(error)")); $0.set("ended", now) }
         }
         update(id, in: dir) {
-            $0.set("status", .string("running")); $0.set("supervisor", .number(Double(getpid()))); $0.set("seen", now)
-            $0.set("pid", .number(Double(pid))); $0.set("log", .string(logPath))
+            $0.set("status", .string("running")); $0.set("seen", now)
+            $0.set("supervisor", .number(Double(getpid()))); $0.set("supervisor_started", started(getpid()).map(JSON.number))
+            $0.set("pid", .number(Double(pid))); $0.set("pid_started", started(pid).map(JSON.number)); $0.set("log", .string(logPath))
         }
         var status: Int32 = 0, n = 0
         while waitpid(pid, &status, WNOHANG) == 0 {
@@ -175,7 +176,40 @@ public enum Jobs {
 
     // MARK: listing and stopping
 
-    static func alive(_ pid: Double?) -> Bool { pid.map { kill(pid_t($0), 0) == 0 || errno == EPERM } ?? false }
+    /// The processes the kernel lists for a query, without zombies (a zombie has ended; it only waits to be collected).
+    static func processes(_ query: Int32, _ arg: pid_t) -> [kinfo_proc] {
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, query, arg]
+        var size = 0
+        guard arg > 0, sysctl(&mib, 4, nil, &size, nil, 0) == 0, size > 0 else { return [] }
+        var list = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 8)
+        size = list.count * MemoryLayout<kinfo_proc>.stride
+        guard sysctl(&mib, 4, &list, &size, nil, 0) == 0 else { return [] }
+        return list.prefix(size / MemoryLayout<kinfo_proc>.stride).filter { Int32($0.kp_proc.p_stat) != SZOMB }
+    }
+
+    static func startTime(_ p: kinfo_proc) -> Double { Double(p.kp_proc.p_starttime.tv_sec) + Double(p.kp_proc.p_starttime.tv_usec) / 1e6 }
+
+    /// When a running process started, or nil. A pid and its start time name one process for good: pids are reused after
+    /// a process ends (often after a restart), start times aren't.
+    static func started(_ pid: pid_t) -> Double? { processes(KERN_PROC_PID, pid).first.map(startTime) }
+
+    /// Is the recorded process still running? Records from before start times were kept trust the pid alone.
+    static func same(_ pid: Double?, _ start: Double?) -> Bool {
+        guard let pid, pid > 1, let now = started(pid_t(pid)) else { return false }
+        return start.map { abs(now - $0) < 0.001 } ?? true
+    }
+
+    static func supervisorAlive(_ j: JSON) -> Bool { same(j["supervisor"]?.number, j["supervisor_started"]?.number) }
+
+    /// Does any of the job's process group still run? While its leader runs, the leader must be the recorded process;
+    /// once the leader is gone, a group with its id can only be the job's own leftovers (no pid is reused while a
+    /// process group with that id exists).
+    static func groupAlive(_ j: JSON) -> Bool {
+        guard let pid = j["pid"]?.number, pid > 1 else { return false }
+        let members = processes(KERN_PROC_PGRP, pid_t(pid))
+        guard let leader = members.first(where: { $0.kp_proc.p_pid == pid_t(pid) }) else { return !members.isEmpty }
+        return j["pid_started"]?.number.map { abs(startTime(leader) - $0) < 0.001 } ?? true
+    }
 
     /// Every job, oldest first, with `status` as `status(_:)` works it out. Reads only.
     public static func list(in dir: URL = dir) -> [(id: String, job: JSON)] {
@@ -191,24 +225,29 @@ public enum Jobs {
     /// Ends a job and everything it started (its process group): TERM, then KILL after 3 s.
     public static func stop(_ id: String, in dir: URL = dir) throws {
         guard SpotterStore.isID(id), let j = read(id, in: dir) else { throw SpotterStore.Failure(message: "no job \"\(id)\"") }
-        // pid > 1: kill(-0) would signal this process group and kill(-1) every process you own
-        guard j["status"]?.string == "running", let pid = j["pid"]?.number.map(pid_t.init), pid > 1, alive(j["supervisor"]?.number) else {
-            throw SpotterStore.Failure(message: "\(id) is not running")
-        }
+        // groupAlive checks pid > 1: kill(-0) would signal this process group and kill(-1) every process you own
+        guard groupAlive(j), let pid = j["pid"]?.number.map(pid_t.init) else { throw SpotterStore.Failure(message: "\(id) is not running") }
         // succeeds only when the job is gone and its record says so; anything less is an error, never "Stopped"
         if kill(-pid, SIGTERM) != 0, errno != ESRCH { throw SpotterStore.Failure(message: "can't stop \(id): \(String(cString: strerror(errno)))") }
-        for _ in 0..<30 where kill(-pid, 0) == 0 { usleep(100_000) }
-        if kill(-pid, 0) == 0 { kill(-pid, SIGKILL); usleep(200_000) }
-        if kill(-pid, 0) == 0 { throw SpotterStore.Failure(message: "\(id) is still running after TERM and KILL") }
-        for _ in 0..<20 where read(id, in: dir)?["status"]?.string == "running" { usleep(100_000) }  // the supervisor records it
-        if read(id, in: dir)?["status"]?.string == "running" { throw SpotterStore.Failure(message: "\(id) ended, but its record wasn't updated; see spotter jobs") }
+        for _ in 0..<30 where groupAlive(j) { usleep(100_000) }
+        if groupAlive(j) { kill(-pid, SIGKILL); usleep(200_000) }
+        if groupAlive(j) { throw SpotterStore.Failure(message: "\(id) is still running after TERM and KILL") }
+        let open = { ["running", "starting"].contains(read(id, in: dir)?["status"]?.string ?? "") }
+        if supervisorAlive(j) {
+            for _ in 0..<20 where open() { usleep(100_000) }  // the supervisor records it
+            if open() { throw SpotterStore.Failure(message: "\(id) ended, but its record wasn't updated; see spotter jobs") }
+        } else if open() {
+            update(id, in: dir) { $0.set("status", .string("stopped")); $0.set("exit", nil); $0.set("ended", now) }  // its supervisor is gone: nobody else will
+        }
     }
 
-    /// Removes jobs that are over (done, failed, stopped or lost) and were last heard of a day ago, with their logs.
+    /// Removes jobs last heard of over a day ago whose supervisor and processes are confirmed gone, with their logs.
+    /// A stale heartbeat alone is not enough: after a long sleep a live job's heartbeat is old too, and its record is
+    /// what `spotter stop` needs.
     static func cleanUp(in dir: URL) {
         let day = Date().timeIntervalSince1970 - 86400
-        for (id, j) in list(in: dir) where !["running", "starting"].contains(j["status"]?.string ?? "")
-            && (j["ended"]?.number ?? j["seen"]?.number ?? j["started"]?.number ?? 0) < day {
+        for (id, j) in list(in: dir) where (j["ended"]?.number ?? j["seen"]?.number ?? j["started"]?.number ?? 0) < day
+            && !supervisorAlive(j) && !groupAlive(j) {
             try? FileManager.default.removeItem(at: file(id, in: dir))
             try? FileManager.default.removeItem(at: log(id, in: dir))
         }

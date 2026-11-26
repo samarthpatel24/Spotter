@@ -75,6 +75,44 @@ import Testing
         #expect(s.subtitle(placeholder: false, readings: readings, eval: eval) == "0 running")
     }
 
+    @Test func aProcessIsItsPidAndStartTime() throws {
+        let me = Double(getpid()), start = try #require(Jobs.started(getpid()))
+        #expect(Jobs.same(me, start) && Jobs.same(me, nil))
+        #expect(!Jobs.same(me, start - 60))  // same pid, another process: a reused pid
+        #expect(!Jobs.same(999_999, nil) && !Jobs.same(1, nil))
+    }
+
+    @Test func cleanupKeepsAJobThatMayStillRun() throws {
+        let dir = folder()
+        let old = Date().timeIntervalSince1970 - 3 * 86400, me = Double(getpid()), start = try #require(Jobs.started(getpid()))
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let sleeper = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)
+        defer { kill(-sleeper, SIGKILL) }
+        let cases: [(String, [(String, JSON)], Bool)] = [
+            ("asleep", [("status", .string("running")), ("supervisor", .number(me)), ("supervisor_started", .number(start))], true),  // stale heartbeat, live supervisor
+            ("orphan", [("status", .string("running")), ("supervisor", .number(999_999)), ("pid", .number(Double(sleeper))), ("pid_started", .number(Jobs.started(sleeper)!))], true),
+            ("gone", [("status", .string("running")), ("supervisor", .number(999_999)), ("pid", .number(999_998))], false),
+            ("reused", [("status", .string("done")), ("supervisor", .number(me)), ("supervisor_started", .number(start - 60)), ("pid", .number(999_998))], false),
+        ]
+        for (id, fields, _) in cases { Jobs.write(.object([("name", .string(id)), ("started", .number(old)), ("seen", .number(old))] + fields), id, in: dir) }
+        Jobs.cleanUp(in: dir)
+        for (id, _, kept) in cases { #expect((Jobs.read(id, in: dir) != nil) == kept, "\(id)") }
+    }
+
+    @Test func stopEndsAJobWhoseSupervisorDied() throws {
+        let dir = folder()
+        try job(["x"], in: dir)
+        let pid = try Jobs.spawn(["sleep", "30"], cwd: dir.path, newGroup: true, quiet: true)
+        Jobs.update("t", in: dir) {
+            $0.set("status", .string("running")); $0.set("supervisor", .number(999_999))
+            $0.set("pid", .number(Double(pid))); $0.set("pid_started", .number(Jobs.started(pid)!))
+        }
+        try Jobs.stop("t", in: dir)
+        var s: Int32 = 0
+        _ = waitpid(pid, &s, 0)
+        #expect(Jobs.read("t", in: dir)?["status"]?.string == "stopped" && Jobs.read("t", in: dir)?["ended"] != nil)
+    }
+
     /// The CLI (Swift) and the Jobs spotter (JavaScript) must read every record the same way.
     @MainActor @Test func everyReaderAgreesOnAJobsStatus() throws {
         let now = Date().timeIntervalSince1970
