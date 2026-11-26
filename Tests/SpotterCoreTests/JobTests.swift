@@ -1,3 +1,4 @@
+import Synchronization
 import Foundation
 import Testing
 @testable import SpotterCore
@@ -55,12 +56,18 @@ import Testing
         #expect(Jobs.list(in: dir).first?.job["status"]?.string == "lost")
     }
 
-    @Test func ids() throws {
+    @Test func idsAreClaimedOnceEvenAtTheSameMoment() throws {
         let dir = folder()
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        #expect(Jobs.newID("Dev server!", in: dir) == "dev-server")
-        Jobs.write(.object([]), "dev-server", in: dir)
-        #expect(Jobs.newID("dev server", in: dir) == "dev-server-2")
-        #expect(Jobs.newID("--", in: dir) == "job" && Jobs.newID("日本", in: dir) == "job")
+        #expect(try Jobs.reserve("Dev server!", .object([]), in: dir) == "dev-server")
+        #expect(try Jobs.reserve("dev server", .object([]), in: dir) == "dev-server-2")
+        #expect(try Jobs.reserve("--", .object([]), in: dir) == "job" && Jobs.reserve("日本", .object([]), in: dir) == "job-2")
+        let ids = Mutex<[String]>([])
+        DispatchQueue.concurrentPerform(iterations: 20) { _ in
+            let id = try! Jobs.reserve("race", .object([("n", .number(1))]), in: dir)
+            ids.withLock { $0.append(id) }
+        }
+        #expect(Set(ids.withLock { $0 }).count == 20)
+        #expect(Jobs.read("race-7", in: dir)?["n"]?.number == 1)
     }
 }

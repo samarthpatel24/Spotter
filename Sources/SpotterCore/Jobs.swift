@@ -33,32 +33,43 @@ public enum Jobs {
 
     static var now: JSON { .number((Date().timeIntervalSince1970 * 1000).rounded() / 1000) }
 
-    /// "dev server" → "dev-server", then -2, -3… until it is free.
-    static func newID(_ name: String, in dir: URL) -> String {
+    /// "dev server" → "dev-server", then -2, -3…: the first id nobody holds, claimed by creating its file exclusively
+    /// (O_EXCL) with `job` in it, so two launches at once never share an id, a record or a log.
+    static func reserve(_ name: String, _ job: JSON, in dir: URL) throws -> String {
         var base = String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }.prefix(40))
         base = base.split(separator: "-").joined(separator: "-")
         if base.isEmpty || !base.first!.isASCII || !SpotterStore.isID(base) { base = "job" }
-        var id = base, k = 1
-        while FileManager.default.fileExists(atPath: file(id, in: dir).path) { k += 1; id = "\(base)-\(k)" }
-        return id
+        let data = Data(job.pretty().utf8)
+        for k in 1...10_000 {
+            let id = k == 1 ? base : "\(base)-\(k)"
+            let fd = open(file(id, in: dir).path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
+            if fd < 0 {
+                if errno == EEXIST { continue }
+                throw SpotterStore.Failure(message: "can't write in \(dir.path): \(String(cString: strerror(errno)))")
+            }
+            _ = data.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, data.count) }
+            close(fd)
+            return id
+        }
+        throw SpotterStore.Failure(message: "too many jobs named \(base)")
     }
 
     // MARK: starting
 
-    /// Writes the job, starts its supervisor detached (its own session, so closing the shell doesn't end it), returns the id.
+    /// Reserves the job, starts its supervisor detached (its own session, so closing the shell doesn't end it), returns
+    /// the id. From then on only the supervisor writes the job's status.
     public static func start(_ argv: [String], name: String? = nil, url: String? = nil, cwd: String = FileManager.default.currentDirectoryPath,
                              in dir: URL = dir, supervisor: String) throws -> String {
         guard !argv.isEmpty else { throw SpotterStore.Failure(message: "say what to run: spotter run -- npm run dev") }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         cleanUp(in: dir)
         let name = name ?? argv.prefix(3).joined(separator: " ")
-        let id = newID(name, in: dir)
         var j = JSON.object([("name", .string(name)), ("command", .array(argv.map(JSON.string))), ("folder", .string(cwd)),
                              ("status", .string("starting")), ("started", now)])
         if let url { j.set("url", .string(url)) }
-        write(j, id, in: dir)
-        let pid = try spawn([supervisor, "__supervise", id, dir.path], cwd: cwd, newSession: true, quiet: true)
-        update(id, in: dir) { $0.set("supervisor", .number(Double(pid))) }
+        let id = try reserve(name, j, in: dir)
+        do { _ = try spawn([supervisor, "__supervise", id, dir.path], cwd: cwd, newSession: true, quiet: true) }
+        catch { try? FileManager.default.removeItem(at: file(id, in: dir)); throw error }
         return id
     }
 
@@ -100,7 +111,10 @@ public enum Jobs {
         do { pid = try spawn(argv, cwd: j["folder"]?.string ?? NSHomeDirectory(), newGroup: true, log: fd) } catch {
             return update(id, in: dir) { $0.set("status", .string("failed")); $0.set("error", .string("\(error)")); $0.set("ended", now) }
         }
-        update(id, in: dir) { $0.set("status", .string("running")); $0.set("pid", .number(Double(pid))); $0.set("log", .string(logPath)) }
+        update(id, in: dir) {
+            $0.set("status", .string("running")); $0.set("supervisor", .number(Double(getpid())))
+            $0.set("pid", .number(Double(pid))); $0.set("log", .string(logPath))
+        }
         var status: Int32 = 0, n = 0
         while waitpid(pid, &status, WNOHANG) == 0 {
             usleep(200_000)  // an exit shows within 0.2 s; the tail refreshes each second
@@ -169,6 +183,7 @@ public enum Jobs {
         kill(-pid, SIGTERM)
         for _ in 0..<30 where kill(-pid, 0) == 0 { usleep(100_000) }
         if kill(-pid, 0) == 0 { kill(-pid, SIGKILL) }
+        for _ in 0..<20 where read(id, in: dir)?["status"]?.string == "running" { usleep(100_000) }  // the supervisor records it
     }
 
     /// Removes jobs that ended over a day ago, with their logs.
