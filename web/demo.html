@@ -363,9 +363,10 @@ const rev=t=>{if(!t)return'none';let h=0x811c9dc5;for(const b of new TextEncoder
 async function api(method,id,body,expect){const h=body?{'Content-Type':'application/json'}:{};if(expect!==undefined)h['X-Spotter-Expect']=rev(expect);
  const r=await fetch('/api/spotters'+(id?'/'+encodeURIComponent(id):''),{method,cache:'no-store',headers:h,body});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||r.status);e.status=r.status;throw e}return j}
-/* resolves true once the file is on disk. A newer file on disk wins: this edit is dropped and the newer file shows */
-function writeFile(p){if(!FILES.on){save();return Promise.resolve(true)}const t=toText(p),was=FILES.text[p.id];FILES.text[p.id]=t;FILES.gen++;
- return api('PUT',p.id,t,was??'').then(()=>true,e=>{if(e.status===409){delete FILES.text[p.id];toast(`${p.id}.json changed on disk, so this edit was not saved. Showing the newer file.`);watchFiles()}else toast(`Could not save ${p.id}.json: ${e.message}`);return false})}
+/* resolves 'ok' once the file is on disk, or 'conflict' when it changed on disk since `base` (the text the edit started
+   from; by default the text last read): then nothing is written and the newer file loads */
+function writeFile(p,base){if(!FILES.on){save();return Promise.resolve('ok')}const t=toText(p),was=base!==undefined?base:FILES.text[p.id];FILES.text[p.id]=t;FILES.gen++;
+ return api('PUT',p.id,t,was??'').then(()=>'ok',e=>{if(e.status===409){delete FILES.text[p.id];watchFiles();return'conflict'}toast(`Could not save ${p.id}.json: ${e.message}`);return'error'})}
 function removeFile(id){if(!FILES.on)return save();delete FILES.text[id];FILES.gen++;api('DELETE',id).then(()=>toast(`Moved ${id}.json to .trash`)).catch(e=>toast(`Could not remove ${id}.json: ${e.message}`))}
 async function loadFiles(){try{const j=await api('GET');FILES.on=true;FILES.dir=j.dir;syncFiles(j.files,true,j.settings)}
  catch{FILES.on=false;PANELS=store.get('spotter-demo-spotters',null)||[]}
@@ -381,7 +382,7 @@ function syncFiles(files,first,settings=''){const seen=new Set();let changed=fal
   if(err){if(old)old._err=err;else PANELS.push({id:f.id,name:f.id,icon:'file',blocks:[],_err:err,_ph:1});if(!first)toast(`${f.id}.json has an error`);continue}
   if(old){const ds=diffPaths(strip(old),strip(np));PANELS[PANELS.indexOf(old)]=np;if(!first&&ds.length)markChange(np,ds,'Changed on disk:')}else PANELS.push(np)}
  for(const p of[...PANELS])if(!seen.has(p.id)){PANELS.splice(PANELS.indexOf(p),1);delete FILES.text[p.id];if(ui.id===p.id)hide(false);changed=true}
- if(changed){order();applyTheme();syncItems()}}
+ if(changed){order();applyTheme();syncItems();if(ui.ed&&$('#edinfo'))$('#edinfo').innerHTML=edInfo()}}
 function watchFiles(){if(!FILES.on||FILES.busy)return;FILES.busy=true;const g=FILES.gen;
  api('GET').then(j=>{if(g===FILES.gen)syncFiles(j.files,false,j.settings)}).catch(()=>{}).finally(()=>FILES.busy=false)}
 const firstSrc=p=>Object.keys(p.sources||{})[0];
@@ -650,11 +651,11 @@ function effects(ds,old,np){const s=new Set();
   else if(k.startsWith('sources'))s.add('the data source (checked again now)');else if(k.startsWith('look'))s.add('the look');else if(k.startsWith('status'))s.add('the status word and bar dot');
   else if(k==='name'||k==='subtitle'||k==='icon')s.add('the header');else s.add(k)}
  return[...s]}
-function edInfo(){const e=ui.ed,p=byId(e.pid),c=candidate(),acts=ok=>`<div class="acts"><button class="btn pri" type="button" data-act="apply"${ok?'':' disabled'}>Apply</button><button class="btn ghost" type="button" data-act="revert">Revert</button><button class="btn ghost" type="button" data-act="close">Close</button></div>`;
- if(c.err)return`<p class="ed-msg err">${esc(c.err)}</p><p class="fx">Nothing changes until the file is valid.</p>`+acts(0);
- const ds=diffPaths(strip(p),strip(c.np));if(!ds.length)return`<p class="ed-msg">No changes yet. Edit the text, or try one below.</p>`+acts(0);
+function edInfo(){const e=ui.ed,p=byId(e.pid),c=candidate(),warn=e.conflict?`<p class="ed-msg err">${esc(p.id)}.json changed on disk after you opened it, so this draft was not saved. Apply again to replace the newer file with it, or Close to keep the newer file.</p>`:'',acts=ok=>`<div class="acts"><button class="btn pri" type="button" data-act="apply"${ok?'':' disabled'}>Apply</button><button class="btn ghost" type="button" data-act="revert">Revert</button><button class="btn ghost" type="button" data-act="close">Close</button></div>`;
+ if(c.err)return warn+`<p class="ed-msg err">${esc(c.err)}</p><p class="fx">Nothing changes until the file is valid.</p>`+acts(0);
+ const ds=diffPaths(strip(p),strip(c.np));if(!ds.length)return warn+`<p class="ed-msg">No changes yet. Edit the text, or try one below.</p>`+acts(0);
  const show=v=>v===undefined?'—':esc(JSON.stringify(v).slice(0,70));
- return`<p class="ed-msg ok">Valid · ${ds.length} change${ds.length>1?'s':''}</p><ul class="chg">${ds.slice(0,6).map(([k,o,n])=>`<li>${esc(k)}: <span class="o">${show(o)}</span> → <span class="n">${show(n)}</span></li>`).join('')}${ds.length>6?`<li>and ${ds.length-6} more</li>`:''}</ul>
+ return warn+`<p class="ed-msg ok">Valid · ${ds.length} change${ds.length>1?'s':''}</p><ul class="chg">${ds.slice(0,6).map(([k,o,n])=>`<li>${esc(k)}: <span class="o">${show(o)}</span> → <span class="n">${show(n)}</span></li>`).join('')}${ds.length>6?`<li>and ${ds.length-6} more</li>`:''}</ul>
   <p class="fx">Apply updates <b>${esc(effects(ds,p,c.np).join(', '))}</b>.</p>`+acts(1)}
 function edHTML(p){const e=ui.ed,f=fieldsOf(dataOf(p)),tries=e.scope==='panel'?TRIES[p.template]||TRIES._:[];
  return`<div class="ed"><div class="fn" title="${esc(fileOf(p.id))}">${I.file}${esc(p.id)}.json${e.scope==='panel'?'':e.isNew?' · new block':` · block ${esc(p.blocks[e.idx].id)}`}</div>
@@ -662,10 +663,14 @@ function edHTML(p){const e=ui.ed,f=fieldsOf(dataOf(p)),tries=e.scope==='panel'?T
   ${tries.length?`<div class="sec-h" style="margin:6px 0 0">Ask for a change, as you would ask Claude</div><div class="chips">${tries.map((t,i)=>`<button class="chip" type="button" data-act="try" data-arg="${i}">${esc(t[0])}</button>`).join('')}</div>`:''}
   ${f.length?`<div class="sec-h" style="margin:6px 0 0">Fields in “${esc(firstSrc(p))}” · click to insert the path</div><div class="chips">${f.slice(0,16).map(x=>`<button class="chip" type="button" data-act="field" data-arg="${esc(x.path)}" title="${esc(x.label)}${x.v!=null?': '+esc(x.v):''}">${esc(x.path)}</button>`).join('')}</div>`:''}</div>`}
 function openEd(p,scope,idx,draft){const obj=scope==='panel'?strip(p):draft||p.blocks[idx],text=scope==='panel'&&p._err&&FILES.text[p.id]?FILES.text[p.id].trimEnd():JSON.stringify(obj,null,2);
- ui.ed={pid:p.id,scope,idx,isNew:!!draft,orig:text,text};renderPop();$('#edt')?.focus();tipMaybe('file')}
+ ui.ed={pid:p.id,scope,idx,isNew:!!draft,orig:text,text,base:FILES.text[p.id]??''};renderPop();$('#edt')?.focus();tipMaybe('file')}
 const setEdText=t=>{ui.ed.text=t;$('#edt').value=t;$('#edinfo').innerHTML=edInfo()};
 function newBlock(p,type,draft){let id=type,k=1;while(p.blocks.some(x=>x.id===id))id=`${type}${++k}`;return openEd(p,'block',p.blocks.length,{id,...draft})}
-function commit(np,ds){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;writeFile(np).then(ok=>{if(ok)markChange(np,ds,'Saved')})}
+/* `ed`: the open editor this came from. Its draft stays open on a conflict, so nothing typed is lost */
+function commit(np,ds,ed){const i=PANELS.findIndex(x=>x.id===np.id);PANELS[i]=np;writeFile(np,ed?.base).then(r=>{
+ if(r==='ok'){markChange(np,ds,'Saved');if(ed&&ui.ed===ed){ui.ed=null;renderPop()}return}
+ if(r!=='conflict')return;if(!ed)return toast(`${np.id}.json changed on disk, so this edit was not saved. Showing the newer file.`);
+ ed.conflict=true;ed.base=undefined;if(ui.ed===ed)renderPop()})}
 function markChange(np,ds,verb){const ids=new Set();let bar=false;
  for(const[k]of ds){const m=/^blocks\[(\d+)\]/.exec(k);if(m&&np.blocks[+m[1]])ids.add(np.blocks[+m[1]].id);if(/^(bar|status|icon)/.test(k))bar=true}
  if([...ids].some(id=>np.bar?.blocks?.includes(id)))bar=true;flash={pid:np.id,ids,until:Date.now()+3000};
@@ -817,7 +822,7 @@ popEl.addEventListener('click',e=>{const p=byId(ui.id);
   case'try':{const e0=ui.ed;let j;try{j=JSON.parse(e0.text)}catch{j=JSON.parse(e0.orig)}
    try{(TRIES[p.template]||TRIES._)[+arg][1](j)}catch{toast('That change does not fit this file any more');return}return setEdText(JSON.stringify(j,null,2))}
   case'field':{const ta=$('#edt'),s=ta.selectionStart,x=`"${arg}"`;setEdText(ta.value.slice(0,s)+x+ta.value.slice(ta.selectionEnd));ta.focus();ta.setSelectionRange(s+x.length,s+x.length);return}
-  case'apply':{const c=candidate();if(c.err)return;if(p._err&&ui.ed.scope!=='panel')return toast(`Fix ${p.id}.json first`);const ds=diffPaths(strip(p),strip(c.np));ui.ed=null;commit(c.np,ds);return}
+  case'apply':{const c=candidate();if(c.err)return;if(p._err&&ui.ed.scope!=='panel')return toast(`Fix ${p.id}.json first`);const ds=diffPaths(strip(p),strip(c.np));commit(c.np,ds,ui.ed);return}
   case'revert':return setEdText(ui.ed.orig);
   case'close':ui.ed=null;break;
   default:return}
