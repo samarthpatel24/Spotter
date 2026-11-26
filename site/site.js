@@ -200,7 +200,13 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)};
  const DUR=14000;let t0=0,played=false;draw(reduce?1:0);
  const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}setTimeout(()=>{t0=performance.now();const tick=now=>{const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},900)};
- new IntersectionObserver(([e])=>{const on=e.intersectionRatio>=.55;document.documentElement.classList.toggle('lights-out',on);if(on)play()},{threshold:[0,.55,1]}).observe(sec)}
+ /* the lights follow the scroll (the page dims as the agents drift up and away); the build itself runs on its own slow timer once it is dark */
+ const ag=$('#agents'),inn=$('.an-in',sec);
+ onScroll(()=>{const r=sec.getBoundingClientRect(),vh=innerHeight,off=clamp((vh*.85-r.top)/(vh*.85)),on=clamp((vh*.6-r.bottom)/(vh*.6)),dark=ease(off)*(1-ease(on));
+   document.body.style.backgroundColor=dark>0?mixHex('#ffffff','#0f1014',dark):'';
+   ag.style.opacity=1-clamp(off*1.4);ag.style.transform=off?`translateY(${-off*60}px)`:'';
+   inn.style.opacity=reduce?1:win(off,.55,1)*(1-ease(on));inn.style.translate=`0 ${(1-ease(win(off,.55,1)))*24}px`;
+   if(off>.95)play()})}
 
 /* ---------- looks: nine slides, scroll sideways ---------- */
 {const f=$('#lk'),trk=$('.track',f),names=$('.names',f),L=$('.arr.l',f),R=$('.arr.r',f),sl=$$('.slide',f),bs=$$('button',names);let cur=0,lock=0;
