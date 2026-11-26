@@ -10,7 +10,10 @@ const S=[['globe','API','182 ms','Slow: 912 ms','warn'],['branch','CI','3:12','B
  ['globe','Uptime','99.9%','Down','bad'],['chart','Stripe','$1.2k','New record','best'],['agent','Codex','idle','Needs you','warn'],['branch','PRs','4','Approved','good'],
  ['run','Queue','14','Backed up','warn'],['globe','Status','OK','Incident','bad'],['chart','Disk','71%','Almost full','warn'],['bolt','Sentry','0','New error','bad']];
 const pillHTML=s=>`${ic(s[0])}<span class="nm">${s[1]}</span><span>${s[2]}</span>`;
-const fill=(w,n=32,off=0)=>{w.innerHTML=Array.from({length:n},(_,i)=>{const k=(i*5+off)%S.length;return`<button type="button" class="pill" data-i="${k}" aria-label="${S[k][1]}: ${S[k][2]}">${pillHTML(S[k])}</button>`}).join('');return $$('.pill',w)};
+/* a seeded shuffle for the walls: no box matches the one left of it or above it */
+const order=(n,len,cols)=>{const a=[];for(let i=0;i<n;i++){const x=Math.sin(i*12.9898+1)*43758.5453;let k=Math.floor((x-Math.floor(x))*len);while(k===a[i-1]||k===a[i-cols])k=(k+1)%len;a.push(k)}return a};
+const rowsFor=(band,h)=>Math.ceil(Math.max(screen.height,innerHeight)*band/h)+1;   // enough rows for the tallest window; the rest clip under a soft edge
+const fill=(w,n=32)=>{const o=order(n,S.length,innerWidth<760?4:8);w.innerHTML=Array.from({length:n},(_,i)=>{const k=o[i];return`<button type="button" class="pill" data-i="${k}" aria-label="${S[k][1]}: ${S[k][2]}">${pillHTML(S[k])}</button>`}).join('');return $$('.pill',w)};
 const TILE={warn:'#ff9f0a',bad:'#ff3b30',best:'#bf5af2',good:'#28c840',run:'#0a84ff'};
 const D=[
  {t:'API health',sub:'api.acme.dev/health · every 30 s',fig:'912 ms',fl:'Latency · your limit is 800 ms',h:[180,176,190,185,182,201,240,420,760,912],rows:[['Uptime','99.98%'],['Errors','3 in 5 min'],['Region','iad1']],act:['Mute 1 h','Open dashboard'],rule:{when:'latency_ms',above:800,for:'2m',say:'Slow: {value} ms'},tl:[['14:00','182 ms, steady'],['14:03','Latency climbs past 800 ms'],['14:05','Held for 2 min, so it calls'],['14:05','Hop, amber tint, “Slow: 912 ms”']]},
@@ -41,7 +44,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.rp .acts button
  const msg={Allow:'Allowed. It’s running the command.',Deny:'Denied. It was told not to run it.','Re-run':'Re-running build #483…','Mute 1 h':'Muted until 15:05.'}[a]||`Opens ${a.replace(/^Open /,'')} in your browser.`;
  $('.acts',rp).outerHTML=`<div class="done" style="${a==='Deny'?'color:var(--ink2)':''}">${msg}</div>`});
 /* the wall: spotlight + the nearest box comes to the cursor */
-function wall(h,onPick){const w=$('.wall',h),ps=fill(w,innerWidth<760?20:32);let rects=[];
+function wall(h,onPick){const w=$('.wall',h),ps=fill(w,(innerWidth<760?4:8)*rowsFor(.76,52));let rects=[];
  const cache=()=>{const hr=h.getBoundingClientRect();rects=ps.map(p=>{const r=p.getBoundingClientRect();return[r.left-hr.left+r.width/2-(+p.dataset.tx||0),r.top-hr.top+r.height/2-(+p.dataset.ty||0)]})};
  const set=(p,x,y)=>{p.dataset.tx=x;p.dataset.ty=y;p.style.translate=`${x}px ${y}px`};
  h.addEventListener('pointerenter',cache);
@@ -68,7 +71,7 @@ const fileHTML=i=>{const s=S[i],d=D[i],ag=!!d.code;
 const own=(rp,onAnswer)=>{$$('button[data-a]',rp).forEach(b=>{const a=b.dataset.a;b.removeAttribute('data-a');b.dataset.b=a;b.onclick=e=>{e.stopPropagation();const d=rp.querySelector('.done');if(d)d.textContent=a==='Deny'?'Denied. It was told not to run it.':'Allowed. Claude is running pytest.';onAnswer?.(a)}});
   rp.insertAdjacentHTML('beforeend','<div class="done">Allowed. Claude is running pytest.</div>')};
 const hop=b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')};
-const fall=(ps,p)=>ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.1-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''});
+const fall=(ps,p)=>ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.3/Math.max(1,rows-1)-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''});
 
 /* an overlay that grows out of the clicked box; any click closes it except on a button */
 const openOver=(h,p,html,after)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.innerHTML=html;h.append(o);
@@ -124,7 +127,8 @@ const hero=(()=>{let tm=[],last=-1;
   const ps=wall(stage,p=>{if(atTop())pick(p)});
   const cycle=()=>{if(!atTop()||document.hidden)return;
     if(stage._open){heroClose?.();later(cycle,600);return}
-    let k;do k=Math.floor(Math.random()*ps.length);while(k===last);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
+    const wr=$('.wall',stage).getBoundingClientRect(),vis=ps.filter(p=>{const r=p.getBoundingClientRect();return r.top>=wr.top+30&&r.bottom<=wr.bottom-30});
+    let k;do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
     later(()=>$('.flip',ov).classList.add('back'),1700);
     later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre),pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
       pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2320);
@@ -144,7 +148,7 @@ const go=n=>{const from=cur.lat,to=P3[n].lat,t0=performance.now();cur={...P3[n],
 
 const layout=()=>{vh=innerHeight;const W=document.documentElement.clientWidth,narrow=W<760;
   hl.style.fontSize='';hl.style.padding='0';fs0=parseFloat(getComputedStyle(hl).fontSize);w0=hl.getBoundingClientRect().width;hl.style.padding='';
-  const x=narrow?20:Math.max(W*.05,40),dw=narrow?W-40:Math.min(W*.5,1000),dh=dw*560/900,colW=narrow?W-40:W-dw-2*x-56;
+  const x=narrow?20:Math.max(W*.05,40),dw=narrow?W-40:Math.min(Math.max(W*.5,W-2*x-616),(vh-130)*900/560,1200),dh=dw*560/900,colW=narrow?W-40:W-dw-2*x-56;
   L={W,x,fsE:Math.min(narrow?44:64,fs0*colW/w0),capTop:narrow?vh*.13:vh*.34};
   Object.assign(box.style,{width:dw+'px',left:(narrow?20:W-dw-x)+'px',top:(narrow?vh-dh-Math.max(vh*.06,24):(vh-dh)/2+24)+'px'});
   Object.assign(capsEl.style,{left:x+'px',top:L.capTop+'px',width:colW+'px'});capsEl.style.setProperty('--fs',L.fsE+'px');cp.style.left=x+'px';frame()};
@@ -223,8 +227,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 /* ---------- the close: the wall flies home, the logo's dot drops in as the full stop, the command unrolls ---------- */
 {const sec=$('#close'),w=$('.cwall',sec),cc=$('.cc',sec),hh=$('.hh',sec),dot=$('.bigdot',hh),sub=$('.sub',sec),brew=$('.brew',sec),code=$('code',brew),gh=$('.gh',sec);
  const WP=[['globe','API','182 ms'],['branch','CI','3:12'],['agent','Claude','2'],['chart','Train','62%'],['bolt','Deploy','Live'],['mail','Inbox','3'],['check','Today','3/5'],['run','Jobs','2']];
- const cols=innerWidth<900?4:8,N=cols*5;
- w.innerHTML=Array.from({length:N},(_,i)=>{const p=WP[(i*3)%WP.length];return`<div class="cbx">${ic(p[0])}<span>${p[1]}</span><span>${p[2]}</span></div>`}).join('');const ps=$$('.cbx',w);
+ const cols=innerWidth<900?4:8,N=cols*rowsFor(.72,50);
+ const o=order(N,WP.length,cols);w.innerHTML=Array.from({length:N},(_,i)=>{const p=WP[o[i]];return`<div class="cbx">${ic(p[0])}<span>${p[1]}</span><span>${p[2]}</span></div>`}).join('');const ps=$$('.cbx',w);
  hh.setAttribute('aria-label','Get Spotter');hh.firstChild.replaceWith(...[...'Get Spotter'].map(c=>{const s=document.createElement('span');s.className='ch';s.setAttribute('aria-hidden','true');s.innerHTML=c===' '?'&nbsp;':c;return s}));
  sub.innerHTML=sub.textContent.split(' ').map(x=>`<span class="wm2"><span class="wi">${x}</span></span>`).join(' ');
  const chs=$$('.ch',hh),swi=$$('.wi',sub),sched=ps.map((_,i)=>({s:.02+seed(i+7)*.42,d:.16,dx:(seed(i)-.5)*1100,dy:180+seed(i+3)*420,rot:(seed(i+5)-.5)*120}));

@@ -30,7 +30,7 @@ svg{flex:none}
 .show{position:relative;height:530vh;height:530svh}
 .notch{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none}
-.wall{position:absolute;inset:12vh max(5vw,40px) 12vh;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
+.wall{position:absolute;inset:12vh max(5vw,40px) 12vh;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
 .pill{--l:0;position:relative;display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:0;border-radius:12px;background:color-mix(in srgb,#fff calc(var(--l)*100%),#f5f5f7);color:color-mix(in srgb,var(--ink) calc(var(--l)*100%),#b8b8bd);box-shadow:0 0 0 .5px color-mix(in srgb,var(--line) calc(var(--l)*100%),transparent),0 8px 20px -10px rgba(0,0,0,calc(var(--l)*.25));font:600 14px var(--sans);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer;scale:calc(1 + var(--l)*.05);transition:translate .45s var(--ease)}
 .pill svg{width:16px;height:16px}.pill .nm{font-weight:500;opacity:.8}
 .pill.hot{--l:1;z-index:2;box-shadow:0 0 0 1.5px var(--accent),0 12px 24px -10px rgba(0,122,255,.4)}
@@ -185,12 +185,12 @@ svg{flex:none}
 .lk{position:relative;max-width:1200px;height:min(700px,86vh);margin:0 auto;border-radius:28px;overflow:hidden;background:var(--bg,#f5f5f7);transition:background-color .5s;box-shadow:0 0 0 .5px var(--line)}
 .track{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .track::-webkit-scrollbar{display:none}
-.slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:40px 80px 80px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px;contain:layout paint}
+.slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:40px 64px 80px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:26px;contain:layout paint}
 .sh{display:grid;grid-template-columns:1fr auto;gap:8px 40px;align-items:end}
 .sh h3{font-size:clamp(40px,4.6vw,56px);letter-spacing:-.04em;line-height:1}
 .sh p{margin-top:10px;color:var(--ink2);font-size:17px;max-width:46ch}
 .sh code{padding:10px 14px;border-radius:10px;background:#1d1d1f;color:#e5e5ea;font:13px var(--mono);white-space:nowrap}
-.trio3{min-height:0;display:flex;gap:28px;align-items:center;justify-content:center}
+.trio3{min-height:0;display:flex;gap:20px;align-items:center;justify-content:center}
 .trio3 figure{margin:0;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
 .trio3 img{display:block;max-width:100%;max-height:100%;width:auto;height:auto}
 .arr{position:absolute;top:58%;z-index:5;width:44px;height:44px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 8px 24px -10px rgba(0,0,0,.35);cursor:pointer;display:grid;place-items:center;transition:opacity .2s,scale .15s}
@@ -204,7 +204,7 @@ svg{flex:none}
 .close{position:relative;height:250vh}
 .close .anchor{position:absolute;left:0;top:150vh;width:1px;height:1px}
 .cl-stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden;text-align:center}
-.cwall{position:absolute;inset:14vh max(5vw,24px) 14vh;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
+.cwall{position:absolute;inset:14vh max(5vw,24px) 14vh;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
 .cbx{--l:0;display:flex;align-items:center;gap:7px;height:40px;padding:0 11px;border-radius:11px;background:color-mix(in srgb,#fff calc(var(--l)*100%),#f5f5f7);color:color-mix(in srgb,var(--ink) calc(var(--l)*100%),#c7c7cc);font:600 13px var(--sans);white-space:nowrap;overflow:hidden;opacity:0;will-change:transform}
 .cbx svg{width:15px;height:15px}
 .cbx.lit{transition:background-color .15s,box-shadow .15s;background:#e9f9ee;color:var(--good);box-shadow:0 0 0 1px rgba(40,200,64,.55)}
@@ -242,4 +242,4 @@ svg{flex:none}
 /* the nav turns near-solid white on dark, so it doesn't go grey */
 .nav{background:rgba(255,255,255,var(--na,.72))}
 .notes3{align-self:start}
-@media (max-height:860px) and (min-width:901px){.an-stage{padding:70px 0 24px}.an-h{font-size:clamp(30px,3.4vw,42px)}.file3{font-size:12px;line-height:1.55;padding:12px 18px}.an-in{gap:16px 36px}.log3{padding:10px 14px}.log3 ol{gap:2px}.log3 li{font-size:12.5px}.note{padding:10px 12px}}
+@media (max-height:860px) and (min-width:901px){.an-stage{padding:70px 0 24px}.an-h{font-size:clamp(30px,3.4vw,42px)}.file3{font-size:12px;line-height:1.55;padding:12px 18px}.an-in{gap:16px 36px}.log3{padding:10px 14px}.log3 ol{gap:2px}.log3 li{font-size:12.5px}.note{padding:10px 12px}.pv{min-height:0}}
