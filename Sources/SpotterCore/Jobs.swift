@@ -1,0 +1,182 @@
+import Foundation
+
+/// Background jobs: `spotter run -- npm run dev` starts a command that outlives the shell that started it (an agent's,
+/// usually) and keeps `jobs/<id>.json` current, so a spotter with a `file://~/.config/spotter/jobs` source shows it.
+/// A small supervisor process (`spotter __supervise <id>`) runs the command, logs it, and records how it ended.
+public enum Jobs {
+    public static var dir: URL { SpotterStore.defaultDir.deletingLastPathComponent().appending(path: "jobs") }
+    static let maxLog: UInt64 = 1 << 20
+    static let tailLines = 20
+
+    // MARK: files
+
+    static func file(_ id: String, in dir: URL) -> URL { dir.appending(path: id + ".json") }
+    public static func log(_ id: String, in dir: URL = dir) -> URL { dir.appending(path: id + ".log") }
+
+    public static func read(_ id: String, in dir: URL = dir) -> JSON? {
+        (try? Data(contentsOf: file(id, in: dir))).flatMap { try? JSON.parse($0) }
+    }
+
+    /// Atomically, so Spotter never reads half a file, and readable only by you (a command's arguments can hold secrets).
+    static func write(_ j: JSON, _ id: String, in dir: URL) {
+        let url = file(id, in: dir), tmp = dir.appending(path: ".\(id).json.tmp")
+        guard FileManager.default.createFile(atPath: tmp.path, contents: Data(j.pretty().utf8), attributes: [.posixPermissions: 0o600]) else { return }
+        rename(tmp.path, url.path)
+    }
+
+    static func update(_ id: String, in dir: URL, _ change: (inout JSON) -> Void) {
+        guard var j = read(id, in: dir) else { return }
+        let old = j
+        change(&j)
+        if j != old { write(j, id, in: dir) }
+    }
+
+    static var now: JSON { .number((Date().timeIntervalSince1970 * 1000).rounded() / 1000) }
+
+    /// "dev server" → "dev-server", then -2, -3… until it is free.
+    static func newID(_ name: String, in dir: URL) -> String {
+        var base = String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }.prefix(40))
+        base = base.split(separator: "-").joined(separator: "-")
+        if base.isEmpty || !base.first!.isASCII || !SpotterStore.isID(base) { base = "job" }
+        var id = base, k = 1
+        while FileManager.default.fileExists(atPath: file(id, in: dir).path) { k += 1; id = "\(base)-\(k)" }
+        return id
+    }
+
+    // MARK: starting
+
+    /// Writes the job, starts its supervisor detached (its own session, so closing the shell doesn't end it), returns the id.
+    public static func start(_ argv: [String], name: String? = nil, url: String? = nil, cwd: String = FileManager.default.currentDirectoryPath,
+                             in dir: URL = dir, supervisor: String) throws -> String {
+        guard !argv.isEmpty else { throw SpotterStore.Failure(message: "say what to run: spotter run -- npm run dev") }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        cleanUp(in: dir)
+        let name = name ?? argv.prefix(3).joined(separator: " ")
+        let id = newID(name, in: dir)
+        var j = JSON.object([("name", .string(name)), ("command", .array(argv.map(JSON.string))), ("folder", .string(cwd)),
+                             ("status", .string("starting")), ("started", now)])
+        if let url { j.set("url", .string(url)) }
+        write(j, id, in: dir)
+        let pid = try spawn([supervisor, "__supervise", id, dir.path], cwd: cwd, newSession: true, quiet: true)
+        update(id, in: dir) { $0.set("supervisor", .number(Double(pid))) }
+        return id
+    }
+
+    /// posix_spawn: stdio to /dev/null (or the log), optionally a new session or process group.
+    static func spawn(_ argv: [String], cwd: String, newSession: Bool = false, newGroup: Bool = false, quiet: Bool = false, log: Int32? = nil) throws -> pid_t {
+        var fa: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&fa)
+        defer { posix_spawn_file_actions_destroy(&fa) }
+        posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0)
+        if let log { posix_spawn_file_actions_adddup2(&fa, log, 1); posix_spawn_file_actions_adddup2(&fa, log, 2) }
+        else if quiet { posix_spawn_file_actions_addopen(&fa, 1, "/dev/null", O_WRONLY, 0); posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0) }
+        posix_spawn_file_actions_addchdir_np(&fa, cwd)
+        var attr: posix_spawnattr_t?
+        posix_spawnattr_init(&attr)
+        defer { posix_spawnattr_destroy(&attr) }
+        var flags = Int16(POSIX_SPAWN_CLOEXEC_DEFAULT)
+        if newSession { flags |= Int16(POSIX_SPAWN_SETSID) }
+        if newGroup { flags |= Int16(POSIX_SPAWN_SETPGROUP); posix_spawnattr_setpgroup(&attr, 0) }
+        posix_spawnattr_setflags(&attr, flags)
+        var pid: pid_t = 0
+        let cargs = argv.map { strdup($0) } + [nil]
+        defer { cargs.forEach { free($0) } }
+        let rc = posix_spawnp(&pid, argv[0], &fa, &attr, cargs, environ)
+        guard rc == 0 else { throw SpotterStore.Failure(message: "can't run \(argv[0]): \(String(cString: strerror(rc)))") }
+        return pid
+    }
+
+    // MARK: supervising
+
+    /// Runs the job's command in its own process group with output to the log, keeps the tail and status current,
+    /// and records how it ended: done (exit 0), failed (other codes), or stopped (a signal).
+    public static func supervise(_ id: String, in dir: URL = dir) {
+        guard let j = read(id, in: dir), let argv = j["command"]?.array?.compactMap(\.string), !argv.isEmpty else { return }
+        let logPath = log(id, in: dir).path
+        let fd = open(logPath, O_WRONLY | O_CREAT | O_APPEND, 0o600)
+        guard fd >= 0 else { return update(id, in: dir) { $0.set("status", .string("failed")); $0.set("error", .string("can't open the log")) } }
+        defer { close(fd) }
+        let pid: pid_t
+        do { pid = try spawn(argv, cwd: j["folder"]?.string ?? NSHomeDirectory(), newGroup: true, log: fd) } catch {
+            return update(id, in: dir) { $0.set("status", .string("failed")); $0.set("error", .string("\(error)")); $0.set("ended", now) }
+        }
+        update(id, in: dir) { $0.set("status", .string("running")); $0.set("pid", .number(Double(pid))); $0.set("log", .string(logPath)) }
+        var status: Int32 = 0, n = 0
+        while waitpid(pid, &status, WNOHANG) == 0 {
+            usleep(200_000)  // an exit shows within 0.2 s; the tail refreshes each second
+            n += 1
+            guard n % 5 == 0 else { continue }
+            trimLog(fd: fd, path: logPath)
+            update(id, in: dir) { $0.set("tail", .array(tail(logPath).map(JSON.string))) }
+        }
+        let signalled = status & 0x7f != 0, code = (status >> 8) & 0xff
+        update(id, in: dir) {
+            $0.set("status", .string(signalled ? "stopped" : code == 0 ? "done" : "failed"))
+            $0.set("exit", signalled ? nil : .number(Double(code)))
+            $0.set("ended", now)
+            $0.set("tail", .array(tail(logPath).map(JSON.string)))
+        }
+    }
+
+    /// Keeps the log under 1 MB: past that, only its newest half stays.
+    // ponytail: output written between the read and the truncate is lost; a pipe through the supervisor would keep it.
+    static func trimLog(fd: Int32, path: String) {
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64, size > maxLog,
+              let h = FileHandle(forReadingAtPath: path) else { return }
+        defer { try? h.close() }
+        try? h.seek(toOffset: size - maxLog / 2)
+        guard let keep = try? h.readToEnd() else { return }
+        ftruncate(fd, 0)
+        _ = keep.withUnsafeBytes { pwrite(fd, $0.baseAddress, keep.count, 0) }
+    }
+
+    /// The newest lines of the log, without colour codes, each at most 300 characters.
+    static func tail(_ path: String) -> [String] {
+        guard let h = FileHandle(forReadingAtPath: path) else { return [] }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        try? h.seek(toOffset: size > 16384 ? size - 16384 : 0)
+        let text = String(decoding: (try? h.readToEnd()) ?? Data(), as: UTF8.self)
+            .replacingOccurrences(of: "\u{1B}\\[[0-9;?]*[A-Za-z]", with: "", options: .regularExpression)
+        return text.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).suffix(tailLines).map { String($0.prefix(300)) }
+    }
+
+    // MARK: listing and stopping
+
+    static func alive(_ pid: Double?) -> Bool { pid.map { kill(pid_t($0), 0) == 0 || errno == EPERM } ?? false }
+
+    /// Every job, oldest first. A running job whose supervisor is gone (a restart) is marked lost.
+    public static func list(in dir: URL = dir) -> [(id: String, job: JSON)] {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }
+        return names.compactMap { n -> (String, JSON)? in
+            let id = String(n.dropLast(5))
+            guard var j = read(id, in: dir) else { return nil }
+            if ["running", "starting"].contains(j["status"]?.string ?? ""), !alive(j["supervisor"]?.number),
+               j["started"]?.number.map({ Date().timeIntervalSince1970 - $0 > 5 }) ?? true {
+                update(id, in: dir) { $0.set("status", .string("lost")); $0.set("ended", now) }
+                j = read(id, in: dir) ?? j
+            }
+            return (id, j)
+        }.sorted { ($0.1["started"]?.number ?? 0) < ($1.1["started"]?.number ?? 0) }
+    }
+
+    /// Ends a job and everything it started (its process group): TERM, then KILL after 3 s.
+    public static func stop(_ id: String, in dir: URL = dir) throws {
+        guard SpotterStore.isID(id), let j = read(id, in: dir) else { throw SpotterStore.Failure(message: "no job \"\(id)\"") }
+        guard j["status"]?.string == "running", let pid = j["pid"]?.number.map(pid_t.init), alive(j["supervisor"]?.number) else {
+            throw SpotterStore.Failure(message: "\(id) is not running")
+        }
+        kill(-pid, SIGTERM)
+        for _ in 0..<30 where kill(-pid, 0) == 0 { usleep(100_000) }
+        if kill(-pid, 0) == 0 { kill(-pid, SIGKILL) }
+    }
+
+    /// Removes jobs that ended over a day ago, with their logs.
+    static func cleanUp(in dir: URL) {
+        let day = Date().timeIntervalSince1970 - 86400
+        for (id, j) in list(in: dir) where (j["ended"]?.number ?? .infinity) < day {
+            try? FileManager.default.removeItem(at: file(id, in: dir))
+            try? FileManager.default.removeItem(at: log(id, in: dir))
+        }
+    }
+}

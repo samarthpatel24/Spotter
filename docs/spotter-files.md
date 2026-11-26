@@ -49,6 +49,25 @@ Each spotter is one JSON file in `~/.config/spotter/spotters/<id>.json` (set `SP
 | `links` | Links you open often: resume, docs, dashboards |
 | `timer`, `counter`, `checklist` | Local state, no source needed |
 
+## Background jobs (native app)
+
+`spotter run` starts a command in the background so it outlives the shell (or coding agent) that started it, and keeps
+`~/.config/spotter/jobs/<id>.json` current: `name`, `command`, `folder`, `status` (`running`, `done`, `failed`,
+`stopped`, `lost`), `exit`, `started`, `ended`, `url`, and `tail` (the last log lines).
+
+```
+spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev
+spotter jobs
+spotter stop dev-server
+```
+
+A `file://` source that names a folder reads every `*.json` in it as a list (each with its file name as `_id`), so one
+spotter shows every job. A ready-made one, with a banner when a job fails:
+[jobs.json](../Tests/SpotterCoreTests/Fixtures/jobs.json).
+
+Tell your agent once, for example in `CLAUDE.md` or `AGENTS.md`: *"Start long-running commands (dev servers, watchers,
+builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`."*
+
 ## States
 
 A block can compare a figure with its own `history` and mark it as best, better, worse or failing. How each state looks comes from the spotter's theme.

@@ -11,10 +11,15 @@ let testSettings: [SwiftSetting] = FileManager.default.fileExists(atPath: testin
 let package = Package(
     name: "Spotter",
     platforms: [.macOS("26.0")],
-    products: [.library(name: "SpotterCore", targets: ["SpotterCore"])],
+    products: [
+        .library(name: "SpotterCore", targets: ["SpotterCore"]),
+        .executable(name: "spotter", targets: ["spotter"]),
+    ],
     targets: [
         // everything that isn't UI: spotter files, settings, sources, values, state, alerts
         .target(name: "SpotterCore"),
+        // the command line: background jobs (spotter run), agent hooks, and later the MCP server
+        .executableTarget(name: "spotter", dependencies: ["SpotterCore"]),
         .testTarget(name: "SpotterCoreTests", dependencies: ["SpotterCore"], resources: [.copy("Fixtures")], swiftSettings: testSettings),
     ]
 )

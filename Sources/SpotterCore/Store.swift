@@ -44,9 +44,9 @@ public struct Settings: Equatable, Sendable {
         public var description: String { message }
     }
 
-    public static let maxBytes = 256 * 1024
-    static let idPattern = "^[a-z0-9][a-z0-9_-]{0,63}$"
-    public static func isID(_ s: String) -> Bool { s.range(of: idPattern, options: .regularExpression) != nil }
+    nonisolated public static let maxBytes = 256 * 1024
+    nonisolated static let idPattern = "^[a-z0-9][a-z0-9_-]{0,63}$"
+    nonisolated public static func isID(_ s: String) -> Bool { s.range(of: idPattern, options: .regularExpression) != nil }
 
     public let dir: URL
     /// Reads only: no folder made, no order written back, saves refused. For readers such as the MCP server.
@@ -69,7 +69,7 @@ public struct Settings: Equatable, Sendable {
     @ObservationIgnored private var watcher: FolderWatch?
 
     /// `SPOTTER_DIR`, or ~/.config/spotter/spotters.
-    public static var defaultDir: URL {
+    nonisolated public static var defaultDir: URL {
         let p = ProcessInfo.processInfo.environment["SPOTTER_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? "~/.config/spotter/spotters"
         return URL(fileURLWithPath: (p as NSString).expandingTildeInPath).standardizedFileURL
     }

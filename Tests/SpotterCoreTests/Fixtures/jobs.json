@@ -1,0 +1,48 @@
+{
+  "name": "Jobs",
+  "icon": "bolt",
+  "sources": {
+    "jobs": {
+      "url": "file://~/.config/spotter/jobs",
+      "every": "2s"
+    }
+  },
+  "subtitle": "= d.filter(j => j.status === 'running').length + ' running'",
+  "status": {
+    "word": "= d.some(j => j.status === 'failed') ? 'failed' : d.some(j => j.status === 'running') ? 'running' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(j => j.status === 'running').length"
+  },
+  "blocks": [
+    {
+      "id": "jobs",
+      "type": "table",
+      "title": "Background jobs",
+      "rows": "= d.slice().reverse()",
+      "columns": [
+        {
+          "label": "Job",
+          "value": "name"
+        },
+        {
+          "label": "Status",
+          "value": "status",
+          "fmt": "badge"
+        },
+        {
+          "label": "Last line",
+          "value": "tail[-1]"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "when": "= d.filter(j => j.status === 'failed').map(j => j.name).join(', ')",
+      "changes": true,
+      "say": "Failed: {value}",
+      "show": "banner"
+    }
+  ]
+}

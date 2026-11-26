@@ -1,0 +1,60 @@
+import Foundation
+import SpotterCore
+
+let usage = """
+Spotter, from the command line.
+
+  spotter run [--name NAME] [--url URL] -- COMMAND [ARGS...]
+      Start COMMAND in the background, so it outlives this shell, and show it in Spotter.
+      Its output goes to ~/.config/spotter/jobs/<id>.log. Prints the job's id.
+  spotter jobs [--json]
+      List jobs: running, done, failed, stopped or lost.
+  spotter stop ID
+      Stop a job and everything it started.
+
+"""
+
+func fail(_ m: String) -> Never {
+    FileHandle.standardError.write(Data("spotter: \(m)\n".utf8))
+    exit(1)
+}
+
+var args = Array(CommandLine.arguments.dropFirst())
+switch args.first {
+case "run":
+    args.removeFirst()
+    var name: String?, url: String?
+    while let a = args.first, a != "--" {
+        guard ["--name", "--url"].contains(a), args.count > 1 else { fail("unknown option \(a)\n\n\(usage)") }
+        if a == "--name" { name = args[1] } else { url = args[1] }
+        args.removeFirst(2)
+    }
+    guard args.first == "--", args.count > 1 else { fail("say what to run after --, like: spotter run -- npm run dev") }
+    do {
+        let id = try Jobs.start(Array(args.dropFirst()), name: name, url: url, supervisor: Bundle.main.executablePath ?? CommandLine.arguments[0])
+        print(id)
+        FileHandle.standardError.write(Data("Started \(id). Log: \(Jobs.log(id).path). Stop it with: spotter stop \(id)\n".utf8))
+    } catch { fail("\(error)") }
+case "jobs":
+    let jobs = Jobs.list()
+    if args.dropFirst().first == "--json" {
+        print(JSON.array(jobs.map { id, j in .object([("_id", .string(id))] + (j.object ?? [])) }).pretty(), terminator: "")
+    } else if jobs.isEmpty {
+        print("No jobs. Start one with: spotter run -- COMMAND")
+    } else {
+        for (id, j) in jobs {
+            let extra = [j["exit"].map { "exit \(Value.text($0))" }, j["url"]?.string].compactMap { $0 }.joined(separator: " · ")
+            print([id, j["status"]?.string ?? "?", j["name"]?.string ?? "", extra].filter { !$0.isEmpty }.joined(separator: "  "))
+        }
+    }
+case "stop":
+    guard args.count == 2 else { fail("say which job: spotter stop ID") }
+    do { try Jobs.stop(args[1]); print("Stopped \(args[1])") } catch { fail("\(error)") }
+case "__supervise":
+    guard args.count == 3 else { exit(2) }
+    Jobs.supervise(args[1], in: URL(fileURLWithPath: args[2]))
+case nil, "help", "-h", "--help":
+    print(usage, terminator: "")
+default:
+    fail("unknown command \(args[0])\n\n\(usage)")
+}
