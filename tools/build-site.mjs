@@ -77,6 +77,7 @@ ${current?`<link rel="canonical" href="https://spotter.sammatrix.in/${current}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/docs.css">
 </head>
 <body>
