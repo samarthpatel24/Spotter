@@ -45,6 +45,8 @@ svg{flex:none}
 .caps{position:absolute;z-index:6;display:grid}
 .caps .cap{grid-area:1/1;transition:opacity .35s,translate .45s var(--ease),filter .35s}
 .caps .cap:not(.on){opacity:0;translate:0 12px;filter:blur(4px);pointer-events:none}
+/* the caption layer and the line under the headline sit over the hero wall before they show: clicks pass through to the boxes; a caption takes them only while it shows */
+.caps,.cp{pointer-events:none}.caps .cap.on{pointer-events:auto}
 .caps h2{font-size:var(--fs,48px);line-height:1.02;letter-spacing:-.04em}
 .caps p{margin-top:14px;max-width:32ch;color:var(--ink3);font-size:18px;line-height:1.45}
 .steps{position:absolute;left:0;top:-40px;display:flex;gap:6px;opacity:0;transition:opacity .4s}.steps.on{opacity:1}
