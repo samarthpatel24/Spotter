@@ -72,10 +72,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('.rp .acts button
  $('.acts',rp).outerHTML=`<div class="done">Opens ${a.replace(/^Open /,'')} in your browser.</div>`});
 /* the wall: spotlight + the nearest box comes to the cursor */
 function wall(h,onPick){const w=$('.wall',h),ps=fill(w,(COLS())*rowsFor(.76,52));let rects=[];
- const cache=()=>{const hr=h.getBoundingClientRect();rects=ps.map(p=>{const r=p.getBoundingClientRect();return[r.left-hr.left+r.width/2-(+p.dataset.tx||0),r.top-hr.top+r.height/2-(+p.dataset.ty||0)]})};
+ const cache=()=>{const hr=h.getBoundingClientRect(),wr=w.getBoundingClientRect(),ox=wr.left-hr.left,oy=wr.top-hr.top;rects=ps.map(p=>p.offsetParent?[ox+p.offsetLeft+p.offsetWidth/2,oy+p.offsetTop+p.offsetHeight/2]:[1e9,1e9])};   /* layout positions, read on every move: no transform (the scroll-away fall, the pull toward the cursor) can skew which box is nearest */
  const set=(p,x,y)=>{p.dataset.tx=x;p.dataset.ty=y;p.style.translate=`${x}px ${y}px`};
- h.addEventListener('pointerenter',cache);
- h.addEventListener('pointermove',e=>{if(h._open)return;if(!rects.length)cache();const hr=h.getBoundingClientRect(),x=e.clientX-hr.left,y=e.clientY-hr.top;let near=-1,nd=1e9;
+  h.addEventListener('pointermove',e=>{if(h._open)return;cache();const hr=h.getBoundingClientRect(),x=e.clientX-hr.left,y=e.clientY-hr.top;let near=-1,nd=1e9;
    rects.forEach((r,i)=>{const d=Math.hypot(r[0]-x,r[1]-y);if(d<nd){nd=d;near=i}});
    ps.forEach((p,i)=>{const dx=rects[i][0]-x,dy=rects[i][1]-y,d=Math.hypot(dx,dy);p.style.setProperty('--l',Math.max(0,1-d/210).toFixed(3));
      if(i===near&&nd<110){set(p,-dx*.35,-dy*.35);p.classList.add('hot');return}p.classList.remove('hot');
