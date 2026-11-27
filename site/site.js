@@ -260,7 +260,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  const draw=q=>{const k=Math.min(4,Math.floor(q/.18));
    lns.forEach(l=>{const pk=+l.dataset.p,own=pk<0?(l===lns[0]?0:4):pk,ls=pk<0?[l]:byPart(pk);l.style.setProperty('--r',clamp((q-.02-own*.18-ls.indexOf(l)*.03)/.05).toFixed(3))});
    light(q>.95?9:k);notes.forEach((n,i)=>{const t=i===k?ease(win(q,.02+i*.18,.07+i*.18)):0;n.style.opacity=t;n.style.translate=`0 ${(1-t)*12}px`});live(q)};
- const DUR=14000;let t0=0,played=false,run=0;draw(reduce?1:0);
+ const DUR=8000;let t0=0,played=false,run=0;draw(reduce?1:0);
  const play=()=>{if(played)return;played=true;if(reduce){draw(1);return}const g=++run;setTimeout(()=>{if(g!==run)return;t0=performance.now();const tick=now=>{if(g!==run)return;const q=clamp((now-t0)/DUR);draw(q);if(q<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)},250)};
  /* scrolled back above it (the page is white again): start fresh next time; scrolled past it, it stays built */
  const reset=()=>{if(!played||reduce)return;played=false;run++;draw(0)};
