@@ -156,7 +156,7 @@ svg{flex:none}
 
 /* ---- agents: a hover list ---- */
 
-.agents{padding:18vh max(5vw,24px) 12vh}
+.agents{padding:18vh max(5vw,24px) 12vh;min-height:100vh;min-height:100svh;display:grid;align-content:center}   /* at least a screen tall: at its resting place the anatomy below sits fully off screen, so the page never rests half dimmed on tall screens */
 .ag-wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:48px;align-items:center}
 .ag-head h2{font-size:clamp(36px,4.2vw,56px);letter-spacing:-.04em;line-height:1.04}
 .ag-head p{margin-top:16px;color:var(--ink3);font-size:18px;max-width:36ch}
