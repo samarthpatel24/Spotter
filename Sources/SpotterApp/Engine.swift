@@ -1,0 +1,86 @@
+import AppKit
+import Observation
+import SpotterCore
+
+/// Ties the core together: the store's folder watch feeds the source runner, and every new reading recomputes each
+/// spotter's state, bar item and alerts. The bar and popovers read `shown`; firings go to `onFire`.
+@MainActor @Observable final class Engine {
+    struct Shown: Equatable {
+        var state: SpotterState
+        var bar: BarItem
+        var subtitle: String
+    }
+
+    let store: SpotterStore
+    let runner: SourceRunner
+    /// By spotter id.
+    private(set) var shown: [String: Shown] = [:]
+    /// Muted until, by spotter id: alerts only tint. Kept in the app's preferences.
+    private(set) var muted: [String: Date] = [:]
+
+    @ObservationIgnored let eval = Evaluator()
+    @ObservationIgnored private let alerts = AlertTracker()
+    @ObservationIgnored var onFire: ((Firing) -> Void)?
+    /// After every recompute (the bar redraws).
+    @ObservationIgnored var onUpdate: (() -> Void)?
+
+    init(store: SpotterStore = SpotterStore()) {
+        self.store = store
+        runner = SourceRunner(store: store)
+        let now = Date()
+        muted = (UserDefaults.standard.dictionary(forKey: "muted") as? [String: Date] ?? [:]).filter { $0.value > now }
+        store.onChange = { [weak self] ch in
+            guard let self else { return }
+            for id in ch.changed.union(ch.removed) { self.alerts.reset(id) }
+            self.runner.sync()
+        }
+        store.watch()
+        runner.start()
+        observe()
+        // the Mac sleeping is not the data going stale: stop runs, then run everything at once on wake
+        let ws = NSWorkspace.shared.notificationCenter
+        ws.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.runner.pause() } }
+        ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.runner.resume() } }
+    }
+
+    /// Recompute whenever the files, settings or readings change.
+    private func observe() {
+        let (next, fired) = withObservationTracking {
+            compute()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observe() }
+        }
+        if next != shown { shown = next }
+        onUpdate?()
+        fired.forEach { onFire?($0) }
+    }
+
+    /// Each spotter's state, bar item and line, and the alerts that fire now.
+    private func compute(now: Date = Date()) -> ([String: Shown], [Firing]) {
+        let quiet = store.settings.inQuiet(now)
+        var next: [String: Shown] = [:], fired: [Firing] = []
+        for s in store.spotters {
+            let r = runner.readings[s.id]
+            let st = s.state(fileError: store.errors[s.id], readings: r, eval: eval)
+            next[s.id] = Shown(state: st, bar: s.barItem(state: st, readings: r, eval: eval),
+                               subtitle: s.subtitle(placeholder: store.placeholders.contains(s.id), readings: r, eval: eval))
+            guard store.errors[s.id] == nil else { continue }
+            let d = s.data(r), calm = quiet || isMuted(s.id, now)
+            for (i, rule) in s.alerts.enumerated() {
+                let v = rule.when.flatMap { eval.value($0, data: d) }
+                if let f = alerts.check(spotter: s.id, name: s.name, index: i, rule: rule, state: st.text, value: v, hasData: d != nil, now: now, calm: calm) {
+                    fired.append(f)
+                }
+            }
+        }
+        return (next, fired)
+    }
+
+    func isMuted(_ id: String, _ now: Date = Date()) -> Bool { (muted[id] ?? .distantPast) > now }
+
+    /// nil unmutes.
+    func mute(_ id: String, for seconds: Double?) {
+        muted[id] = seconds.map { Date().addingTimeInterval($0) }
+        UserDefaults.standard.set(muted, forKey: "muted")
+    }
+}

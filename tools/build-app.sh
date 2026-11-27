@@ -1,0 +1,32 @@
+#!/bin/bash
+# Builds the native Spotter.app into .build/Spotter.app with the Command Line Tools alone (ad-hoc signed: runs on this Mac).
+# Usage: tools/build-app.sh [debug|release]   (default release). Run it with: open .build/Spotter.app
+set -euo pipefail
+cd "$(dirname "$0")/.."
+CONF=${1:-release}
+swift build -c "$CONF" --product SpotterApp
+APP=.build/Spotter.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp ".build/$CONF/SpotterApp" "$APP/Contents/MacOS/Spotter"
+cp app/Spotter.icns "$APP/Contents/Resources/"   # ponytail: the icon still lives in app/; move it here at cut-over (N7)
+# dev.spotter.native until cut-over, so it never shares preferences or menu bar places with today's app (dev.spotter.Spotter)
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<key>CFBundleName</key><string>Spotter</string>
+	<key>CFBundleDisplayName</key><string>Spotter</string>
+	<key>CFBundleIdentifier</key><string>dev.spotter.native</string>
+	<key>CFBundleExecutable</key><string>Spotter</string>
+	<key>CFBundleIconFile</key><string>Spotter</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.2.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+codesign --force --sign - "$APP"
+echo "Built $(pwd)/$APP"

@@ -20,6 +20,8 @@ let package = Package(
         .target(name: "SpotterCore"),
         // the command line: background jobs (spotter run), agent hooks, and later the MCP server
         .executableTarget(name: "spotter", dependencies: ["SpotterCore"]),
+        // the menu bar app; tools/build-app.sh wraps it into Spotter.app
+        .executableTarget(name: "SpotterApp", dependencies: ["SpotterCore"]),
         .testTarget(name: "SpotterCoreTests", dependencies: ["SpotterCore"], resources: [.copy("Fixtures")], swiftSettings: testSettings),
     ]
 )

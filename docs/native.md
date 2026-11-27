@@ -5,7 +5,11 @@ Spotter is moving from a Swift shell around a hidden web page (`app/` + `web/dem
 ```
 swift build          # builds with the Command Line Tools alone; Xcode is optional
 swift test           # Swift Testing
+tools/build-app.sh   # Spotter.app in .build/ (open .build/Spotter.app)
 ```
+
+To try it on other files, start it with `SPOTTER_DIR=/some/spotters .build/Spotter.app/Contents/MacOS/Spotter`. Until cut-over
+its bundle id is `dev.spotter.native`, so it never shares preferences or menu bar places with today’s app.
 
 ## Layout
 
@@ -13,6 +17,9 @@ swift test           # Swift Testing
 | --- | --- |
 | `Package.swift` | The package. Tools version 6.0 on purpose (see below) |
 | `Sources/SpotterCore` | Everything that isn't UI: the JSON type, values and expressions, spotter files and checking, alerts. No AppKit or SwiftUI |
+| `Sources/SpotterApp` | The menu bar app: the engine that ties store, sources and alerts together, the bar items, popovers and switcher |
+| `Sources/spotter` | The `spotter` command line |
+| `tools/build-app.sh` | Wraps the app into `Spotter.app` (ad-hoc signed) |
 | `Tests/SpotterCoreTests` | Tests, with `Fixtures/` written by the current engine so both read files the same way |
 
 ## Rules
@@ -23,6 +30,13 @@ swift test           # Swift Testing
 - **Tools version 6.0, platform `.macOS("26.0")`.** With 6.2 the Command Line Tools' build passes a broken plugin-server path, so Swift Testing's macros fail to load. 6.0 builds and tests cleanly and still targets macOS 26. The Swift 6.4 Command Line Tools also stopped passing Swift Testing's macro plugin (`plugins/testing`), so `Package.swift` adds `-plugin-path` for the test target only.
 - **Files stay compatible.** The same JSON format and `settings.json`; keys keep their order and unknown fields survive a save (`JSON` is ordered for this reason). `=` expressions run in JavaScriptCore with no page, network or files.
 - **Look and motion** follow [interface-rules.md](interface-rules.md).
+
+## Look decisions (2026-11-27)
+
+- **App theme: native only.** The switcher, window and popover frame use Liquid Glass and follow light and dark; each spotter
+  keeps its own accent. `theme` in settings.json is still read and ignored.
+- **Popover looks:** the System look is glass; the other eight looks paint the whole popover (ground, type, colours), as today.
+- **Icons: SF Symbols.** The 56 icon names in files map to SF Symbols (`Sources/SpotterApp/Icons.swift`).
 
 ## Phases
 
