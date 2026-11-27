@@ -6,21 +6,35 @@ import SpotterCore
     var engine: Engine!
     var bar: Bar!
     var popover: Popover!
+    var switcher: Switcher!
+    var keys: Keys!
 
     func applicationDidFinishLaunching(_ note: Notification) {
         engine = Engine()
         bar = Bar(engine: engine)
         popover = Popover(engine: engine, bar: bar)
+        switcher = Switcher(engine: engine)
+        keys = Keys()
         bar.onOpen = { [weak self] id, _ in self?.popover.toggle(id) }
+        bar.onSwitcher = { [weak self] in self?.switcher.toggle() }
+        switcher.onOpen = { [weak self] id in self?.popover.open(id) }
+        keys.onKey = { [weak self] t in
+            guard let self else { return }
+            if t == "switcher" { self.popover.close(); self.switcher.toggle() } else { self.switcher.close(); self.popover.toggle(t) }
+        }
         engine.onUpdate = { [weak self] in
             guard let self else { return }
             self.bar.render()
+            self.keys.update(settings: self.engine.store.settings, spotters: self.engine.store.spotters)
             if let id = self.popover.openID, self.engine.store.spotter(id) == nil { self.popover.close() }
         }
         engine.onFire = { [weak self] f in self?.bar.call(f) }
         bar.render()
-        // SPOTTER_OPEN=<id>: open that popover at launch (checks)
-        if let id = ProcessInfo.processInfo.environment["SPOTTER_OPEN"] { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.popover.open(id) } }
+        keys.update(settings: engine.store.settings, spotters: engine.store.spotters)
+        // SPOTTER_OPEN=<id> or "switcher": open it at launch (checks)
+        if let id = ProcessInfo.processInfo.environment["SPOTTER_OPEN"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { id == "switcher" ? self.switcher.open() : self.popover.open(id) }
+        }
     }
 }
 
