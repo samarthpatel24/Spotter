@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Spotter share image</title>
+<!-- The site's link preview (site/media/og.png, 1200 x 630). Re-render: open this file in Chrome at 1200 x 630 and screenshot,
+     or run the one-liner in its commit message. Picked as P1 "Menu bar moment" in design round 14. -->
+<style>
+:root{--ink:#1d1d1f;--ink2:#424245;--ink3:#6e6e73;--line:rgba(0,0,0,.08);--accent:#007aff;
+ --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0}
+.og{position:relative;width:1200px;height:630px;overflow:hidden;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.wm{font:700 120px/1 var(--display);letter-spacing:-.055em;color:var(--ink)}.wm i{display:inline-block;width:.2em;height:.2em;margin-left:.03em;border-radius:50%;background:#28c840}
+.tagl{font:500 34px/1.2 var(--display);letter-spacing:-.02em;color:var(--ink3);margin-top:16px}
+.p1{background:linear-gradient(135deg,#eef2ff 0%,#f6efff 45%,#fff3e6 100%)}
+.p1 .mb{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 20px;background:rgba(255,255,255,.62);backdrop-filter:blur(20px);box-shadow:0 .5px 0 rgba(0,0,0,.08);font:600 15px var(--sans)}
+.p1 .bi{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:7px;color:var(--ink)}.p1 .bi svg{width:16px;height:16px}
+.p1 .bi.call{background:rgba(255,159,10,.2);color:#8a5300}.p1 .bi.call b{font-weight:700}.p1 .bi.open{background:rgba(0,0,0,.1)}
+.p1 .left{position:absolute;left:80px;top:190px}
+.p1 .left .wm{font-size:108px}
+.p1 .left p{margin:28px 0 0;font:500 22px/1.45 var(--sans);color:var(--ink2);max-width:470px}
+.p1 .pop{position:absolute;right:96px;top:52px;width:400px;filter:drop-shadow(0 30px 50px rgba(30,20,60,.25))}
+.p1 .pop img{display:block;width:100%;border-radius:16px}
+</style></head><body>
+<div class="og p1">
+   <div class="mb">
+    <span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>62%</span>
+    <span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/></svg>Claude</span>
+    <span class="bi open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 4-10 7"/></svg>1:37</span>
+    <span class="bi call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg><b>Slow: 912 ms</b></span>
+    <span class="bi" style="font-weight:500">Fri 14:05</span></div>
+   <div class="left"><div class="wm">Spotter<i></i></div><div class="tagl">Quiet until it matters.</div><p>Builds, servers, training runs and your coding agents, pinned to the Mac menu bar.</p></div>
+   <div class="pop"><img src="../site/media/looks/system-ci.webp" alt=""></div>
+</div>
+</body></html>

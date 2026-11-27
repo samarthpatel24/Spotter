@@ -70,10 +70,10 @@ const page=(title,desc,current,body)=>`<!doctype html>
 <meta property="og:description" content="${desc}">
 ${current?`<link rel="canonical" href="https://spotter.sammatrix.in/${current}">
 <meta property="og:url" content="https://spotter.sammatrix.in/${current}">`:'<meta name="robots" content="noindex">'}
-<meta property="og:image" content="https://spotter.sammatrix.in/media/og.png">
+<meta property="og:image" content="https://spotter.sammatrix.in/media/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Spotter: quiet until it matters. The wordmark on a wall of quiet menu bar items.">
+<meta property="og:image:alt" content="Spotter: quiet until it matters. A Mac menu bar where one item says Slow: 912 ms and another has its CI popover open, beside the Spotter wordmark.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
