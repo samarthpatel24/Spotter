@@ -29,6 +29,7 @@ App switches, all optional:
 | `SPOTTER_DEBUG=1` | Log what the page sends the app |
 | `SPOTTER_DEBUG_JS="<js>"` | Run a script in the engine 3 s after load (needs `SPOTTER_DEBUG=1`) |
 | `SPOTTER_SHOTS=<folder>` | Save each bar item, the popover and the window as PNGs |
+| `SPOTTER_OPEN=<id>` | Native app: open that spotter’s popover at launch |
 
 `serve.py` is only needed by the browser prototype. It binds to `127.0.0.1` and does these jobs:
 
