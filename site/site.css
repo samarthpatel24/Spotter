@@ -162,19 +162,21 @@ svg{flex:none}
 .ag-head p{margin-top:16px;color:var(--ink3);font-size:18px;max-width:36ch}
 .more{display:inline-block;margin-top:18px;color:#0066cc;font-weight:500}.more:hover{text-decoration:underline;text-underline-offset:3px}
 .ag-list{position:relative;list-style:none;margin:0;padding:0}
-.ag-hl{position:absolute;left:-22px;right:-12px;top:0;z-index:0;border-radius:24px;background:rgba(0,0,0,.045);pointer-events:none;transition:transform .55s var(--ease),height .55s var(--ease)}
+.ag-hl{position:absolute;left:-22px;right:-12px;top:0;z-index:0;border-radius:24px;background:color-mix(in srgb,var(--t,#000) 7%,transparent);pointer-events:none;transition:transform .55s var(--ease),height .55s var(--ease),background-color .55s}
 .ag-row{position:relative;z-index:1}
-.ag-row{padding:4px 0;cursor:default;color:#8e8e93;transition:color .35s;outline-offset:6px}
+.ag-row{padding:4px 0;cursor:default;color:#aeaeb2;transition:color .35s;outline-offset:6px}
 .ag-row.on{color:var(--ink)}
-.ag-n{display:block;width:max-content;max-width:100%;font:700 clamp(40px,6.2vw,92px)/1.04 var(--display);letter-spacing:-.045em;transition:transform .45s var(--ease);transform-origin:0 50%}
+/* the row you point at takes its agent's colour; Gemini shows its gradient once its grey fades out */
+.ag-row.on .ag-n{color:var(--c)}.ag-row.grad.on .ag-n{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ag-n{display:block;width:max-content;max-width:100%;font:700 clamp(40px,6.2vw,92px)/1.04 var(--display);letter-spacing:-.045em;transition:transform .45s var(--ease),color .35s;transform-origin:0 50%}
 .ag-row.on .ag-n{transform:translateX(14px)}
 /* the detail opens by its real height (0fr to 1fr), so one row closing and one opening add up to the same list height: the heading beside it never moves */
 .ag-x{display:grid;grid-template-rows:0fr;opacity:0;margin-left:14px;transition:grid-template-rows .5s var(--ease),opacity .35s,margin .5s var(--ease)}
 .ag-x>div{min-height:0;overflow:hidden;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ag-row.on .ag-x{grid-template-rows:1fr;opacity:1;margin:8px 0 12px 14px}
-.ag-x code{font:500 14.5px var(--mono);padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.05);color:var(--ink)}
+.ag-x code{font:500 14.5px var(--mono);padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--c,#000) 10%,transparent);color:var(--ink)}
 .ag-cap{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink3);white-space:nowrap}
-.ag-cap i{width:8px;height:8px;border-radius:50%;background:#c7c7cc}.ag-cap.allow{color:var(--ink2)}.ag-cap.allow i{background:var(--accent)}
+.ag-cap i{width:8px;height:8px;border-radius:50%;background:var(--c,#c7c7cc)}.ag-cap.allow{color:var(--ink2)}
 
 /* ---- anatomy: the lights go out, the file builds itself next to its result ---- */
 .anat{position:relative;color:#f5f5f7}

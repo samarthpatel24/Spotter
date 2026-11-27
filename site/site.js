@@ -266,7 +266,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 /* ---------- agents: point at a name to see its line ---------- */
 /* agents: a soft selection capsule glides to the row you point at and follows it as its detail opens */
 {const rows=$$('.ag-row'),ul=$('.ag-list'),hl=document.createElement('div');hl.className='ag-hl';hl.setAttribute('aria-hidden','true');ul.prepend(hl);
- const place=()=>{const r=$('.ag-row.on',ul);if(r){hl.style.transform=`translateY(${r.offsetTop}px)`;hl.style.height=r.offsetHeight+'px'}};
+ const place=()=>{const r=$('.ag-row.on',ul);if(r){hl.style.transform=`translateY(${r.offsetTop}px)`;hl.style.height=r.offsetHeight+'px';ul.style.setProperty('--t',r.style.getPropertyValue('--c'))}};
  rows.forEach(r=>{const go=()=>{rows.forEach(x=>x.classList.toggle('on',x===r));place()};r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)});
  new ResizeObserver(place).observe(ul);rows.forEach(r=>new ResizeObserver(place).observe(r));place()}
 
