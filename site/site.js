@@ -107,9 +107,10 @@ const openOver=(h,p,html,after,user)=>{h._open=1;h.classList.add('open');const o
   card.animate([{transform:`translate(${r.left-cr.left}px,${r.top-cr.top}px) scale(${r.width/cr.width},${r.height/cr.height})`,opacity:.4},{transform:'none',opacity:1}],{duration:725,easing:'cubic-bezier(.16,1,.3,1)'});
   requestAnimationFrame(()=>o.classList.add('on'));p.style.visibility='hidden';after?.(o);if(user)o.querySelector('button')?.focus({preventScroll:true});
   const close=fast=>{if(!o.isConnected||o._closing)return;o._closing=1;removeEventListener('keydown',esc);const fb=fast!==true&&o.querySelector('.flip.back');if(fb){fb.classList.remove('back');setTimeout(shrink,515)}else shrink()};
-  const shrink=()=>{const r2=p.getBoundingClientRect(),c2=card.getBoundingClientRect();
+  const shrink=()=>{const cs=getComputedStyle(card),from={transform:cs.transform,opacity:cs.opacity};card.getAnimations().forEach(a=>a.cancel());   /* closed before it finished opening: start from where it is, but measure its real size, not the half-scaled one */
+     const t=getComputedStyle(p).translate.split(' ').map(parseFloat),b=p.getBoundingClientRect(),r2={left:b.left-(t[0]||0),top:b.top-(t[1]||0),width:b.width,height:b.height},c2=card.getBoundingClientRect();   // the box's resting spot, not where its pull is still easing back from
     /* it shrinks back onto its own box, stays solid until it is nearly there, then hands over to the box */
-    card.animate([{transform:'none',opacity:1},{opacity:1,offset:.72},{transform:`translate(${r2.left-c2.left}px,${r2.top-c2.top}px) scale(${r2.width/c2.width},${r2.height/c2.height})`,opacity:0}],{duration:475,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    card.animate([from,{opacity:1,offset:.72},{transform:`translate(${r2.left-c2.left}px,${r2.top-c2.top}px) scale(${r2.width/c2.width},${r2.height/c2.height})`,opacity:0}],{duration:475,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
     o.classList.remove('on');const back=o.contains(document.activeElement);setTimeout(()=>{p.style.visibility='';wl.inert=false;if(back)p.focus({preventScroll:true})},340);setTimeout(()=>{o.remove();h._open=0;h.classList.remove('open')},475)};
   const esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
   o.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const fs=[...o.querySelectorAll('button')].filter(b=>!b.closest('[inert]')),i=fs.indexOf(document.activeElement);   // Tab stays inside the open card
@@ -271,8 +272,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
   say=(r,down)=>{const n=$('.ag-n',r).textContent,o=sl.lastElementChild,e=document.createElement('span'),w0=sl.offsetWidth;e.textContent=n+'.';e.style.cssText=r.style.cssText;if(r.classList.contains('grad'))e.className='grad';
    per.textContent=$('.ag-cap.allow',r)?'When it wants to run something, you Allow or Deny it from the menu bar.':'What it’s doing and when it’s done, right in the menu bar.';lk.textContent=n;
    if(reduce){sl.replaceChildren(e);return}
-   const k=down?1:-1,ez='cubic-bezier(.16,1,.3,1)';o.classList.add('out');sl.append(e);
-   o.animate([{transform:'none',opacity:1},{transform:`translateY(${-70*k}%)`,opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}).onfinish=()=>o.remove();
+   const k=down?1:-1,ez='cubic-bezier(.16,1,.3,1)';sl.getAnimations().forEach(a=>a.cancel());o.classList.add('out');sl.append(e);   /* stop a width glide still running from a quick move, or the new name is measured at its half-way width and clipped */
+   o.animate([{transform:`translateY(${-70*k}%)`,opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}).onfinish=()=>o.remove();
    e.animate([{transform:`translateY(${70*k}%)`,opacity:0},{transform:'none',opacity:1}],{duration:420,delay:120,easing:ez,fill:'backwards'});
    sl.animate([{width:w0+'px'},{width:sl.offsetWidth+'px'}],{duration:420,easing:ez})};   /* down the list: the old name leaves upward and the new one rises from below; up the list: the reverse */
  rows.forEach(r=>{const go=()=>{const was=rows.indexOf($('.ag-row.on',ul));if(rows.indexOf(r)===was)return;rows.forEach(x=>x.classList.toggle('on',x===r));place();say(r,rows.indexOf(r)>was)};r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)});
