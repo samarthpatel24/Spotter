@@ -13,6 +13,7 @@ import SpotterCore
     var onOpen: ((String) -> Void)?
     private var panel: Panel?
     private var monitor: Any?
+    private var presence = Presence()
 
     init(engine: Engine) { self.engine = engine }
 
@@ -29,20 +30,16 @@ import SpotterCore
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         p.isReleasedWhenClosed = false
         let view = SwitcherView(engine: engine, model: model, open: { [weak self] id in self?.close(); self?.onOpen?(id) }, close: { [weak self] in self?.close() })
-        let host = NSHostingView(rootView: view.padding(Popover.pad))
+        let presence = Presence()
+        self.presence = presence
+        let host = NSHostingView(rootView: view.modifier(Appear(presence: presence)).padding(Popover.pad))
         p.contentView = host
         let size = NSSize(width: 360 + Popover.pad * 2, height: 420 + Popover.pad * 2)
         let vf = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
         p.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.maxY - vf.height * 0.12 - size.height + Popover.pad, width: size.width, height: size.height), display: true)
-        p.alphaValue = 0
         panel = p
-        NSApp.activate()
-        p.makeKeyAndOrderFront(nil)
-        NSAnimationContext.runAnimationGroup { c in
-            c.duration = 0.16
-            c.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
-            p.animator().alphaValue = 1
-        }
+        p.makeKeyAndOrderFront(nil)  // a key panel without activating Spotter: typing goes here, the app you are in stays active
+        DispatchQueue.main.async { presence.show() }
         if let dir = shotsDir { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { shootView(view, to: dir, as: "switcher"); shoot(host, to: dir, as: "switcher-live") } }
         monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
@@ -53,10 +50,7 @@ import SpotterCore
         if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
         guard let p = panel else { return }
         panel = nil
-        NSAnimationContext.runAnimationGroup({ c in
-            c.duration = 0.12
-            p.animator().alphaValue = 0
-        }, completionHandler: { p.orderOut(nil) })
+        presence.hide { p.orderOut(nil) }
     }
 }
 

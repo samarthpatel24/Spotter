@@ -7,8 +7,29 @@ final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-/// The popover under a bar item: opens with a short fade and a 6 pt settle, follows its content's height with its top
-/// pinned under the bar, and closes on Esc, on a click outside, or on its own item again.
+/// Shown or not: the content springs in from the top edge and fades, on the GPU, while the window itself stays put.
+/// Reduce Motion: a fade only.
+@MainActor @Observable final class Presence {
+    var on = false
+
+    func show() { withAnimation(Self.reduce ? .easeOut(duration: 0.12) : .spring(duration: 0.3, bounce: 0.14)) { on = true } }
+    func hide(then done: @escaping () -> Void) { withAnimation(.easeIn(duration: 0.12)) { on = false } completion: { done() } }
+    static var reduce: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+}
+
+struct Appear: ViewModifier {
+    let presence: Presence
+    func body(content: Content) -> some View {
+        let r = Presence.reduce, on = presence.on
+        content
+            .scaleEffect(on || r ? 1 : 0.94, anchor: .top)
+            .offset(y: on || r ? 0 : -4)
+            .opacity(on ? 1 : 0)
+    }
+}
+
+/// The popover under a bar item. It never activates Spotter: the app you are in keeps focus, as with Control Center.
+/// Follows its content's height with its top pinned under the bar; closes on Esc, a click outside, or its own item again.
 @MainActor final class Popover {
     let engine: Engine
     let bar: Bar
@@ -16,6 +37,7 @@ final class Panel: NSPanel {
     private var panel: Panel?
     private var anchor: NSRect = .zero
     private var monitors: [Any] = []
+    private var presence = Presence()
     /// Room around the popover for its shadow.
     static let pad: CGFloat = 24
 
@@ -40,23 +62,16 @@ final class Panel: NSPanel {
         p.level = .statusBar
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         p.isReleasedWhenClosed = false
-        let host = NSHostingView(rootView: PopoverView(engine: engine, id: id) { [weak self] size in self?.fit(size) }.padding(Self.pad))
+        let presence = Presence()
+        self.presence = presence
+        let host = NSHostingView(rootView: PopoverView(engine: engine, id: id) { [weak self] size in self?.fit(size) }.modifier(Appear(presence: presence)).padding(Self.pad))
         host.sizingOptions = []
         p.contentView = host
         panel = p
         let size = host.fittingSize
-        let target = frameFor(size)
-        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        p.setFrame(reduce ? target : target.offsetBy(dx: 0, dy: 6), display: true)
-        p.alphaValue = 0
-        NSApp.activate()
+        p.setFrame(frameFor(size), display: true)
         p.makeKeyAndOrderFront(nil)
-        NSAnimationContext.runAnimationGroup { c in
-            c.duration = reduce ? 0.12 : 0.18
-            c.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
-            p.animator().alphaValue = 1
-            if !reduce { p.animator().setFrame(target, display: true) }
-        }
+        DispatchQueue.main.async { presence.show() }  // after the first frame, so the spring has a start
         if let dir = shotsDir { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [engine] in shootView(PopoverView(engine: engine, id: id) { _ in }, to: dir, as: "pop-" + id) } }
         watchOutside()
     }
@@ -68,11 +83,7 @@ final class Panel: NSPanel {
         guard let p = panel else { return }
         panel = nil
         guard animated else { return p.orderOut(nil) }
-        NSAnimationContext.runAnimationGroup({ c in
-            c.duration = 0.14
-            c.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            p.animator().alphaValue = 0
-        }, completionHandler: { p.orderOut(nil) })
+        presence.hide { p.orderOut(nil) }
     }
 
     /// Centred under the item, its top 6 pt below the bar, kept on screen.
@@ -88,9 +99,7 @@ final class Panel: NSPanel {
         guard let p = panel else { return }
         let size = NSSize(width: content.width + Self.pad * 2, height: content.height + Self.pad * 2)
         guard abs(size.height - p.frame.height) > 0.5 || abs(size.width - p.frame.width) > 0.5 else { return }
-        var f = frameFor(size)
-        if p.alphaValue < 1 { f = f.offsetBy(dx: 0, dy: p.frame.maxY - frameFor(p.frame.size).maxY) }  // still settling
-        p.setFrame(f, display: true)
+        p.setFrame(frameFor(size), display: true)
     }
 
     private func watchOutside() {
