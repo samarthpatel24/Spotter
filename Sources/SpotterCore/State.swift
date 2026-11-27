@@ -47,12 +47,22 @@ extension Value {
     }
 
     /// A number, or a string that holds one (JavaScript's `+v`).
-    static func number(_ v: JSON?) -> Double? {
+    public static func number(_ v: JSON?) -> Double? {
         switch v {
         case let .number(n)?: n
         case let .string(s)?: Double(s.trimmingCharacters(in: .whitespaces))
         default: nil
         }
+    }
+
+    /// How the newest figure of a history compares with its past: best ever, better or worse than the one before, or nil
+    /// (the same, or fewer than two). `higher`: which direction is good. As the web engine judges it.
+    public static func judge(_ h: [Double], higher: Bool = true) -> Tone? {
+        guard h.count >= 2, let now = h.last else { return nil }
+        let before = h[h.count - 2], best = higher ? h.max()! : h.min()!
+        if now == best { return .best }
+        if now == before { return nil }
+        return (higher ? now > before : now < before) ? .good : .warn
     }
 
     /// A value block's figure: "—" for nothing; `fmt` "mmss" or "k"; `digits` places.

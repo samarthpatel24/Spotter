@@ -72,7 +72,7 @@ struct Appear: ViewModifier {
         p.setFrame(frameFor(size), display: true)
         p.makeKeyAndOrderFront(nil)
         DispatchQueue.main.async { presence.show() }  // after the first frame, so the spring has a start
-        if let dir = shotsDir { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [engine] in shootView(PopoverView(engine: engine, id: id) { _ in }, to: dir, as: "pop-" + id) } }
+        if let dir = shotsDir { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [engine] in shootView(PopoverView(engine: engine, id: id, scrolls: false) { _ in }, to: dir, as: "pop-" + id) } }
         watchOutside()
     }
 
@@ -134,6 +134,8 @@ struct Appear: ViewModifier {
 struct PopoverView: View {
     let engine: Engine
     let id: String
+    /// Off only for check shots: ImageRenderer can't draw a ScrollView's content.
+    var scrolls = true
     let resized: (CGSize) -> Void
 
     var body: some View {
@@ -146,10 +148,20 @@ struct PopoverView: View {
             ForEach(engine.runner.pending.values.filter { $0.spotter == id }.sorted { $0.key < $1.key }, id: \.key) { r in
                 Approval(request: r, look: look) { engine.runner.approve(r.key) }
             }
-            if let s {
-                ForEach(Array(s.blocks.enumerated()), id: \.offset) { _, b in
-                    BlockView(block: b, data: s.data(engine.runner.readings[id], for: b), eval: engine.eval, look: look)
+            if let s, !s.blocks.isEmpty {
+                let blocks = VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(s.blocks.enumerated()), id: \.offset) { i, b in
+                        if i > 0 { look.line.frame(height: 0.5) }
+                        BlockView(block: b, data: s.data(engine.runner.readings[id], for: b), engine: engine, look: look)
+                    }
                 }
+                if scrolls {
+                    ScrollView { blocks }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(.never)
+                        .frame(maxHeight: 560)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else { blocks }
             }
             Footer(spotter: s, reading: s?.sources.first.flatMap { engine.runner.reading(id, $0.key) }, look: look) { engine.runner.refresh(id) }
         }
@@ -197,8 +209,9 @@ struct Header: View {
             if let st = shown?.state, !st.text.isEmpty {
                 HStack(spacing: 5) {
                     Circle().fill(look.tone(st.tone)).frame(width: 6, height: 6)
-                    Text(st.text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(look.tone(st.tone))
+                    Text(st.text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(look.tone(st.tone)).lineLimit(1)
                 }
+                .layoutPriority(1)  // the state word stays whole; the line under the name truncates instead
             }
         }
     }
@@ -215,41 +228,6 @@ struct Approval: View {
         }
         .padding(10)
         .background(look.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-}
-
-/// N2 draws value and progress; the other block types arrive in N4.
-struct BlockView: View {
-    let block: Spotter.Block, data: JSON?, eval: Evaluator, look: Look
-    var body: some View {
-        switch block.type {
-        case "value":
-            let v = block["value"] != nil ? eval.value(block["value"], data: data) : eval.value(block["history"], data: data)?.array?.last { $0.number?.isFinite == true }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Value.figure(v, fmt: block["fmt"]?.string, digits: block["digits"]?.number.map(Int.init)))
-                    .font(.system(size: 30, weight: .semibold, design: look.figures)).monospacedDigit()
-                    .contentTransition(.numericText())
-                Text(block.title).font(.system(size: 12)).foregroundStyle(look.fg3)
-            }
-        case "progress":
-            let v = eval.value(block["value"], data: data)?.number ?? 0, t = eval.value(block["total"], data: data)?.number ?? 0
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(block.title).font(.system(size: 12)).foregroundStyle(look.fg3)
-                    Spacer()
-                    Text("\(Value.figure(.number(v))) of \(Value.figure(.number(t)))").font(.system(size: 12, weight: .semibold)).monospacedDigit()
-                }
-                ProgressView(value: t > 0 ? min(1, max(0, v / t)) : 0).tint(look.accent)
-            }
-        default:
-            HStack {
-                Text(block.title).font(.system(size: 12.5))
-                Spacer()
-                Text(block.type).font(.system(size: 11.5)).foregroundStyle(look.fg3)
-            }
-            .padding(.vertical, 6)
-            .overlay(alignment: .top) { look.line.frame(height: 0.5) }
-        }
     }
 }
 
