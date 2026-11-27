@@ -5,7 +5,7 @@ import SpotterCore
 /// One block of a popover, drawn the way the web engine draws it (web/demo.html, BR): value, progress, chart, table, log.
 /// The other types arrive in later N4 batches and show their title until then.
 struct BlockView: View {
-    let block: Spotter.Block, data: JSON?, engine: Engine, look: Look
+    let block: Spotter.Block, spotter: String, data: JSON?, engine: Engine, look: Look
 
     var body: some View {
         switch block.type {
@@ -14,6 +14,7 @@ struct BlockView: View {
         case "chart": ChartBlock(b: block, data: data, eval: engine.eval, look: look)
         case "table": TableBlock(b: block, data: data, engine: engine, look: look)
         case "log": LogBlock(b: block, data: data, eval: engine.eval, look: look)
+        case "sessions": SessionsBlock(b: block, spotter: spotter, data: data, engine: engine, look: look)
         default: Section(title: block.title, look: look) { EmptyView() }
         }
     }
@@ -266,5 +267,110 @@ struct LogBlock: View {
         if let c = x["cls"]?.string { return Value.tone[c] }
         for (re, c) in b["colors"]?.object ?? [] where text.range(of: re, options: [.regularExpression, .caseInsensitive]) != nil { return c.string.flatMap { Value.tone[$0] } }
         return nil
+    }
+}
+
+// MARK: - sessions
+
+/// Coding agent sessions in three groups: Needs you (Deny and Allow where the agent's hook is waiting), Working, Recent.
+/// Reads `spotter hook` session files (`asked`, `started`, `ended` as times) and the older plugin rows (`waiting_s`…).
+struct SessionsBlock: View {
+    let b: Spotter.Block, spotter: String, data: JSON?, engine: Engine, look: Look
+    var body: some View {
+        let rows = (b["rows"] != nil ? engine.eval.value(b["rows"], data: data) : data?.array != nil ? data : engine.eval.value(.string("sessions"), data: data))?.array
+        let need = rows?.filter { $0["status"]?.string == "needs_you" } ?? [], work = rows?.filter { $0["status"]?.string == "working" } ?? []
+        let rest = (rows ?? []).filter { !["needs_you", "working"].contains($0["status"]?.string ?? "") }
+            .sorted { ($0["last"]?.number ?? 0) > ($1["last"]?.number ?? 0) }.prefix(4)
+        TimelineView(.periodic(from: .now, by: 1)) { t in
+            VStack(alignment: .leading, spacing: 14) {
+                if rows == nil { Nothing(text: "No sessions yet", look: look) }
+                else if rows!.isEmpty { Nothing(text: "No sessions right now. Start your coding agent and it shows up here.", look: look) }
+                if !need.isEmpty {
+                    Section(title: "Needs you", aside: "\(need.count)", look: look) {
+                        ForEach(need.indices, id: \.self) { i in Need(r: need[i], now: t.date, spotter: spotter, engine: engine, look: look) }
+                    }
+                }
+                if !work.isEmpty {
+                    Section(title: "Working", aside: "\(work.count)", look: look) {
+                        ForEach(work.indices, id: \.self) { i in Line(r: work[i], now: t.date, look: look) }
+                    }
+                }
+                if !rest.isEmpty {
+                    Section(title: "Recent", look: look) {
+                        ForEach(Array(rest.enumerated()), id: \.offset) { _, r in Line(r: r, now: t.date, look: look) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Seconds since a time field, or a ready count of seconds.
+    static func since(_ r: JSON, _ at: String, _ secs: String, _ now: Date) -> Double? {
+        if let s = r[secs]?.number { return s }
+        return r[at]?.number.map { now.timeIntervalSince1970 - $0 }
+    }
+
+    static func span(_ s: Double?) -> String {
+        guard let s, s.isFinite else { return "" }
+        return s < 60 ? "\(max(0, Int(s))) s" : s < 3600 ? "\(Int(s / 60)) min" : "\(Int(s / 3600)) h"
+    }
+
+    static let agentNames = ["claude-code": "Claude Code", "codex": "Codex", "gemini-cli": "Gemini CLI", "cursor": "Cursor", "copilot-cli": "Copilot CLI", "opencode": "OpenCode"]
+
+    static func who(_ r: JSON) -> String {
+        [r["project"]?.string, r["agent"]?.string.map { agentNames[$0] ?? $0 }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    struct Need: View {
+        let r: JSON, now: Date, spotter: String, engine: Engine, look: Look
+        var body: some View {
+            let rid = r["rid"]?.string, waiting = SessionsBlock.since(r, "asked", "waiting_s", now)
+            let open = rid != nil && (r["answer_by"]?.number.map { $0 > now.timeIntervalSince1970 } ?? true)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(SessionsBlock.who(r)).font(.system(size: 12.5, weight: .semibold))
+                    Spacer()
+                    Text("waiting \(SessionsBlock.span(waiting))").font(.system(size: 11)).foregroundStyle(look.warn).monospacedDigit()
+                }
+                if let ask = r["ask"]?.string { Text(ask).font(.system(size: 12)).foregroundStyle(look.fg2) }
+                if let cmd = r["cmd"]?.string, !cmd.isEmpty {
+                    Text(cmd).font(.system(size: 11.5, design: .monospaced)).lineLimit(3).truncationMode(.middle)
+                        .padding(.horizontal, 8).padding(.vertical, 6).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(look.surface, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                }
+                HStack(spacing: 6) {
+                    Spacer()
+                    if let rid, open {
+                        Pill("Deny", look: look) { engine.answer(rid: rid, allow: false, spotter: spotter) }
+                        Pill("Allow", look: look, primary: true) { engine.answer(rid: rid, allow: true, spotter: spotter) }
+                    } else {
+                        Text("Answer in the terminal").font(.system(size: 11.5)).foregroundStyle(look.fg3)
+                    }
+                }
+            }
+            .padding(10)
+            .background(look.warn.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+    }
+
+    struct Line: View {
+        let r: JSON, now: Date, look: Look
+        var body: some View {
+            let st = r["status"]?.string ?? "", working = st == "working"
+            let time = working ? SessionsBlock.since(r, "started", "elapsed_s", now) : SessionsBlock.since(r, "ended", "ended_s", now) ?? SessionsBlock.since(r, "last", "", now)
+            let files = r["files"]?.array?.count ?? 0
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().fill(look.tone(Value.tone[st])).frame(width: 6, height: 6).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(SessionsBlock.who(r)).font(.system(size: 12.5, weight: .medium))
+                    Text(r["action"]?.string ?? Value.human(st)).font(.system(size: 11.5)).foregroundStyle(look.fg3).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(working ? SessionsBlock.span(time) : time.map { SessionsBlock.span($0) + " ago" } ?? "").font(.system(size: 11)).foregroundStyle(look.fg3).monospacedDigit()
+                    if files > 0 { Text("\(files) file\(files == 1 ? "" : "s")").font(.system(size: 11)).foregroundStyle(look.fg3) }
+                }
+            }
+        }
     }
 }

@@ -47,6 +47,11 @@ import Testing
         #expect(odd.icon == "dot" && odd.parts == [.number("—")] && odd.dot)
     }
 
+    @Test func judging() {
+        #expect(Value.judge([1, 3, 2]) == .warn && Value.judge([3, 1, 2]) == .good && Value.judge([1, 2, 3]) == .best)
+        #expect(Value.judge([3, 2, 1], higher: false) == .best && Value.judge([2, 2]) == .best && Value.judge([3, 2, 2]) == nil && Value.judge([5]) == nil)
+    }
+
     @Test func figures() {
         #expect(Value.figure(.number(754), fmt: "mmss") == "12:34")
         #expect(Value.figure(.number(182400), fmt: "k") == "182.4k" && Value.figure(.number(2_500_000), fmt: "k") == "2.50M")

@@ -152,7 +152,7 @@ struct PopoverView: View {
                 let blocks = VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(s.blocks.enumerated()), id: \.offset) { i, b in
                         if i > 0 { look.line.frame(height: 0.5) }
-                        BlockView(block: b, data: s.data(engine.runner.readings[id], for: b), engine: engine, look: look)
+                        BlockView(block: b, spotter: id, data: s.data(engine.runner.readings[id], for: b), engine: engine, look: look)
                     }
                 }
                 if scrolls {

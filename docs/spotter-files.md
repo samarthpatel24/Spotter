@@ -380,12 +380,12 @@ so far; with a `baseline` it shows the change.
 
 ### sessions
 
-Coding agent sessions, grouped as **Needs you** (with Deny, Always allow and Allow where the agent can wait for an
-answer), **Working** (expandable) and **Recent**. See [Coding agents](#coding-agents-native-app).
+Coding agent sessions, grouped as **Needs you** (with Deny and Allow where the agent can wait for an answer),
+**Working** and **Recent**. See [Coding agents](#coding-agents-native-app).
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
-| `rows` | value (list) | `"sessions"` | The sessions |
+| `rows` | value (list) | the data itself when it is a list, else `"sessions"` | The sessions |
 
 Each row may have: `project`, `branch`, `model`, `status` (`working`, `needs_you`, `done`, `idle`, `stopped`,
 `failed`), `tool`, `action`, `ask`, `cmd`, `waiting_s`, `elapsed_s`, `ended_s`, `context_pct`, `todo` (a list),
