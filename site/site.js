@@ -4,6 +4,9 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const ic=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>1-Math.pow(1-t,3);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLS=()=>innerWidth<760?5:10;   // the hero wall's columns, half of the outer ones past each edge
+/* the one word a box says on the wall when its rule fires (the card keeps the full line), as a menu bar item peeks */
+const PEEK={'Slow: 912 ms':'Slow','Build failed':'Failed','Rolled back':'Rollback','Reply from Sam':'Reply','Job finished':'Finished','New record':'Record','Almost full':'90% full'};
 const C={warn:['var(--warn)','#ffcc00'],bad:['var(--bad)','#ff3b30'],best:['var(--best)','#bf5af2'],good:['var(--good)','#28c840'],run:['var(--run)','#0a84ff']};
 const S=[['globe','API','182 ms','Slow: 912 ms','warn'],['branch','CI','3:12','Build failed','bad'],['agent','Claude','2','Needs you','warn'],['chart','Train','62%','New best','best'],
  ['bolt','Deploy','Live','Rolled back','bad'],['mail','Inbox','3','Reply from Sam','run'],['check','Today','3/5','All done','good'],['run','Jobs','2','Job finished','good'],
@@ -14,7 +17,7 @@ const pillHTML=s=>`${ic(s[0])}<span class="nm">${s[1]}</span><span>${s[2]}</span
 const order=(n,len,cols)=>{const a=[];for(let i=0;i<n;i++){const x=Math.sin(i*12.9898+1)*43758.5453;let k=Math.floor((x-Math.floor(x))*len);while(k===a[i-1]||k===a[i-cols])k=(k+1)%len;a.push(k)}return a};
 const rowsFor=(band,h)=>Math.ceil(Math.max(screen.height,innerHeight)*band/h)+1;   // enough rows for the tallest window this screen allows
 const fitRows=(w,ps,cols,h)=>{const n=cols*Math.max(1,Math.floor((w.clientHeight+10)/h));ps.forEach((p,i)=>p.hidden=i>=n)};   // show only whole rows that fit the band
-const fill=(w,n=32)=>{const o=order(n,S.length,innerWidth<760?4:8);w.innerHTML=Array.from({length:n},(_,i)=>{const k=o[i];return`<button type="button" class="pill" data-i="${k}" aria-label="${S[k][1]}: ${S[k][2]}">${pillHTML(S[k])}</button>`}).join('');return $$('.pill',w)};
+const fill=(w,n=32)=>{const o=order(n,S.length,COLS());w.innerHTML=Array.from({length:n},(_,i)=>{const k=o[i];return`<button type="button" class="pill" data-i="${k}" aria-label="${S[k][1]}: ${S[k][2]}">${pillHTML(S[k])}</button>`}).join('');return $$('.pill',w)};
 const TILE={warn:'#ff9f0a',bad:'#ff3b30',best:'#bf5af2',good:'#28c840',run:'#0a84ff'};
 const D=[
  {t:'API health',sub:'api.acme.dev/health · every 30 s',fig:'912 ms',fl:'Latency · your limit is 800 ms',h:[180,176,190,185,182,201,240,420,760,912],rows:[['Uptime','99.98%'],['Errors','3 in 5 min'],['Region','iad1']],act:['Mute 1 h','Open dashboard'],rule:{when:'latency_ms',above:800,for:'2m',say:'Slow: {value} ms'},tl:[['14:00','182 ms, steady'],['14:03','Latency climbs past 800 ms'],['14:05','Held for 2 min, so it calls'],['14:05','Hop, amber tint, “Slow: 912 ms”']]},
@@ -68,7 +71,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.rp .acts button
  if(ACT[a])return ACT[a](rp);
  $('.acts',rp).outerHTML=`<div class="done">Opens ${a.replace(/^Open /,'')} in your browser.</div>`});
 /* the wall: spotlight + the nearest box comes to the cursor */
-function wall(h,onPick){const w=$('.wall',h),ps=fill(w,(innerWidth<760?4:8)*rowsFor(.76,52));let rects=[];
+function wall(h,onPick){const w=$('.wall',h),ps=fill(w,(COLS())*rowsFor(.76,52));let rects=[];
  const cache=()=>{const hr=h.getBoundingClientRect();rects=ps.map(p=>{const r=p.getBoundingClientRect();return[r.left-hr.left+r.width/2-(+p.dataset.tx||0),r.top-hr.top+r.height/2-(+p.dataset.ty||0)]})};
  const set=(p,x,y)=>{p.dataset.tx=x;p.dataset.ty=y;p.style.translate=`${x}px ${y}px`};
  h.addEventListener('pointerenter',cache);
@@ -96,7 +99,7 @@ const fileHTML=i=>{const s=S[i],d=D[i],ag=!!d.code;
 const own=(rp,onAnswer)=>{$$('button[data-a]',rp).forEach(b=>{const a=b.dataset.a;b.removeAttribute('data-a');b.dataset.b=a;b.onclick=e=>{e.stopPropagation();const d=rp.querySelector('.done');if(d)d.textContent=a==='Deny'?'Denied. It was told not to run it.':'Allowed. Claude is running pytest.';onAnswer?.(a)}});
   rp.insertAdjacentHTML('beforeend','<div class="done">Allowed. Claude is running pytest.</div>')};
 const hop=b=>{b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')};
-const fall=(all,p)=>{const ps=all.filter(q=>!q.hidden);ps.forEach((q,i)=>{const cols=innerWidth<760?4:8,rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.3/Math.max(1,rows-1)-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''})};
+const fall=(all,p)=>{const ps=all.filter(q=>!q.hidden);ps.forEach((q,i)=>{const cols=COLS(),rows=Math.ceil(ps.length/cols),row=rows-1-Math.floor(i/cols),t=ease(clamp((p-row*.3/Math.max(1,rows-1)-(i%cols)*.01)/.4));q.style.transform=t?`translateY(${t*70}px) rotate(${t*((i%2)?4:-4)}deg)`:'';q.style.opacity=1-t;q.style.visibility=t>.99?'hidden':''})};
 
 /* an overlay that grows out of the clicked box; any click closes it except on a button */
 const openOver=(h,p,html,after,user)=>{h._open=1;h.classList.add('open');const o=document.createElement('div');o.className='ov';o.setAttribute('role','dialog');o.setAttribute('aria-label',p.getAttribute('aria-label'));o.innerHTML=html;h.append(o);
@@ -152,6 +155,23 @@ let s=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={}
 const atTop=()=>s<8;
 
 /* hero: a click opens the story and the card can flip to its file; left alone, it plays by itself */
+/* boxes that spoke up on the wall, and when (the autoplay likes to open one that just did) */
+const fired=new Map();
+/* a box speaks up (F2): it takes its tone, its figure crossfades to its word, and two rings spread out from it on the wall's
+   own layer (the box clips), so nothing is laid out again; after a few seconds it goes back the same way. A word with no room
+   beside the name drops the name; with no room at all (phones) the box keeps only its icon, in its tone */
+const speak=(p,i)=>{const s=S[i],v=p.lastElementChild,was=v.textContent,c=TILE[s[4]],life=3600+Math.random()*1400,w=p.parentNode;
+ const fade=(t,after)=>{v.animate([{opacity:1},{opacity:0},{opacity:1}],{duration:reduce?1:500});setTimeout(()=>{v.textContent=t;after?.()},reduce?0:250)};
+ const fit=()=>{const over=()=>p.scrollWidth>p.clientWidth+1;p.classList.toggle('tight',over());p.classList.toggle('tighter',over())};
+ p.style.setProperty('--tile',c);p.classList.add('fire');fired.set(p,performance.now());fade(PEEK[s[3]]??s[3],fit);
+ if(!reduce)for(const d of [0,420]){const r=document.createElement('span');r.className='ring';
+   r.style.cssText=`left:${p.offsetLeft-1}px;top:${p.offsetTop-1}px;width:${p.offsetWidth+2}px;height:${p.offsetHeight+2}px;--tile:${c}`;w.append(r);
+   r.animate([{opacity:.75,transform:'scale(1)'},{opacity:0,transform:'scale(1.35,1.9)'}],{duration:1100,delay:d,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>r.remove()}
+ setTimeout(()=>{p.classList.remove('fire');fade(was,()=>p.classList.remove('tight','tighter'))},life);return life};
+/* keeps three or four boxes speaking at once on a wall while `on()` holds; `ok(box)` says where one may speak */
+const chatter=(boxes,on,ok)=>{const live=new Set();setInterval(()=>{if(document.hidden||!on()||live.size>=3+(Math.random()<.5)||Math.random()>.45)return;
+  const c=boxes().filter(p=>!live.has(p)&&!p.hidden&&ok(p));if(!c.length)return;const p=c[Math.floor(Math.random()*c.length)];live.add(p);
+  setTimeout(()=>live.delete(p),speak(p,+p.dataset.i)+700)},420)};
 const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources','bar','blocks','alerts'];
   const later=(fn,ms)=>tm.push(setTimeout(fn,ms)),stop=()=>{tm.forEach(clearTimeout);tm=[]},arm=ms=>{stop();if(!reduce)later(cycle,ms)};
   const pick=(p,user)=>{const i=+p.dataset.i,d=D[i],t=TILE[S[i][4]];
@@ -168,7 +188,9 @@ const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources'
     if($('.wall',stage).contains(document.activeElement)){later(cycle,6600);return}   // a keyboard visitor is on a box: don't take their focus
     if(stage._open){heroClose?.();later(cycle,600);return}
     const vis=ps.filter(p=>!p.hidden);
-    let k;do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
+    const recent=[...fired].filter(([p,t])=>performance.now()-t<7000&&!p.hidden&&ps.indexOf(p)!==last).map(([p])=>p);
+    let k;if(recent.length&&Math.random()<.65)k=ps.indexOf(recent.at(-1));   // most often, the box that just spoke up
+    else do k=ps.indexOf(vis[Math.floor(Math.random()*vis.length)]);while(k===last&&vis.length>1);last=k;pick(ps[k]);const ov=$$('.ov',stage).at(-1);
     /* three kinds of play: flip to the file and light one part of it (any card); press an action that does something in Spotter
        (Re-run, Allow, Mute); or replay a card's moment (cards with a history). A card that can't act or replay always flips */
     const ci=+ps[k].dataset.i,real=D[ci].act.find(a=>ACT[a]&&a!=='Deny'),can=real?'act':D[ci].h&&D[ci].rule.offline==null?'watch':'';
@@ -177,15 +199,20 @@ const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources'
       later(()=>{$$('.file .ln',ov).forEach(l=>l.classList.toggle('hlt',l.dataset.sec===sec));$('.flip',ov).classList.add('back')},1500);
       later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre);if(!ls.length)return;const pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
         pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2100);
-      later(()=>heroClose(),3800);later(cycle,5400)}
+      later(()=>heroClose(),3800);later(cycle,6600)}   // 2.8 s of quiet wall between one card closing and the next opening
     else if(mode==='act'){later(()=>{const b=$$('.rp .acts button[data-a]',ov).find(x=>x.dataset.a===real);if(!b)return;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');b.click()},240)},1700);
-      later(()=>heroClose(),4900);later(cycle,6500)}
-    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),4900);later(cycle,6500)}};
+      later(()=>heroClose(),4900);later(cycle,7700)}
+    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),4900);later(cycle,7700)}};
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});
   return{ps,wake:()=>arm(800),stop,start:()=>arm(3500)};
 })();
+
+/* the hero wall: three or four boxes speak up at a time, never under the headline or in the faded edges; it goes on while the
+   visitor moves the pointer, and stops while a card is open or the page is scrolled away */
+chatter(()=>hero.ps,()=>atTop()&&!stage._open,p=>{if(p.classList.contains('hot'))return false;const r=p.getBoundingClientRect(),hr=hl.getBoundingClientRect(),cx=r.left+r.width/2;
+  return cx>innerWidth*.16&&cx<innerWidth*.84&&r.top>0&&r.bottom<innerHeight&&!(r.right>hr.left&&r.left<hr.right&&r.bottom>hr.top&&r.top<hr.bottom)});
 
 /* the desk scene: four notches, each plays one short change */
 const desk=mkDesk(box,()=>{cur={...cur,ok:true};desk.set(cur)});
@@ -194,7 +221,7 @@ const go=n=>{const from=cur.lat,to=P3[n].lat,t0=performance.now();cur={...P3[n],
   caps.forEach((c,i)=>c.classList.toggle('on',i===n-1));$$('b',steps).forEach((b,i)=>b.style.width=i<=n?'100%':'0');cancelAnimationFrame(raf);
   const tick=now=>{const q=reduce?1:ease(clamp((now-t0)/400));cur.lat=lerp(from,to,q);desk.set(cur);if(q<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)};
 
-const layout=()=>{vh=innerHeight;fitRows($('.wall',stage),hero.ps,innerWidth<760?4:8,52);const W=document.documentElement.clientWidth,narrow=W<900;   // tablets stack too: side by side the desk is too small to read
+const layout=()=>{vh=innerHeight;fitRows($('.wall',stage),hero.ps,COLS(),52);const W=document.documentElement.clientWidth,narrow=W<900;   // tablets stack too: side by side the desk is too small to read
   hl.style.fontSize='';hl.style.padding='0';fs0=parseFloat(getComputedStyle(hl).fontSize);w0=hl.getBoundingClientRect().width;hl.style.padding='';
   const x=narrow?Math.max(20,W*.05):Math.max(W*.05,40),dw=narrow?W-2*x:Math.min(Math.max(W*.5,W-2*x-616),(vh-130)*900/560,1200),dh=dw*560/900,colW=narrow?W-2*x:W-dw-2*x-56;
   L={W,x,fsE:Math.min(narrow?44:64,fs0*colW/w0)};stage.classList.remove('lean');Object.assign(capsEl.style,{left:x+'px',width:colW+'px'});capsEl.style.setProperty('--fs',L.fsE+'px');
@@ -289,8 +316,8 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 /* ---------- the close: the wall flies home, the logo's dot drops in as the full stop, the command unrolls ---------- */
 {const sec=$('#close'),w=$('.cwall',sec),cc=$('.cc',sec),hh=$('.hh',sec),dot=$('.bigdot',hh),sub=$('.sub',sec),brew=$('.brew',sec),code=$('code',brew),gh=$('.gh',sec);
  const WP=[['globe','API','182 ms'],['branch','CI','3:12'],['agent','Claude','2'],['chart','Train','62%'],['bolt','Deploy','Live'],['mail','Inbox','3'],['check','Today','3/5'],['run','Jobs','2']];
- const cols=innerWidth<900?4:8,N=cols*rowsFor(.72,50);
- const o=order(N,WP.length,cols);w.innerHTML=Array.from({length:N},(_,i)=>{const p=WP[o[i]];return`<div class="cbx">${ic(p[0])}<span>${p[1]}</span><span>${p[2]}</span></div>`}).join('');const ps=$$('.cbx',w);
+ const cols=innerWidth<900?5:10,N=cols*rowsFor(.72,50);   // half of the outer columns run past each side, as on the hero wall
+ const o=order(N,WP.length,cols);w.innerHTML=Array.from({length:N},(_,i)=>{const p=WP[o[i]];return`<div class="cbx" data-i="${o[i]}">${ic(p[0])}<span>${p[1]}</span><span>${p[2]}</span></div>`}).join('');const ps=$$('.cbx',w);
  const fit=()=>fitRows(w,ps,cols,50);fit();addEventListener('resize',fit);
  hh.setAttribute('aria-label','Get Spotter');hh.firstChild.replaceWith(...[...'Get Spotter'].map(c=>{const s=document.createElement('span');s.className='ch';s.setAttribute('aria-hidden','true');s.innerHTML=c===' '?'&nbsp;':c;return s}));
  sub.innerHTML=sub.textContent.split(' ').map(x=>`<span class="wm2"><span class="wi">${x}</span></span>`).join(' ');
@@ -306,14 +333,72 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
  /* read every box first, then write: reading after each write forced a style pass per box on every move */
  sec.addEventListener('pointermove',e=>{const ls=ps.map(p=>{const b=p.getBoundingClientRect();return Math.max(0,1-Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY)/200).toFixed(2)});ps.forEach((p,i)=>p.style.setProperty('--l',ls[i]))},{passive:true});
  sec.addEventListener('pointerleave',()=>ps.forEach(p=>p.style.setProperty('--l',0)));
+ /* once every box has landed, three or four speak up at a time, as on the hero wall (not under the words in the middle) */
+ let landed=false;onScroll(()=>{const r=sec.getBoundingClientRect();landed=r.top<innerHeight*.2&&r.bottom>innerHeight*.8&&(reduce||clamp((innerHeight-r.top)/r.height)>.62)});
+ chatter(()=>ps,()=>landed,p=>{if(p.classList.contains('lit'))return false;const r=p.getBoundingClientRect(),cr=cc.getBoundingClientRect(),cx=r.left+r.width/2;
+   return cx>innerWidth*.16&&cx<innerWidth*.84&&!(r.right>cr.left-20&&r.left<cr.right+20&&r.bottom>cr.top-10&&r.top<cr.bottom+10)});
  /* Copy sends a green wave out from the button through the wall */
  $('button',brew).addEventListener('click',()=>{if(reduce)return;const b=brew.getBoundingClientRect();ps.forEach(p=>{const pr=p.getBoundingClientRect(),dd=Math.hypot(pr.left+pr.width/2-b.left-b.width/2,pr.top+pr.height/2-b.top-b.height/2);setTimeout(()=>{p.classList.add('lit');setTimeout(()=>p.classList.remove('lit'),520)},dd*1.1)})})}
+
+/* paging (wheel, trackpad, keys): a push has to build before the page moves on; full, the page glides the whole way to the
+   next stop and the rest of that push is spent, so a flick moves one section. While you push, the page leans toward where it
+   would go (a real scroll of up to 26 px, so the hand-off into the glide is seamless; ?lean=0 turns it off). Touch keeps the
+   settle below. Anything that scrolls on its own (a card, the looks band sideways) keeps its own scroll. */
+let pagedAt=0;
+if($('#anatomy')){const NEED=80,STEP=50,LEAN=new URLSearchParams(location.search).get('lean')==='0'?0:26;
+ const top=el=>el.getBoundingClientRect().top+scrollY,io=q=>q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;
+ /* the stops: where each scroll-driven change ends (the same ranges the settle below uses), the hero, the desk's steps, the
+    footer; a long stretch gets a stop every 0.85 screens, never inside a change, so nothing is skipped unread */
+ const stops=()=>{const vh=innerHeight,max=document.documentElement.scrollHeight-vh,s0=top(show),an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,cl=$('#close'),c0=top(cl),ag=top($('#agents')),band=$('#looks .lk'),head=top($('#looks .lk-head'));
+   const lk=top(band)+band.offsetHeight-head+88+16<=vh?head-88:top(band)-Math.max(0,(vh-band.offsetHeight)/2);
+   const zones=[[s0,s0+1.3*vh],[s0+4.3*vh,ag],[a0-.85*vh,a0],[a1-.6*vh,lk],[Math.max(c0-vh,lk),c0+cl.offsetHeight-vh]];
+   const fix=v=>Math.round(clamp(v,0,max)),p=[...new Set([...zones.map(z=>z[1]),s0,s0+2.3*vh,s0+3.3*vh,s0+4.3*vh,max].map(fix))].sort((x,y)=>x-y),out=[];
+   const inZone=x=>zones.some(([z0,z1])=>x>fix(z0)+4&&x<fix(z1)-4);
+   /* two stops within a quarter screen are one push's worth of nothing: keep the one that ends a change (the bottom always stays) */
+   inner.clear();deskA=fix(s0+1.3*vh);deskB=fix(s0+4.3*vh);
+   const ends=new Set([...zones.map(z=>fix(z[1])),max]);
+   for(const v of p){const last=out.at(-1);
+    if(last!=null&&v-last<vh*.25){if(ends.has(v)&&!ends.has(last))out[out.length-1]=v;else if(v===max)out.push(v);continue}
+    if(last!=null)for(let x=last+vh*.85;x<v-vh*.3;x+=vh*.85)if(!inZone(x)){out.push(Math.round(x));inner.add(Math.round(x))}out.push(v)}
+   return out};
+ /* a move within a section (between the desk's steps, or to a reading stop inside a long section) takes a lighter push and a
+    quicker glide than a move from one section to the next */
+ const inner=new Set();let deskA=0,deskB=0;
+ const within=(a,b)=>(a>=deskA-4&&b>=deskA-4&&a<=deskB+4&&b<=deskB+4)||inner.has(a)||inner.has(b);
+ const next=(y,dir)=>{const S=stops();return dir>0?S.find(v=>v>y+4):S.findLast(v=>v<y-4)};
+ let gl=0,gliding=false,base=null,acc=0,spent=false,quiet=0,lastAbs=0,low=Infinity,leanY=null,lr=0;
+ const glide=to=>{const chain=gliding;cancelAnimationFrame(gl);cancelAnimationFrame(lr);lr=0;leanY=null;const from=scrollY,d=to-from;base=to;if(Math.abs(d)<2)return;gliding=true;
+   const dur=reduce?0:within(from,to)?Math.min(650,Math.max(420,360+Math.abs(d)*.2)):Math.min(1200,Math.max(760,640+Math.abs(d)*.36)),t0=performance.now();
+   const f=now=>{const q=dur?clamp((now-t0)/dur):1;scrollTo(0,from+d*(chain?ease(q):io(q)));pagedAt=performance.now();if(q<1)gl=requestAnimationFrame(f);else gliding=false};gl=requestAnimationFrame(f)};
+ /* the lean eases toward its goal each frame */
+ const leanTo=goal=>{if(!LEAN||base==null||gliding)return;const step=()=>{const y=leanY??scrollY;leanY=Math.abs(goal-y)<.5?goal:y+(goal-y)*.25;scrollTo(0,leanY);lr=leanY!==goal?requestAnimationFrame(step):0;if(!lr)leanY=null};
+   cancelAnimationFrame(lr);lr=requestAnimationFrame(step)};
+ const release=()=>{acc=0;spent=false;lastAbs=0;low=Infinity;if(!gliding&&base!=null)leanTo(base)};
+ const ownScroll=(el,dy)=>{for(;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){const cs=getComputedStyle(el);
+   if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1&&(dy>0?el.scrollTop+el.clientHeight<el.scrollHeight-1:el.scrollTop>0))return true}return false};
+ addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||ownScroll(e.target,e.deltaY))return;
+  e.preventDefault();document.documentElement.style.scrollSnapType='none';pagedAt=performance.now();
+  const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*innerHeight:e.deltaY,abs=Math.abs(d);
+  /* a new gesture: after a quiet gap, or a stroke that grows again after its momentum tail died down */
+  /* momentum only ever falls: a stroke that rises again is a new swipe, even before the old one's tail has died */
+  if(spent)low=Math.min(low,abs);const fresh=spent&&abs>=Math.max(8,low*2)&&abs>lastAbs+3;lastAbs=abs;clearTimeout(quiet);quiet=setTimeout(release,160);
+  if(spent&&!fresh)return;if(spent){spent=false;acc=0;low=Infinity}
+  if(!acc&&!gliding){const S=stops(),y=scrollY,k=S.reduce((b,v)=>Math.abs(v-y)<Math.abs(b-y)?v:b,S[0]);base=Math.abs(k-y)<40?k:null}
+  if(acc&&Math.sign(d)!==Math.sign(acc))acc=0;   /* reversing starts over */
+  const to=next(base??scrollY,Math.sign(d));if(to==null){acc=0;return}   /* nothing further this way */
+  const need=within(base??scrollY,to)?STEP:NEED;acc+=d;const fill=clamp(Math.abs(acc)/need);leanTo(base==null?null:base+Math.sign(acc)*Math.pow(fill,.8)*LEAN);
+  if(Math.abs(acc)>=need){spent=true;acc=0;glide(to)}},{passive:false});
+ addEventListener('keydown',e=>{const t=e.target;if(e.metaKey||e.ctrlKey||e.altKey||t.closest?.('input,textarea,select,[contenteditable],.ov'))return;
+  const k=e.key,dir=['ArrowDown','PageDown'].includes(k)||(k===' '&&!e.shiftKey&&!t.closest?.('button,a'))?1:['ArrowUp','PageUp'].includes(k)||(k===' '&&e.shiftKey)?-1:0;
+  const end=k==='Home'?stops()[0]:k==='End'?stops().at(-1):null;if(!dir&&end==null)return;
+  e.preventDefault();document.documentElement.style.scrollSnapType='none';pagedAt=performance.now();
+  const to=end??next(base??scrollY,dir);if(to!=null)glide(to)})}
 
 /* settle: a scroll that stops part-way through a scroll-driven change finishes it in the direction you were going (or backs
    out if you only nudged it), and a section top that stops near the top of the window lines up. Free scrolling elsewhere. */
 if($('#anatomy')&&!reduce){let last=scrollY,t=0,held=false;
  const top=el=>el.getBoundingClientRect().top+scrollY,
-  settle=()=>{if(held)return;const y=scrollY,vh=innerHeight,an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,s0=top(show),cl=$("#close"),c0=top(cl),ag=top($('#agents')),band=$('#looks .lk');
+  settle=()=>{if(held||performance.now()-pagedAt<1500)return;   /* paging has its own stops */const y=scrollY,vh=innerHeight,an=$('#anatomy'),a0=top(an),a1=a0+an.offsetHeight,s0=top(show),cl=$("#close"),c0=top(cl),ag=top($('#agents')),band=$('#looks .lk');
    /* the looks rest whole: heading just under the nav, band below it; a window too short for both shows the whole band instead */
    const head=top($('#looks .lk-head')),whole=top(band)+band.offsetHeight-head+88+16<=vh,lk=whole?head-88:top(band)-Math.max(0,(vh-band.offsetHeight)/2);
    const zones=[[s0,s0+1.3*vh],[s0+4.3*vh,ag],[a0-.85*vh,a0],[a1-.6*vh,lk],[Math.max(c0-vh,lk),c0+cl.offsetHeight-vh]],dir=Math.sign(y-last);let to=null;   // the ranges the scroll handlers above animate over; leaving the anatomy lands on the looks

@@ -31,10 +31,16 @@ svg{flex:none}
 .show{position:relative;height:530vh;height:530svh}
 .notch{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none}
-.wall{position:absolute;inset:12vh max(5vw,40px) 12vh;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
+/* the wall runs off both sides: ten columns with half of the outer ones past each edge, fading out, so it reads as endless */
+.wall{position:absolute;top:12vh;bottom:12vh;left:calc((90px - 100vw) / 18);right:calc((90px - 100vw) / 18);display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;align-content:center;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .pill{--l:0;position:relative;display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:0;border-radius:12px;background:color-mix(in srgb,#fff calc(var(--l)*100%),#f5f5f7);color:color-mix(in srgb,var(--ink) calc(var(--l)*100%),#b8b8bd);box-shadow:0 0 0 .5px color-mix(in srgb,var(--line) calc(var(--l)*100%),transparent),0 8px 20px -10px rgba(0,0,0,calc(var(--l)*.25));font:600 14px var(--sans);font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer;scale:calc(1 + var(--l)*.05);transition:translate .45s var(--ease)}
 .pill[hidden],.cbx[hidden]{display:none}.pill{will-change:transform,opacity}
 .pill svg{width:16px;height:16px}.pill .nm{font-weight:500;opacity:.8}
+/* a box whose rule just fired (F2): its tone and its word, two rings going out from it, then calm again */
+.pill.fire,.cbx.fire{background:color-mix(in srgb,var(--tile) 13%,#fff);color:color-mix(in srgb,var(--tile) 62%,#1d1d1f);box-shadow:0 0 0 1px color-mix(in srgb,var(--tile) 40%,transparent),0 10px 22px -12px rgba(0,0,0,.18);transition:background-color .5s,color .5s,box-shadow .5s}
+.pill.fire .nm{opacity:1}.pill.tight .nm,.cbx.tight span:first-of-type{display:none}:is(.pill,.cbx).tighter span:last-child{display:none}
+.ring{position:absolute;border-radius:13px;border:1.5px solid var(--tile);pointer-events:none;opacity:0;z-index:3}
 .pill.hot{--l:1;z-index:2;box-shadow:0 0 0 1.5px var(--accent),0 12px 24px -10px rgba(0,122,255,.4)}
 .pill:focus-visible{--l:1;outline-offset:2px}
 .hl{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;margin:0;white-space:nowrap;font:700 clamp(40px,6.4vw,108px)/1.02 var(--display);letter-spacing:-.04em;padding:40px 80px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.96) 55%,rgba(255,255,255,0));pointer-events:none;transition:opacity .35s,filter .35s}
@@ -143,7 +149,7 @@ svg{flex:none}
 .foot .wm{font-size:16px}
 
 @media (max-width:900px){.tell{grid-template-columns:min(460px,92vw)}.tell>div:last-child{display:none}.flip .inner,.rp{width:min(420px,92vw)}.flip .inner{width:min(460px,92vw)}.flip.c .inner{width:min(300px,92vw)}.flip.c.back .inner{width:min(420px,92vw)}}
-@media (max-width:760px){.wall{grid-template-columns:repeat(4,1fr);inset:14vh 16px}.pill .nm{display:none}.nav{gap:14px;padding-left:14px;font-size:13px}.nav .hide-s{display:none}.cp,.caps p{font-size:16px}}
+@media (max-width:760px){.wall{grid-template-columns:repeat(5,minmax(0,1fr));top:14vh;bottom:14vh;left:calc((40px - 100vw) / 8);right:calc((40px - 100vw) / 8)}.pill .nm{display:none}.nav{gap:14px;padding-left:14px;font-size:13px}.nav .hide-s{display:none}.cp,.caps p{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important;transition-duration:1ms!important}}
 .get>*{max-width:100%}
 .brew{min-width:0}.brew code{min-width:0}
@@ -225,7 +231,8 @@ svg{flex:none}
 .close{position:relative;height:130vh}
 .close .anchor{position:absolute;left:0;top:30vh;width:1px;height:1px}
 .cl-stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden;text-align:center}
-.cwall{position:absolute;inset:14vh max(5vw,24px) 14vh;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;align-content:center}
+.cwall{position:absolute;top:14vh;bottom:14vh;left:calc((90px - 100vw) / 18);right:calc((90px - 100vw) / 18);display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px;align-content:center;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .cbx{--l:0;display:flex;align-items:center;gap:7px;height:40px;padding:0 11px;border-radius:11px;background:color-mix(in srgb,#fff calc(var(--l)*100%),#f5f5f7);color:color-mix(in srgb,var(--ink) calc(var(--l)*100%),#c7c7cc);font:600 13px var(--sans);white-space:nowrap;overflow:hidden;opacity:0;will-change:transform}
 .cbx svg{width:15px;height:15px}
 .cbx.lit{transition:background-color .15s,box-shadow .15s;background:#e9f9ee;color:var(--good);box-shadow:0 0 0 1px rgba(40,200,64,.55)}
@@ -240,7 +247,7 @@ svg{flex:none}
 .close .gh{opacity:0}
 
 @media (max-width:900px){.ag-wrap{grid-template-columns:1fr;gap:28px}.an-in{grid-template-columns:minmax(0,1fr)}.pv{display:none}.file3{font-size:10.5px;padding:14px;overflow-x:auto}.note b{font-size:15px}
- .slide{padding:28px 20px 76px}.sh{grid-template-columns:1fr}.sh code{justify-self:start;font-size:12px}.trio3 figure:not(:nth-child(2)){display:none}.cwall{grid-template-columns:repeat(4,1fr)}}
+ .slide{padding:28px 20px 76px}.sh{grid-template-columns:1fr}.sh code{justify-self:start;font-size:12px}.trio3 figure:not(:nth-child(2)){display:none}.cwall{grid-template-columns:repeat(5,minmax(0,1fr));left:calc((40px - 100vw) / 8);right:calc((40px - 100vw) / 8)}}
 @media (prefers-reduced-motion:reduce){.an-in{opacity:1!important;translate:0!important}}
 
 /* anatomy: a log of what Spotter did, and a rail of the five parts, fill the room under the file */
