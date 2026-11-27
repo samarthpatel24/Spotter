@@ -199,14 +199,14 @@ const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources'
       later(()=>{$$('.file .ln',ov).forEach(l=>l.classList.toggle('hlt',l.dataset.sec===sec));$('.flip',ov).classList.add('back')},1500);
       later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre);if(!ls.length)return;const pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
         pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2100);
-      later(()=>heroClose(),3800);later(cycle,6600)}   // 2.8 s of quiet wall between one card closing and the next opening
+      later(()=>heroClose(),3800);later(cycle,8300)}   // 4.5 s of quiet wall between one card closing and the next opening
     else if(mode==='act'){later(()=>{const b=$$('.rp .acts button[data-a]',ov).find(x=>x.dataset.a===real);if(!b)return;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');b.click()},240)},1700);
-      later(()=>heroClose(),4900);later(cycle,7700)}
-    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),4900);later(cycle,7700)}};
+      later(()=>heroClose(),4900);later(cycle,9400)}
+    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),4900);later(cycle,9400)}};
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});
-  return{ps,wake:()=>arm(800),stop,start:()=>arm(3500)};
+  return{ps,wake:()=>arm(800),stop,start:()=>arm(5000)};   // the first card opens after 5 s of quiet
 })();
 
 /* the hero wall: three or four boxes speak up at a time, never under the headline or in the faded edges; it goes on while the
