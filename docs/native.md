@@ -42,8 +42,8 @@ its bundle id is `dev.spotter.native`, so it never shares preferences or menu ba
 
 | Phase | What | Done when |
 | --- | --- | --- |
-| N1 Core | Files, folder watching, sources (http, `file://` files and folders, approved commands), values and expressions, state, alerts, settings, agent sessions | Tested against real spotter files |
-| N2 Shell | Menu bar items, glass popovers, quick switcher, hotkeys, notifications, right-click menus, open at login | Your spotters live in the bar |
+| N1 Core (done) | Files, folder watching, sources (http, `file://` files and folders, approved commands), values and expressions, state, alerts, settings, agent sessions | Tested against real spotter files |
+| N2 Shell (done) | Menu bar items, glass popovers, quick switcher, hotkeys, notifications, right-click menus, open at login, approval prompts | Your spotters live in the bar |
 | N3 Agents | `spotter run` for background jobs, `spotter hook <agent>` for coding agents, and `spotter mcp` (read-only first; see [Agents](#agents-background-jobs-and-the-mcp)) | An agent can start a job, a session or a spotter and you see it in the bar |
 | N4 Blocks | All 13 block types (Swift Charts; web views only where a web page is the content) | Every template works |
 | N5 Window | Welcome, New spotter, Settings, Edit, file editor | Everything the current app does |

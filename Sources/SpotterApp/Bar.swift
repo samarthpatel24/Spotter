@@ -162,10 +162,14 @@ import SpotterCore
         let folder = menu.addItem(withTitle: "Open Spotters Folder", action: #selector(openFolder), keyEquivalent: "")
         folder.target = self
         menu.addItem(.separator())
+        let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
+        login.target = self
+        login.state = LoginItem.isOn ? .on : .off
         menu.addItem(withTitle: "Quit Spotter", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     @objc private func switcher() { onSwitcher?() }
+    @objc private func toggleLogin() { LoginItem.toggle() }
     @objc private func openFolder() { NSWorkspace.shared.open(engine.store.dir) }
 }
 

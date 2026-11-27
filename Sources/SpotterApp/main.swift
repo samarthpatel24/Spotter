@@ -8,6 +8,7 @@ import SpotterCore
     var popover: Popover!
     var switcher: Switcher!
     var keys: Keys!
+    var notifier: Notifier!
 
     func applicationDidFinishLaunching(_ note: Notification) {
         engine = Engine()
@@ -28,7 +29,13 @@ import SpotterCore
             self.keys.update(settings: self.engine.store.settings, spotters: self.engine.store.spotters)
             if let id = self.popover.openID, self.engine.store.spotter(id) == nil { self.popover.close() }
         }
-        engine.onFire = { [weak self] f in self?.bar.call(f) }
+        notifier = Notifier()
+        notifier.onOpen = { [weak self] id in self?.popover.open(id) }
+        engine.onFire = { [weak self] f in
+            guard let self else { return }
+            self.bar.call(f)
+            if f.show == .banner { self.notifier.post(spotter: f.spotter, title: self.engine.store.spotter(f.spotter)?.name ?? f.spotter, body: f.say) }
+        }
         bar.render()
         keys.update(settings: engine.store.settings, spotters: engine.store.spotters)
         // SPOTTER_OPEN=<id> or "switcher": open it at launch (checks)
