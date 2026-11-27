@@ -72,7 +72,9 @@ struct Appear: ViewModifier {
         p.setFrame(frameFor(size), display: true)
         p.makeKeyAndOrderFront(nil)
         DispatchQueue.main.async { presence.show() }  // after the first frame, so the spring has a start
-        if let dir = shotsDir { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [engine] in shootView(PopoverView(engine: engine, id: id, scrolls: false) { _ in }, to: dir, as: "pop-" + id) } }
+        if let dir = shotsDir {  // once open, and again once slow blocks (clips) have loaded
+            for t in [0.6, 6.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { [engine] in shootView(PopoverView(engine: engine, id: id, scrolls: false) { _ in }, to: dir, as: "pop-" + id) } }
+        }
         watchOutside()
     }
 

@@ -18,6 +18,10 @@ struct BlockView: View {
         case "timer": TimerBlock(b: block, spotter: spotter, local: engine.local, look: look)
         case "counter": CounterBlock(b: block, spotter: spotter, local: engine.local, look: look)
         case "checklist": ChecklistBlock(b: block, spotter: spotter, local: engine.local, look: look)
+        case "links": LinksBlock(b: block, look: look)
+        case "page": PageBlock(b: block, look: look)
+        case "clip": ClipBlock(b: block, look: look, shot: engine.clip(spotter + "/" + block.id))
+        case "webapp": WebAppBlock(b: block, look: look)
         default: Section(title: block.title, look: look) { EmptyView() }
         }
     }
@@ -34,7 +38,7 @@ struct Section<Content: View>: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(look.caps ? title.uppercased() : title).font(.system(size: 11.5, weight: .semibold)).tracking(look.caps ? 0.6 : 0).foregroundStyle(look.fg3)
                 Spacer()
-                if !aside.isEmpty { Text(aside).font(.system(size: 11)).foregroundStyle(look.fg3).monospacedDigit() }
+                if !aside.isEmpty { Text(aside).font(.system(size: 11)).foregroundStyle(look.fg3).monospacedDigit().lineLimit(1).truncationMode(.middle) }
             }
             content
         }

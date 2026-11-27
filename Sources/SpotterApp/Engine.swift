@@ -90,6 +90,15 @@ import SpotterCore
         }
     }
 
+    /// One snapshot holder per clip block, so a popover redraw keeps the picture it took.
+    @ObservationIgnored private var clips: [String: ClipShot] = [:]
+    func clip(_ key: String) -> ClipShot {
+        if let c = clips[key] { return c }
+        let c = ClipShot()
+        clips[key] = c
+        return c
+    }
+
     func isMuted(_ id: String, _ now: Date = Date()) -> Bool { (muted[id] ?? .distantPast) > now }
 
     /// nil unmutes.
