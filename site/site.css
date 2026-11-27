@@ -247,7 +247,9 @@ svg{flex:none}
 .cc::before{content:"";position:absolute;inset:-20px -40px;z-index:-1;border-radius:60px;background:radial-gradient(closest-side,#fff 70%,rgba(255,255,255,0));opacity:var(--halo,0)}
 .hh{font-size:clamp(48px,7vw,96px);letter-spacing:-.045em;line-height:1}
 .hh .ch{display:inline-block}
-.bigdot{display:inline-block;width:.2em;height:.2em;margin-left:.04em;border-radius:50%;background:#28c840;opacity:0;transform-origin:50% 100%}
+.bigdot{position:relative;display:inline-block;width:.2em;height:.2em;margin-left:.04em;border-radius:50%;background:#28c840;opacity:0;transform-origin:50% 100%}
+/* once it has landed it breathes like the nav's dot: live */
+.bigdot::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;opacity:0}.bigdot.live::after{animation:live 2.4s ease-in-out infinite}
 .sub{color:var(--ink3);font-size:18px;max-width:42ch}
 .wm2{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.12em;margin-bottom:-.12em}.wi{display:inline-block}
 .close .brew{overflow:hidden}

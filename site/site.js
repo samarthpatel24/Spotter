@@ -199,10 +199,10 @@ const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources'
       later(()=>{$$('.file .ln',ov).forEach(l=>l.classList.toggle('hlt',l.dataset.sec===sec));$('.flip',ov).classList.add('back')},1500);
       later(()=>{const pre=$('.file pre',ov),ls=$$('.hlt',pre);if(!ls.length)return;const pr=pre.getBoundingClientRect(),a=ls[0].getBoundingClientRect(),b=ls.at(-1).getBoundingClientRect();
         pre.scrollTo({top:pre.scrollTop+a.top-pr.top-(pre.clientHeight-(b.bottom-a.top))/2,behavior:'smooth'});setTimeout(()=>ls.forEach(l=>l.classList.add('ping')),335)},2100);
-      later(()=>heroClose(),3800);later(cycle,8300)}   // 4.5 s of quiet wall between one card closing and the next opening
+      later(()=>heroClose(),3500);later(cycle,8000)}   // 4.5 s of quiet wall between one card closing and the next opening
     else if(mode==='act'){later(()=>{const b=$$('.rp .acts button[data-a]',ov).find(x=>x.dataset.a===real);if(!b)return;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');b.click()},240)},1700);
-      later(()=>heroClose(),4900);later(cycle,9400)}
-    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),4900);later(cycle,9400)}};
+      later(()=>heroClose(),3900);later(cycle,8400)}   // closes about a second after the press shows its result
+    else{const run=replay($('.rp',ov),ci);later(run,1100);later(()=>heroClose(),3900);later(cycle,8400)}};
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});
@@ -334,7 +334,7 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
    ps.forEach((p,i)=>{if(p.hidden)return;const s=sched[i],t=clamp((q-s.s)/s.d);if(t<=0){p.style.opacity=0;return}const ex=ease(t),ey=back(t);p.style.opacity=Math.min(1,t*2.5);p.style.transform=t>=1?'':`translate(${(1-ex)*s.dx}px,${(1-ey)*s.dy}px) rotate(${(1-ex)*s.rot}deg)`});
    cc.style.setProperty('--halo',ease(win(q,.46,.72)).toFixed(3));   // the soft halo behind the words grows in with them
    chs.forEach((el,j)=>{const t=clamp((q-.5-j*.01)/.08);el.style.cssText=`opacity:${t};filter:blur(${(1-t)*8}px);transform:translateY(${(1-ease(t))*.25}em)`});
-   const d=win(q,.66,.78),sq=d>=1?Math.max(0,1-(q-.78)/.03):0;dot.style.opacity=d>0?1:0;dot.style.transform=`translateY(${(1-bounce(d))*-4}em) scale(${1+sq*.35},${1-sq*.3})`;
+   const d=win(q,.66,.78),sq=d>=1?Math.max(0,1-(q-.78)/.03):0;dot.style.opacity=d>0?1:0;dot.classList.toggle('live',d>=1&&!sq);dot.style.transform=`translateY(${(1-bounce(d))*-4}em) scale(${1+sq*.35},${1-sq*.3})`;
    swi.forEach((el,j)=>{el.style.transform=`translateY(${(1-ease(clamp((q-.76-j*.008)/.06)))*110}%)`});
    const u=win(q,.82,.94),eu=ease(u);brew.style.opacity=Math.min(1,u*5);brew.style.maxWidth=eu>=.999?'':(44+(fullW-44)*eu)+'px';code.style.opacity=win(q,.88,.95);gh.style.opacity=win(q,.94,.99)});
  /* read every box first, then write: reading after each write forced a style pass per box on every move */
