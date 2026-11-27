@@ -15,6 +15,9 @@ struct BlockView: View {
         case "table": TableBlock(b: block, data: data, engine: engine, look: look)
         case "log": LogBlock(b: block, data: data, eval: engine.eval, look: look)
         case "sessions": SessionsBlock(b: block, spotter: spotter, data: data, engine: engine, look: look)
+        case "timer": TimerBlock(b: block, spotter: spotter, local: engine.local, look: look)
+        case "counter": CounterBlock(b: block, spotter: spotter, local: engine.local, look: look)
+        case "checklist": ChecklistBlock(b: block, spotter: spotter, local: engine.local, look: look)
         default: Section(title: block.title, look: look) { EmptyView() }
         }
     }

@@ -13,6 +13,7 @@ import SpotterCore
 
     let store: SpotterStore
     let runner: SourceRunner
+    let local = LocalBlocks()
     /// By spotter id.
     private(set) var shown: [String: Shown] = [:]
     /// Muted until, by spotter id: alerts only tint. Kept in the app's preferences.
@@ -33,6 +34,10 @@ import SpotterCore
             guard let self else { return }
             for id in ch.changed.union(ch.removed) { self.alerts.reset(id) }
             self.runner.sync()
+        }
+        local.block = { [weak store] k in
+            let parts = k.split(separator: "/", maxSplits: 1).map(String.init)
+            return parts.count == 2 ? store?.spotter(parts[0])?.blocks.first { $0.id == parts[1] } : nil
         }
         store.watch()
         runner.start()
@@ -61,8 +66,8 @@ import SpotterCore
         var next: [String: Shown] = [:], fired: [Firing] = []
         for s in store.spotters {
             let r = runner.readings[s.id]
-            let st = s.state(fileError: store.errors[s.id], readings: r, eval: eval)
-            next[s.id] = Shown(state: st, bar: s.barItem(state: st, readings: r, eval: eval),
+            let st = s.state(fileError: store.errors[s.id], readings: r, eval: eval, timerRunning: local.running(s.id))
+            next[s.id] = Shown(state: st, bar: s.barItem(state: st, readings: r, eval: eval) { [local] b in local.barPart(s.id, b) },
                                subtitle: s.subtitle(placeholder: store.placeholders.contains(s.id), readings: r, eval: eval))
             guard store.errors[s.id] == nil else { continue }
             let d = s.data(r), calm = quiet || isMuted(s.id, now)
