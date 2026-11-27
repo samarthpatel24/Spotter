@@ -267,7 +267,15 @@ const onScroll=fn=>{let r=0;const go=()=>{r=0;fn()};addEventListener('scroll',()
 /* agents: a soft selection capsule glides to the row you point at and follows it as its detail opens */
 {const rows=$$('.ag-row'),ul=$('.ag-list'),hl=document.createElement('div');hl.className='ag-hl';hl.setAttribute('aria-hidden','true');ul.prepend(hl);
  const place=()=>{const r=$('.ag-row.on',ul);if(r){hl.style.transform=`translateY(${r.offsetTop}px)`;hl.style.height=r.offsetHeight+'px';ul.style.setProperty('--t',r.style.getPropertyValue('--c'))}};
- rows.forEach(r=>{const go=()=>{rows.forEach(x=>x.classList.toggle('on',x===r));place()};r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)});
+ const sl=$('.ag-head .slot'),per=$('.ag-head .per'),lk=$('.ag-lk'),
+  say=(r,down)=>{const n=$('.ag-n',r).textContent,o=sl.lastElementChild,e=document.createElement('span'),w0=sl.offsetWidth;e.textContent=n+'.';e.style.cssText=r.style.cssText;if(r.classList.contains('grad'))e.className='grad';
+   per.textContent=$('.ag-cap.allow',r)?'When it wants to run something, you Allow or Deny it from the menu bar.':'What it’s doing and when it’s done, right in the menu bar.';lk.textContent=n;
+   if(reduce){sl.replaceChildren(e);return}
+   const k=down?1:-1,ez='cubic-bezier(.16,1,.3,1)';o.classList.add('out');sl.append(e);
+   o.animate([{transform:'none',opacity:1},{transform:`translateY(${-70*k}%)`,opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}).onfinish=()=>o.remove();
+   e.animate([{transform:`translateY(${70*k}%)`,opacity:0},{transform:'none',opacity:1}],{duration:420,delay:120,easing:ez,fill:'backwards'});
+   sl.animate([{width:w0+'px'},{width:sl.offsetWidth+'px'}],{duration:420,easing:ez})};   /* down the list: the old name leaves upward and the new one rises from below; up the list: the reverse */
+ rows.forEach(r=>{const go=()=>{const was=rows.indexOf($('.ag-row.on',ul));if(rows.indexOf(r)===was)return;rows.forEach(x=>x.classList.toggle('on',x===r));place();say(r,rows.indexOf(r)>was)};r.addEventListener('pointerenter',go);r.addEventListener('focus',go);r.addEventListener('click',go)});
  new ResizeObserver(place).observe(ul);rows.forEach(r=>new ResizeObserver(place).observe(r));place()}
 
 /* ---------- anatomy: the page dims to black, then the file writes itself and its menu bar item follows ---------- */

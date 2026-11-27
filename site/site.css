@@ -160,6 +160,11 @@ svg{flex:none}
 .ag-wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:48px;align-items:center}
 .ag-head h2{font-size:clamp(36px,4.2vw,56px);letter-spacing:-.04em;line-height:1.04}
 .ag-head p{margin-top:16px;color:var(--ink3);font-size:18px;max-width:36ch}
+/* the heading names the agent you point at; it rolls the way you moved along the list */
+.ag-head .slot{position:relative;display:inline-block;vertical-align:bottom;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em;white-space:nowrap}
+.ag-head .slot>span{display:inline-block;color:var(--c)}.ag-head .slot>.grad{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ag-head .slot>.out{position:absolute;left:0;top:0}
+.ag-head .per{color:var(--ink2);min-height:3em}.ag-head .fine{margin-top:10px;font-size:15px}
 .more{display:inline-block;margin-top:18px;color:#0066cc;font-weight:500}.more:hover{text-decoration:underline;text-underline-offset:3px}
 .ag-list{position:relative;list-style:none;margin:0;padding:0}
 .ag-hl{position:absolute;left:-22px;right:-12px;top:0;z-index:0;border-radius:24px;background:color-mix(in srgb,var(--t,#000) 7%,transparent);pointer-events:none;transition:transform .55s var(--ease),height .55s var(--ease),background-color .55s}
