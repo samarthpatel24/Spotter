@@ -151,7 +151,7 @@ function mkDesk(box,onAnswer){
 
 /* ---------- the page ---------- */
 const stage=$('#stage'),show=$('#story'),nav=$('#nav'),hl=$('#hl'),per=$('.per',hl),cp=$('#cp'),box=$('#dkw'),capsEl=$('#caps'),caps=$$('.cap',capsEl),steps=$('#steps'),fd=$('#fd'),hint=$('.hint',stage);
-let s=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={},fs0=60,w0=1;
+let s=0,topAt=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={},fs0=60,w0=1;
 const atTop=()=>s<8;
 
 /* hero: a click opens the story and the card can flip to its file; left alone, it plays by itself */
@@ -206,12 +206,12 @@ const hero=(()=>{let tm=[],last=-1,lastMode='',lastSec='';const FOCUS=['sources'
   /* any pointer or key activity hands control to the visitor; it resumes after they go still */
   for(const ev of ['pointermove','pointerdown','keydown'])stage.addEventListener(ev,()=>{if(atTop())arm(6000)},{passive:true});
   document.addEventListener('mouseleave',()=>{if(atTop())arm(1135)});
-  return{ps,wake:()=>arm(800),stop,start:()=>arm(5000)};   // the first card opens after 5 s of quiet
+  return{ps,wake:()=>arm(5000),stop,start:()=>arm(5000)};   // the first card opens after 5 s of quiet, and again after coming back to the top
 })();
 
 /* the hero wall: three or four boxes speak up at a time, never under the headline or in the faded edges; it goes on while the
    visitor moves the pointer, and stops while a card is open or the page is scrolled away */
-chatter(()=>hero.ps,()=>atTop()&&!stage._open,p=>{if(p.classList.contains('hot'))return false;const r=p.getBoundingClientRect(),hr=hl.getBoundingClientRect(),cx=r.left+r.width/2;
+chatter(()=>hero.ps,()=>atTop()&&!stage._open&&performance.now()-topAt>2000,p=>{if(p.classList.contains('hot'))return false;const r=p.getBoundingClientRect(),hr=hl.getBoundingClientRect(),cx=r.left+r.width/2;
   return cx>innerWidth*.16&&cx<innerWidth*.84&&r.top>0&&r.bottom<innerHeight&&!(r.right>hr.left&&r.left<hr.right&&r.bottom>hr.top&&r.top<hr.bottom)});
 
 /* the desk scene: four notches, each plays one short change */
@@ -243,7 +243,7 @@ const frame=()=>{s=Math.max(0,-show.getBoundingClientRect().top);const p=clamp(s
   cp.style.top=hl.getBoundingClientRect().bottom-sr.top+16+'px';cp.style.setProperty('--o',clamp((p-.4)/.08));steps.classList.toggle('on',p>=.5);
   const n=s<1.05*vh?0:Math.min(3,Math.max(0,Math.round((s-1.3*vh)/vh)));if(n!==n0){n0=n;go(n)}
   if(!atTop()&&stage._open)heroClose?.(true);
-  if(atTop()!==wasTop){wasTop=atTop();wasTop?hero.wake():hero.stop()}};
+  if(atTop()!==wasTop){wasTop=atTop();wasTop?(topAt=performance.now(),hero.wake()):hero.stop()}};
 
 let fr=0;addEventListener('scroll',()=>{if(!fr)fr=requestAnimationFrame(()=>{fr=0;frame()})},{passive:true});
 addEventListener('resize',layout);layout();if(atTop())hero.start();
