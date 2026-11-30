@@ -95,8 +95,9 @@ each event to `spotter hook opencode`.
   applies. Agent-written files start with field paths and bounded transforms; `=` JavaScript needs your trust.
 - **Never over MCP:** agent approvals, WhatsApp previews, raw prompts.
 
-**The legacy Claude path** (`claude-plugin/`, read by the current app) logs whole hook payloads. It goes at cut-over;
-the plugin then calls `spotter hook claude-code` instead. Until then, prefer `spotter hook` in your settings.
+**The legacy Claude path** (`claude-plugin/`, read by the current app) appends a reduced copy of each event to
+`claude/events.jsonl` (no prompts, replies, tool output or file contents; private to you; cut to 800 lines past 2 MB).
+It goes at cut-over; the plugin then calls `spotter hook claude-code` instead.
 
 **Local sources are gated.** A `command`, or a `file://` outside `~/.config/spotter`, runs only after you approve it in
 the app (approvals live in the app's preferences, which no spotter file, agent or MCP call can write). Commands run

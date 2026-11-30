@@ -1,12 +1,31 @@
 #!/bin/sh
-# Spotter plugin hook for Claude Code (installed with /plugin, never written into your settings). Appends each event to events.jsonl. For a PermissionRequest it waits up to the seconds
-# in ./wait (default 20) for Allow or Deny from the Spotter menu bar, then exits so Claude Code asks as usual.
+# Spotter plugin hook for Claude Code (installed with /plugin, never written into your settings). Appends a reduced copy of
+# each event to events.jsonl: never your prompts, Claude's replies, tool output or file contents; a command's first 160
+# characters. Private to you (umask 077), and cut to its newest 800 lines once it passes 2 MB.
+# For a PermissionRequest it waits up to the seconds in ./wait (default 20) for Allow or Deny from the Spotter menu bar,
+# then exits so Claude Code asks as usual.
+umask 077
 D="$HOME/.config/spotter/claude"
+L="$D/events.jsonl"
 mkdir -p "$D/answers"
 : > "$D/seen"   # tells Spotter the plugin is installed
-IN=$(tr '\n' ' ')
+# what the menu bar shows, and nothing else
+R='{session_id,cwd,hook_event_name,model,tool_name,notification_type,message,tool_input}
+ | .tool_input |= (objects | {command,file_path,pattern,description,url,query,todos}
+   | .command |= (if type == "string" then .[0:160] else . end)
+   | .todos |= (if type == "array" then map({content,activeForm,status}) else . end)
+   | with_entries(select(.value != null)))
+ | with_entries(select(.value != null))'
+# once: logs written by earlier versions held whole events; keep their newest 800 lines, reduced the same way
+if mkdir "$D/.reduced" 2>/dev/null; then
+  chmod 700 "$D" "$D/answers"
+  [ -f "$L" ] && tail -n 800 "$L" | /usr/bin/jq -cR "fromjson? | .e |= ($R)" > "$L.tmp" && mv -f "$L.tmp" "$L"
+fi
+IN=$(cat)
 RID="$(date +%s)-$$"
-printf '{"ts":%s,"rid":"%s","e":%s}\n' "$(date +%s)" "$RID" "$IN" >> "$D/events.jsonl"
+printf '%s' "$IN" | /usr/bin/jq -c --argjson ts "$(date +%s)" --arg rid "$RID" "{ts: \$ts, rid: \$rid, e: ($R)}" >> "$L" 2>/dev/null
+# ponytail: an event appended between tail and mv is lost; fine for a status view
+[ "$(wc -c < "$L")" -gt 2000000 ] && tail -n 800 "$L" > "$L.tmp" && mv -f "$L.tmp" "$L"
 case "$IN" in *'"hook_event_name":"PermissionRequest"'*|*'"hook_event_name": "PermissionRequest"'*) ;; *) exit 0 ;; esac
 W=$(cat "$D/wait" 2>/dev/null || echo 20)
 i=0
