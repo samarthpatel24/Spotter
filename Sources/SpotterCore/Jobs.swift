@@ -13,16 +13,9 @@ public enum Jobs {
     static func file(_ id: String, in dir: URL) -> URL { dir.appending(path: id + ".json") }
     public static func log(_ id: String, in dir: URL = dir) -> URL { dir.appending(path: id + ".log") }
 
-    public static func read(_ id: String, in dir: URL = dir) -> JSON? {
-        (try? Data(contentsOf: file(id, in: dir))).flatMap { try? JSON.parse($0) }
-    }
-
-    /// Atomically, so Spotter never reads half a file, and readable only by you (a command's arguments can hold secrets).
-    static func write(_ j: JSON, _ id: String, in dir: URL) {
-        let url = file(id, in: dir), tmp = dir.appending(path: ".\(id).json.tmp")
-        guard FileManager.default.createFile(atPath: tmp.path, contents: Data(j.pretty().utf8), attributes: [.posixPermissions: 0o600]) else { return }
-        rename(tmp.path, url.path)
-    }
+    public static func read(_ id: String, in dir: URL = dir) -> JSON? { .load(file(id, in: dir)) }
+    /// Readable only by you: a command's arguments can hold secrets.
+    static func write(_ j: JSON, _ id: String, in dir: URL) { j.savePrivately(to: file(id, in: dir)) }
 
     static func update(_ id: String, in dir: URL, _ change: (inout JSON) -> Void) {
         guard var j = read(id, in: dir) else { return }

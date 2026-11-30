@@ -258,3 +258,15 @@ extension JSON {
         }
     }
 }
+
+extension JSON {
+    /// A JSON file, or nil if it's missing or bad.
+    static func load(_ url: URL) -> JSON? { (try? Data(contentsOf: url)).flatMap { try? JSON.parse($0) } }
+
+    /// Writes `.<name>.tmp` readable only by you, then renames it over the file, so a reader never sees half a file.
+    func savePrivately(to url: URL) {
+        let tmp = url.deletingLastPathComponent().appending(path: "." + url.lastPathComponent + ".tmp").path
+        guard FileManager.default.createFile(atPath: tmp, contents: Data(pretty().utf8), attributes: [.posixPermissions: 0o600]) else { return }
+        rename(tmp, url.path)
+    }
+}
