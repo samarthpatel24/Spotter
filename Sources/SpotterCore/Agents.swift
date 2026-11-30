@@ -5,7 +5,7 @@ import Foundation
 /// What differs between agents (event names, field names, how to answer a permission request) is data in `table`.
 ///
 /// Privacy: a session file holds a tool's name, a short action ("Editing list.ts"), file names, and for a permission
-/// request the first 160 characters of what it asks to run. Never prompts, tool output or file contents.
+/// request the first 160 characters of what it asks to run, obvious tokens hidden. Never prompts, tool output or file contents.
 public enum Agents {
     public static var dir: URL { SpotterStore.defaultDir.deletingLastPathComponent().appending(path: "agents") }
     /// How long a hook waits for Allow or Deny from Spotter before the agent asks in its own window.
@@ -33,19 +33,20 @@ public enum Agents {
     /// would ask the user (Claude Code's and Codex's PermissionRequest). Cursor's and Gemini CLI's before-tool hooks fire on
     /// every call, and Copilot CLI's permissionRequest fires before its own rules run (so also for calls it already
     /// allows): Spotter only watches those, or a wait would hold up routine calls. OpenCode hooks are JS plugins: not yet.
+    /// Claude Code's PermissionRequest replies, which Codex takes too.
+    static let allowReply = #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#
+    static let denyReply = #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Spotter menu bar"}}}"#
+
     public static let table: [String: Adapter] = [
         "claude-code": Adapter(
             events: ["SessionStart": .start, "UserPromptSubmit": .prompt, "PreToolUse": .tool, "PostToolUse": .toolDone,
                      "PermissionRequest": .ask, "Notification": .notify, "Stop": .stop, "SessionEnd": .end],
-            asking: ("notification_type", "permission_prompt"),
-            allow: #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#,
-            deny: #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Spotter menu bar"}}}"#),
+            asking: ("notification_type", "permission_prompt"), allow: allowReply, deny: denyReply),
         // https://developers.openai.com/codex/hooks: Claude Code's shapes
         "codex": Adapter(
             events: ["SessionStart": .start, "UserPromptSubmit": .prompt, "PreToolUse": .tool, "PostToolUse": .toolDone,
                      "PermissionRequest": .ask, "Stop": .stop, "SessionEnd": .end],
-            allow: #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#,
-            deny: #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Spotter menu bar"}}}"#),
+            allow: allowReply, deny: denyReply),
         // https://geminicli.com/docs/hooks/reference/
         "gemini-cli": Adapter(
             events: ["SessionStart": .start, "BeforeAgent": .prompt, "BeforeTool": .tool, "AfterTool": .toolDone,
@@ -80,7 +81,7 @@ public enum Agents {
         locked(id, in: dir) {
             if kind == .end { try? FileManager.default.removeItem(at: dir.appending(path: id + ".json")); return }
             var s = read(id, in: dir) ?? .object([("agent", .string(agent)), ("status", .string("idle")), ("started", now)])
-            if kind == .ask, a.allow != nil { rid = UUID().uuidString.lowercased() }
+            if kind == .ask, a.allow != nil, appRunning(in: dir) { rid = UUID().uuidString.lowercased() }
             reduce(&s, kind: kind, event: e, adapter: a, rid: rid, wait: wait)
             write(s, id, in: dir)
         }
@@ -133,7 +134,7 @@ public enum Agents {
         case .ask:
             s.set("status", .string("needs_you")); s.set("asked", now); s.set("tool", tool.map(JSON.string))
             s.set("ask", .string(asking(tool, input)))
-            s.set("cmd", .string(String((command(input) ?? path(input) ?? input?["url"]?.string ?? "").prefix(160))))
+            s.set("cmd", .string(String((command(input) ?? path(input) ?? input?["url"]?.string.map(hideTokens) ?? "").prefix(160))))
             s.set("rid", rid.map(JSON.string) ?? .null)
             s.set("answer_by", rid != nil ? .number(Date().timeIntervalSince1970 + wait) : nil)
         case .notify:
@@ -147,7 +148,18 @@ public enum Agents {
 
     // MARK: describing a tool call without its contents
 
-    static func command(_ i: JSON?) -> String? { i?["command"]?.string ?? i?["cmd"]?.string ?? i?["command"]?.array?.compactMap(\.string).joined(separator: " ") }
+    static func command(_ i: JSON?) -> String? {
+        (i?["command"]?.string ?? i?["cmd"]?.string ?? i?["command"]?.array?.compactMap(\.string).joined(separator: " ")).map(hideTokens)
+    }
+
+    /// `Bearer abc…`, `token=…`, `https://me:pw@…`, `sk-…`, `ghp_…`: the obvious secrets typed into a command become `•••`.
+    // ponytail: patterns only; a secret with no telltale shape still shows (first 160 characters). Upgrade: an entropy check.
+    static func hideTokens(_ c: String) -> String {
+        [(#"(?i)(bearer\s+|basic\s+|(?:token|password|passwd|secret|api[_-]?key|apikey)["']?\s*[=:]\s*["']?)[^\s"'&]+"#, "$1•••"),
+         (#"://[^/\s:@]+:[^/\s@]+@"#, "://•••@"),
+         (#"\b(sk-|ghp_|gho_|ghs_|github_pat_|glpat-|xox[abpr]-|AKIA)[A-Za-z0-9_\-]{8,}"#, "$1•••")]
+            .reduce(c) { $0.replacingOccurrences(of: $1.0, with: $1.1, options: .regularExpression) }
+    }
     static func path(_ i: JSON?) -> String? { i?["file_path"]?.string ?? i?["filePath"]?.string ?? i?["path"]?.string ?? i?["absolute_path"]?.string }
 
     /// "Running npm test", "Editing list.ts", "Searching for TODO": short, and never a file's contents.
@@ -203,14 +215,23 @@ public enum Agents {
         return String((agent + "-" + String(clean)).prefix(64))
     }
 
-    static func read(_ id: String, in dir: URL) -> JSON? {
-        (try? Data(contentsOf: dir.appending(path: id + ".json"))).flatMap { try? JSON.parse($0) }
+    static func read(_ id: String, in dir: URL) -> JSON? { .load(dir.appending(path: id + ".json")) }
+    static func write(_ j: JSON, _ id: String, in dir: URL) { j.savePrivately(to: dir.appending(path: id + ".json")) }
+
+    /// The app holds a lock on `.app.lock` while it runs (the system lets go when it quits or crashes), so a hook can
+    /// tell whether anyone could answer and not hold the agent up for nothing. Returns the descriptor; keep it open.
+    @discardableResult public static func holdAppLock(in dir: URL = dir) -> Int32 {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let fd = open(dir.appending(path: ".app.lock").path, O_CREAT | O_RDWR, 0o600)
+        if fd >= 0 { flock(fd, LOCK_SH) }
+        return fd
     }
 
-    static func write(_ j: JSON, _ id: String, in dir: URL) {
-        let tmp = dir.appending(path: ".\(id).json.tmp").path
-        guard FileManager.default.createFile(atPath: tmp, contents: Data(j.pretty().utf8), attributes: [.posixPermissions: 0o600]) else { return }
-        rename(tmp, dir.appending(path: id + ".json").path)
+    static func appRunning(in dir: URL) -> Bool {
+        let fd = open(dir.appending(path: ".app.lock").path, O_RDWR)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        return flock(fd, LOCK_EX | LOCK_NB) != 0
     }
 
     /// One hook at a time per session (agents run hooks for parallel tools at once).
@@ -227,7 +248,7 @@ public enum Agents {
         for sub in ["", "answers/"] {
             for n in (try? fm.contentsOfDirectory(atPath: dir.appending(path: sub).path)) ?? [] {
                 let p = dir.appending(path: sub + n).path
-                if let m = (try? fm.attributesOfItem(atPath: p))?[.modificationDate] as? Date, m < day, n != "answers" { try? fm.removeItem(atPath: p) }
+                if let m = (try? fm.attributesOfItem(atPath: p))?[.modificationDate] as? Date, m < day, n != "answers", n != ".app.lock" { try? fm.removeItem(atPath: p) }
             }
         }
     }

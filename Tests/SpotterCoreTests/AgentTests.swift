@@ -10,6 +10,7 @@ import Testing
 
     @Test func claudeCodeSessionFromStartToEnd() async throws {
         let dir = folder()
+        let app = Agents.holdAppLock(in: dir); defer { close(app) }  // Spotter is running
         _ = send(#"{"hook_event_name":"SessionStart",\#(base),"model":{"id":"claude-opus","display_name":"Opus"}}"#, dir)
         #expect(session(dir)?["status"]?.string == "idle" && session(dir)?["model"]?.string == "Opus" && session(dir)?["project"]?.string == "api-server")
         _ = send(#"{"hook_event_name":"UserPromptSubmit",\#(base),"prompt":"my secret prompt"}"#, dir)
@@ -39,6 +40,7 @@ import Testing
 
     @Test func unansweredRequestLetsTheAgentAskAndLateAnswersFail() throws {
         let dir = folder()
+        let app = Agents.holdAppLock(in: dir); defer { close(app) }  // Spotter is running
         #expect(send(#"{"hook_event_name":"PermissionRequest",\#(base),"tool_name":"Write","tool_input":{"file_path":"/x/a.md"}}"#, dir, wait: 0.3) == "")
         let s = try #require(session(dir))
         #expect(s["status"]?.string == "needs_you" && s["rid"] == .null && s["ask"]?.string == "Wants to edit a file")
@@ -49,6 +51,7 @@ import Testing
 
     @Test func otherAgentsMapOntoTheSameSession() async throws {
         let dir = folder()
+        let app = Agents.holdAppLock(in: dir); defer { close(app) }  // Spotter is running
         // Cursor: conversation_id, workspace_roots, camelCase events; watched, never blocked
         _ = Agents.hook(agent: "cursor", input: Data(#"{"hook_event_name":"preToolUse","conversation_id":"c9","workspace_roots":["/w/site"],"tool_name":"Shell","tool_input":{"command":"pnpm build"}}"#.utf8), in: dir)
         let c = try #require(Agents.read("cursor-c9", in: dir))
@@ -66,6 +69,23 @@ import Testing
         #expect(Agents.hook(agent: "gemini-cli", input: Data(#"{"hook_event_name":"BeforeTool","session_id":"g1","cwd":"/w/x","tool_name":"write_file","tool_input":{"file_path":"/w/x/a.py"}}"#.utf8), in: dir) == "")
         #expect(Agents.read("gemini-cli-g1", in: dir)?["action"]?.string == "Editing a.py")
         #expect(Agents.table.keys.sorted() == ["claude-code", "codex", "copilot-cli", "cursor", "gemini-cli"])
+    }
+
+    @Test func withSpotterClosedTheAgentAsksAtOnce() throws {
+        let dir = folder()
+        let t = Date()
+        #expect(send(#"{"hook_event_name":"PermissionRequest",\#(base),"tool_name":"Bash","tool_input":{"command":"ls"}}"#, dir, wait: 20) == "")
+        #expect(Date().timeIntervalSince(t) < 1)
+        #expect(session(dir)?["status"]?.string == "needs_you" && session(dir)?["rid"] == .null)
+        close(Agents.holdAppLock(in: dir))  // quit: the system lets go of the lock
+        #expect(!Agents.appRunning(in: dir))
+    }
+
+    @Test func obviousTokensAreHidden() {
+        #expect(Agents.hideTokens(#"curl -H "Authorization: Bearer abc.def" https://me:pw@x.io/?token=t0k&a=1"#)
+                == #"curl -H "Authorization: Bearer •••" https://•••@x.io/?token=•••&a=1"#)
+        #expect(Agents.hideTokens("OPENAI_API_KEY=sk-abcdefgh12345 gh auth login --with-token ghp_abcdefgh1234") == "OPENAI_API_KEY=••• gh auth login --with-token ghp_•••")
+        #expect(Agents.hideTokens("npm test -- --watch=false") == "npm test -- --watch=false")
     }
 
     @Test func notificationsAndUnknownInput() {

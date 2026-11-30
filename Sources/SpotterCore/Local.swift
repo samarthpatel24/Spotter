@@ -158,7 +158,8 @@ public enum Local {
 }
 
 /// What the user has allowed: commands (by `Local.approvalKey`) and files outside Spotter's folder (by real path).
-/// Kept in the app's own preferences, which spotter files, agents writing them, and the MCP can't touch.
+/// Kept in the app's own preferences, which spotter files and the MCP can't reach. An agent with a shell could still
+/// write them (`defaults write`), as it could edit any of your files; this guards against files, not against a shell.
 @MainActor public final class Approvals {
     private let defaults: UserDefaults
     private let key = "approved-local-sources"

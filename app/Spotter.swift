@@ -307,6 +307,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func applicationDidFinishLaunching(_ note: Notification) {
         App.shared = self
+        // the Claude Code hook waits for Allow or Deny only while this process is alive
+        try? FileManager.default.createDirectory(at: Claude.dir, withIntermediateDirectories: true)
+        try? String(getpid()).write(to: Claude.dir.appendingPathComponent("app.pid"), atomically: true, encoding: .utf8)
         // keep the page's timers running while no popover is open
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Spotters stay live")
 

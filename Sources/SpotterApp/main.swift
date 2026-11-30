@@ -11,6 +11,7 @@ import SpotterCore
     var notifier: Notifier!
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        Agents.holdAppLock()  // agent hooks wait for Allow or Deny only while this is held
         engine = Engine()
         bar = Bar(engine: engine)
         popover = Popover(engine: engine, bar: bar)

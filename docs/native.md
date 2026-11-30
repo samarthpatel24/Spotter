@@ -77,10 +77,12 @@ each event to `spotter hook opencode`.
 - **Reduced at ingestion:** the hook updates its session's file instead of appending to a shared log, so a busy session
   can't push a quiet one out, and files older than a day are removed on each run, even while Spotter is closed.
 - **Redacted at ingestion:** no prompts, tool output or file contents; a tool's name, a short action ("Editing
-  list.ts"), and for a permission request the first 160 characters of the command.
+  list.ts"), and for a permission request the first 160 characters of the command, with obvious tokens (`Bearer …`,
+  `token=…`, `sk-…`) shown as `•••`.
 - **Approvals:** only where the agent's hook can wait for an answer. Spotter reports Allow or Deny as done only after the
   hook claims the answer (both sides claim it with a rename). A request the hook stopped waiting on shows "answer in the
-  terminal". No "always allow".
+  terminal". No "always allow". The hook waits only while the app runs (it holds a lock on `agents/.app.lock`), so
+  with Spotter closed the agent asks at once.
 
 **The MCP server** (`spotter mcp`, stdio).
 - **Only after the Jobs and Agents views work in the native menu bar**, checked end to end: a job finishing, a lost
@@ -100,7 +102,7 @@ each event to `spotter hook opencode`.
 It goes at cut-over; the plugin then calls `spotter hook claude-code` instead.
 
 **Local sources are gated.** A `command`, or a `file://` outside `~/.config/spotter`, runs only after you approve it in
-the app (approvals live in the app's preferences, which no spotter file, agent or MCP call can write). Commands run
+the app (approvals live in the app's preferences, which no spotter file or MCP call can reach; an agent with a shell could, as it could edit any of your files). Commands run
 without a shell, with a minimal environment, 20 s and 1 MB limits; editing an approved script asks again.
 
 ## Lessons taken from SwiftBar
