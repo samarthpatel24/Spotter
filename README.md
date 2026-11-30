@@ -23,7 +23,7 @@ Build it yourself. You need Apple's free Command Line Tools (`xcode-select --ins
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && app/build.sh && open app/build/Spotter.app
 ```
 
-Homebrew (`brew install samarthpatel24/tap/spotter`) is coming when the repository goes public.
+Homebrew (`brew install samarthpatel24/tap/spotter`) is coming with the native app.
 
 ## A spotter is one file
 
