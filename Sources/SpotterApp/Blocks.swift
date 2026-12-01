@@ -122,8 +122,8 @@ struct ProgressBlock: View {
                     HStack(spacing: 12) {
                         Text(String(format: "%.1f%%", pc * 100)).fontWeight(.semibold).foregroundStyle(look.fg)
                         if let eta {
-                            Text("ETA ") + Text(Date().addingTimeInterval(eta * 60), format: .dateTime.hour().minute()).fontWeight(.semibold).foregroundColor(look.fg)
-                            Text("\(Int(eta.rounded()))").fontWeight(.semibold).foregroundColor(look.fg) + Text(" min left")
+                            Text("ETA \(Text(Date().addingTimeInterval(eta * 60), format: .dateTime.hour().minute()).fontWeight(.semibold).foregroundColor(look.fg))")
+                            Text("\(Text("\(Int(eta.rounded()))").fontWeight(.semibold).foregroundColor(look.fg)) min left")
                         }
                     }
                     .font(.system(size: 11.5)).foregroundStyle(look.fg3).monospacedDigit()
@@ -206,7 +206,7 @@ struct TableBlock: View {
                                 ForEach(acts.indices, id: \.self) { ai in
                                     let a = acts[ai], call = a["call"]?.string ?? "", rid = r["rid"]?.string
                                     if let rid, call == "allow" || call == "deny" {
-                                        Pill(a["label"]?.string ?? call, look: look, primary: a["primary"]?.bool == true) { engine.answer(rid: rid, allow: call == "allow", spotter: nil) }
+                                        Pill(call == "allow" ? "Allow" : "Deny", look: look, primary: a["primary"]?.bool == true) { engine.answer(rid: rid, allow: call == "allow", spotter: nil) }
                                     }
                                 }
                             }

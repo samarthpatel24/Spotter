@@ -84,6 +84,7 @@ extension Spotter {
         guard j.object != nil else { return "the file must hold one JSON object" }
         guard j["name"]?.string != nil else { return "\"name\" must be text" }
         guard let blocks = j["blocks"]?.array else { return "\"blocks\" must be a list" }
+        if let link = j["link"], !link.isNull, !isWeb(link.string) { return "\"link\" must start with http:// or https://" }
         var ids = Set<String>()
         for b in blocks {
             guard b.object != nil else { return "each block must be an object" }

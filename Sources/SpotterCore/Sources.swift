@@ -36,6 +36,7 @@ import Observation
     @ObservationIgnored public let approvals: Approvals
     @ObservationIgnored public var apps: [String: App] = [:]
     @ObservationIgnored let fetch: Fetch
+    @ObservationIgnored let minEvery: Double
     @ObservationIgnored private var known: [String: [Spotter.Source]] = [:]
     @ObservationIgnored private var due: [Key: Date] = [:]
     @ObservationIgnored private var busy: Set<Key> = []
@@ -51,7 +52,8 @@ import Observation
     nonisolated static let maxReply = 1 << 20
     nonisolated static let maxSeconds = 10.0
 
-    public init(store: SpotterStore, approvals: Approvals = Approvals(), fetch: @escaping Fetch = SourceRunner.http) {
+    public init(store: SpotterStore, approvals: Approvals = Approvals(), fetch: @escaping Fetch = SourceRunner.http, minEvery: Double = 1) {
+        self.minEvery = minEvery
         self.store = store
         self.approvals = approvals
         self.fetch = fetch
@@ -99,8 +101,8 @@ import Observation
 
     // MARK: timing
 
-    /// The source's `every`, else settings.json's.
-    func every(_ s: Spotter.Source) -> Double { Value.duration(s.every).flatMap { $0 > 0 ? $0 : nil } ?? store.settings.every }
+    /// The source's `every`, else settings.json's; never under `minEvery` (a second), so a file can't make Spotter poll nonstop.
+    func every(_ s: Spotter.Source) -> Double { max(minEvery, Value.duration(s.every).flatMap { $0 > 0 ? $0 : nil } ?? store.settings.every) }
 
     /// every, 2×, 4×… after repeated failures, up to 5 minutes (or `every`, if that is longer).
     static func delay(every: Double, failures: Int) -> Double {

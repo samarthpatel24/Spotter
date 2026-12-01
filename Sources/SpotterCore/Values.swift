@@ -84,6 +84,16 @@ public final class Evaluator {
         if let sym = dlsym(dlopen(nil, RTLD_NOW), "JSContextGroupSetExecutionTimeLimit") {
             unsafeBitCast(sym, to: SetLimit.self)(JSContextGetGroup(context.jsGlobalContextRef), Self.timeLimit, nil, nil)
         }
+        // every spotter's expressions share this context: frozen, so one file can't leave data in a global or a
+        // built-in for another to read
+        // ponytail: intrinsics not reachable from a global (a generator's prototype) stay writable; a context per spotter if that matters
+        context.evaluateScript("""
+            for (const k of Object.getOwnPropertyNames(globalThis)) {
+              const v = globalThis[k];
+              if (v && (typeof v === "object" || typeof v === "function")) { Object.freeze(v); if (v.prototype) Object.freeze(v.prototype) }
+            }
+            Object.freeze(globalThis)
+            """)
     }
 
     /// A value from a spotter file against the source data `d` and, in a table, the row `r`.

@@ -90,6 +90,13 @@ func fixtures() throws -> [(String, String)] {
         let e = Evaluator()
         #expect(e.value(.string("= typeof fetch + typeof require + typeof XMLHttpRequest"), data: nil) == .string("undefinedundefinedundefined"))
     }
+
+    @MainActor @Test func oneFileCantLeaveDataForAnother() {
+        let e = Evaluator(), secret = JSON.object([("k", .string("secret"))])
+        _ = e.value(.string("= (globalThis.x = d, Array.prototype.y = d, Object.prototype.z = d, 1)"), data: secret)
+        #expect(e.value(.string("= typeof globalThis.x + typeof [].y + typeof ({}).z"), data: nil) == .string("undefinedundefinedundefined"))
+        #expect(e.value(.string("= [3, 1, 2].sort().map(n => n * 2).join()"), data: nil) == .string("2,4,6"))  // data is still usable
+    }
 }
 
 @Suite struct CheckTests {
@@ -109,6 +116,8 @@ func fixtures() throws -> [(String, String)] {
         #expect(try c("[]") == "the file must hold one JSON object")
         #expect(try c(#"{"blocks":[]}"#) == #""name" must be text"#)
         #expect(try c(#"{"name":"A"}"#) == #""blocks" must be a list"#)
+        #expect(try c(#"{"name":"A","blocks":[],"link":"file:///Users/me/x.command"}"#) == #""link" must start with http:// or https://"#)
+        #expect(try c(#"{"name":"A","blocks":[],"link":"https://example.com"}"#) == nil)
         #expect(try c(#"{"name":"A","blocks":[{"type":"value"}]}"#) == #"every block needs an "id""#)
         #expect(try c(#"{"name":"A","blocks":[{"id":"x","type":"value"},{"id":"x","type":"log"}]}"#) == #"two blocks share the id "x""#)
         #expect(try c(#"{"name":"A","blocks":[{"id":"x","type":"gauge"}]}"#)?.hasPrefix(#""gauge" is not a block type"#) == true)

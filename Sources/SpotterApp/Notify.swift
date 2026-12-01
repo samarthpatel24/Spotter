@@ -7,6 +7,7 @@ import ServiceManagement
 @MainActor final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     var onOpen: ((String) -> Void)?
     private var asked = false
+    private var waiting: [UNNotificationRequest]?
 
     override init() {
         super.init()
@@ -19,10 +20,18 @@ import ServiceManagement
         c.body = body
         c.userInfo = ["id": id]
         let center = UNUserNotificationCenter.current()
-        let send = { center.add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil)) }
-        guard !asked else { return send() }
+        let r = UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil)
+        // banners that fire while the permission prompt is up wait for its answer instead of being dropped
+        if waiting != nil { waiting?.append(r); return }
+        guard !asked else { center.add(r); return }
         asked = true
-        center.requestAuthorization(options: [.alert, .sound]) { ok, _ in if ok { send() } }
+        waiting = [r]
+        Task {
+            let ok = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            let queued = waiting ?? []
+            waiting = nil
+            if ok { for q in queued { try? await center.add(q) } }
+        }
     }
 
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions {

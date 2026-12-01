@@ -246,7 +246,7 @@ struct Footer: View {
             }
             Spacer(minLength: 8)
             if spotter?.sources.isEmpty == false { Pill("Refresh", look: look, action: refresh) }
-            if let link = spotter?.link, let u = URL(string: link) { Pill("Open", look: look, primary: true) { NSWorkspace.shared.open(u) } }
+            if let u = webURL(spotter?.link) { Pill("Open", look: look, primary: true) { NSWorkspace.shared.open(u) } }
         }
         .padding(.top, 2)
     }

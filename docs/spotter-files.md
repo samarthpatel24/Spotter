@@ -102,7 +102,7 @@ changed on disk since it was read, so an edit in the app never overwrites newer 
 | `status` | object | none | Decides the status word (Live, Stale, Stopped…) and the dot in the bar. See [Status](#status) |
 | `hotkey` | shortcut | none | Opens this spotter from anywhere, like `"option+shift+t"`. See [Shortcuts](#shortcuts) |
 | `subtitle` | value | the source's address | The line under the name. With no source it reads "Saved on this Mac" |
-| `link` | URL | none | Adds an **Open** button to the popover's footer |
+| `link` | URL | none | Adds an **Open** button to the popover's footer. `http://` or `https://` only |
 
 ### The bar
 
