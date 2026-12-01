@@ -38,6 +38,31 @@ import Testing
         r.pause()
     }
 
+    @Test func secretsGoOnlyToHostsYouAllowed() async throws {
+        let dir = tempFolder(), root = dir.deletingLastPathComponent(), secrets = root.appending(path: "secrets.json")
+        try put(#"{"gh":"tok123"}"#, secrets)
+        try put(spotterFile(#""a":{"url":"https://api.github.com/x","headers":{"Authorization":"Bearer {secret:gh}","Accept":"json"}},"leak":{"url":"file://\#(secrets.path)"},"dir":{"url":"file://\#(root.path)"}"#), dir.appending(path: "t.json"))
+        let seen = Sent()
+        let r = SourceRunner(store: SpotterStore(dir: dir), approvals: approvals(), fetch: { req in await seen.add(req.allHTTPHeaderFields ?? [:]); return .object([]) })
+        r.start()
+        try await waitFor { r.reading("t", "a") != nil && r.reading("t", "leak") != nil && r.reading("t", "dir") != nil }
+        #expect(r.reading("t", "leak")?.error == "secrets.json can't be a source")
+        #expect(r.reading("t", "dir")?.data?.compact().contains("tok123") == false)  // a folder read skips it too
+        #expect(r.reading("t", "a")?.error?.hasPrefix("waiting for your OK") == true)
+        #expect(await seen.all.isEmpty)
+        #expect(r.pending.first?.value.what == #"send your secret "gh" to api.github.com"#)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: secrets.path)
+        r.approve(try #require(r.pending.keys.first))
+        try await waitFor { r.reading("t", "a")?.error?.contains("chmod 600") == true }
+        #expect(await seen.all.isEmpty)  // readable by others: refused, nothing sent
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: secrets.path)
+        r.refresh("t")
+        try await waitFor { r.reading("t", "a")?.data != nil }
+        let sent = await seen.all.last
+        #expect(sent?["Authorization"] == "Bearer tok123" && sent?["Accept"] == "json")
+        r.pause()
+    }
+
     @Test func commandsNeedOKAgainAfterTheScriptChanges() async throws {
         let dir = tempFolder()
         let sh = try script(#"echo '{"v":1}'"#, in: dir.deletingLastPathComponent())
@@ -109,4 +134,9 @@ import Testing
         #expect(try c(#"{"url":"file://relative.json"}"#)?.contains("file://~/data.json") == true)
         #expect(Local.path("file://~/a%20b.json") == NSHomeDirectory() + "/a b.json")
     }
+}
+
+actor Sent {
+    var all: [[String: String]] = []
+    func add(_ h: [String: String]) { all.append(h) }
 }

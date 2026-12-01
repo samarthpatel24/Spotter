@@ -19,13 +19,16 @@ public struct Spotter: Identifiable, Equatable, Sendable {
         public let key: String, url: String?, command: [String]?, every: String?
         /// For a .jsonl file: how many of the newest lines to read.
         public let lines: Int?
+        /// For a web url. `{secret:NAME}` in a value is filled from secrets.json, once you allow that secret for that host.
+        public var headers: [String: String] = [:]
     }
     /// In file order; the first one is the spotter's main source.
     public var sources: [Source] {
         (raw["sources"]?.object ?? []).compactMap { k, v in
             let url = v["url"]?.string, command = Spotter.argv(v["command"])
             guard url != nil || command != nil else { return nil }
-            return Source(key: k, url: url, command: command, every: v["every"]?.string, lines: v["lines"]?.number.map(Int.init))
+            return Source(key: k, url: url, command: command, every: v["every"]?.string, lines: v["lines"]?.number.map(Int.init),
+                          headers: Dictionary((v["headers"]?.object ?? []).compactMap { h, x in x.string.map { (h, $0) } }) { a, _ in a })
         }
     }
 
@@ -111,6 +114,10 @@ extension Spotter {
             }
             if url.hasPrefix("file://"), Local.path(url) == nil { return "source \"\(k)\": a file url looks like file://~/data.json or file:///Users/me/data.json" }
             if let n = s["lines"], (n.number ?? 0) < 1 { return "source \"\(k)\": \"lines\" must be a number of 1 or more" }
+            if let h = s["headers"] {
+                guard isWeb(url) else { return "source \"\(k)\": \"headers\" are only for http:// and https:// urls" }
+                guard let pairs = h.object, pairs.allSatisfy({ $0.1.string != nil }) else { return "source \"\(k)\": \"headers\" must map names to text, like {\"Authorization\": \"Bearer {secret:github}\"}" }
+            }
         }
         if let look = j["look"] {
             if let t = look["theme"]?.string, !looks.contains(t) { return "look.theme \"\(t)\" is not a look (use \(looks.joined(separator: ", ")))" }

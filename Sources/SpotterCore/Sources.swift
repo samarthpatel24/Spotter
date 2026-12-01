@@ -16,7 +16,7 @@ import Observation
         public var note: String?
         public var failures = 0
     }
-    public typealias Fetch = @Sendable (URL) async throws -> JSON
+    public typealias Fetch = @Sendable (URLRequest) async throws -> JSON
     /// An internal `app://<name>` source.
     public typealias App = @MainActor () async throws -> JSON
 
@@ -163,6 +163,7 @@ import Observation
         let url = s.url ?? ""
         if let p = Local.path(url) {
             let real = Local.real(p)
+            if real == Local.real(Local.secretsFile(store.dir).path) { throw SpotterStore.Failure(message: "secrets.json can't be a source") }
             if !Local.isInside(real, store.dir.deletingLastPathComponent().path) { try needOK("read:" + real, id, "read " + real) }
             let lines = s.lines
             let r = try await Task.detached { try Local.read(real, lines: lines) }.value
@@ -175,7 +176,24 @@ import Observation
             return try await app()
         }
         guard Spotter.isWeb(url), let u = URL(string: url) else { throw SpotterStore.Failure(message: "\(url) only runs in the web prototype") }
-        return try await fetch(u)
+        var req = URLRequest(url: u)
+        if !s.headers.isEmpty {
+            let host = u.host() ?? ""
+            var secrets: [String: String]?
+            for (name, value) in s.headers.sorted(by: { $0.key < $1.key }) {
+                var v = value
+                for m in value.matches(of: /\{secret:([A-Za-z0-9_.-]+)\}/) {
+                    let key = String(m.1)
+                    // a secret goes only to a host you allowed it for, so a file can't send your token elsewhere
+                    try needOK("secret:\(key)@\(host)", id, "send your secret \"\(key)\" to \(host)")
+                    if secrets == nil { secrets = try Local.secrets(store.dir) }
+                    guard let x = secrets?[key] else { throw SpotterStore.Failure(message: "no \"\(key)\" in secrets.json") }
+                    v = v.replacingOccurrences(of: String(m.0), with: x)
+                }
+                req.setValue(v, forHTTPHeaderField: name)
+            }
+        }
+        return try await fetch(req)
     }
 
     private func needOK(_ key: String, _ id: String, _ what: String) throws {
@@ -201,9 +219,11 @@ import Observation
 
     /// GET a JSON source: at most 1 MB, 10 s in all. A non-2xx status, or a reply with an "error" (as the web engine
     /// reads it), is a failure.
-    public static let http: Fetch = { url in
-        var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
-        r.setValue("Mozilla/5.0 (Macintosh) Spotter/0.1", forHTTPHeaderField: "User-Agent")
+    public static let http: Fetch = { req in
+        var r = req
+        r.cachePolicy = .reloadIgnoringLocalCacheData
+        r.timeoutInterval = 6
+        if r.value(forHTTPHeaderField: "User-Agent") == nil { r.setValue("Mozilla/5.0 (Macintosh) Spotter/0.1", forHTTPHeaderField: "User-Agent") }
         let req = r
         let data = try await withThrowingTaskGroup(of: Data.self) { g in
             g.addTask {

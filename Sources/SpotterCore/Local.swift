@@ -32,6 +32,19 @@ public enum Local {
         return path == f || path.hasPrefix(f.hasSuffix("/") ? f : f + "/")
     }
 
+    // MARK: secrets
+
+    /// `~/.config/spotter/secrets.json`: `{"github": "ghp_…"}`. Next to the spotters folder, private to you.
+    public static func secretsFile(_ spotters: URL) -> URL { spotters.deletingLastPathComponent().appending(path: "secrets.json") }
+
+    static func secrets(_ spotters: URL) throws -> [String: String] {
+        let f = secretsFile(spotters)
+        guard let a = try? FileManager.default.attributesOfItem(atPath: f.path) else { throw SpotterStore.Failure(message: "no secrets.json next to the spotters folder") }
+        guard (a[.posixPermissions] as? Int ?? 0o777) & 0o077 == 0 else { throw SpotterStore.Failure(message: "secrets.json must be private to you: chmod 600 \(f.path)") }
+        guard case let .object(pairs)? = try? readFile(f.path, lines: nil) else { throw SpotterStore.Failure(message: "secrets.json must hold one JSON object of names to text") }
+        return Dictionary(pairs.compactMap { k, v in v.string.map { (k, $0) } }) { a, _ in a }
+    }
+
     // MARK: files
 
     /// A folder gives at most this many files, and this many bytes in all: the newest first.
@@ -49,7 +62,7 @@ public enum Local {
         let fm = FileManager.default, folder = real(path)
         let files: [(name: String, size: Int, date: Date)] = ((try? fm.contentsOfDirectory(atPath: folder)) ?? []).compactMap { name in
             let child = folder + "/" + name, a = try? fm.attributesOfItem(atPath: child)  // links are not followed
-            guard name.hasSuffix(".json"), !name.hasPrefix("."), a?[.type] as? FileAttributeType == .typeRegular, real(child) == child,
+            guard name.hasSuffix(".json"), !name.hasPrefix("."), name != "secrets.json", a?[.type] as? FileAttributeType == .typeRegular, real(child) == child,
                   let size = a?[.size] as? Int, size <= maxBytes else { return nil }
             return (name, size, a?[.modificationDate] as? Date ?? .distantPast)
         }

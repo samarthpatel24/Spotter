@@ -43,7 +43,7 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         try put(spotterFile(#""a":{"url":"http://t/ok","every":"0.1s"},"b":{"url":"http://t/down","every":"0.1s"},"c":{"url":"http://t/ok?c"}"#), dir.appending(path: "t.json"))
         try put(#"{"every":"10s"}"#, dir.deletingLastPathComponent().appending(path: "settings.json"))
         let web = FakeWeb()
-        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0) }, minEvery: 0)
+        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0.url!) }, minEvery: 0)
         r.start()
         try await Task.sleep(for: .milliseconds(1000))
         r.pause()
@@ -68,7 +68,7 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         let dir = tempFolder()
         try put(spotterFile((1...8).map { #""s\#($0)":{"url":"http://t/slow?\#($0)","every":"5s"}"# }.joined(separator: ",")), dir.appending(path: "t.json"))
         let web = FakeWeb()
-        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0) }, minEvery: 0)
+        let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0.url!) }, minEvery: 0)
         r.start()
         try await Task.sleep(for: .milliseconds(900))  // two rounds of 300 ms
         r.pause()
@@ -80,7 +80,7 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         let dir = tempFolder()
         try put(spotterFile(#""a":{"url":"http://t/slow","every":"5s"}"#), dir.appending(path: "t.json"))
         let store = SpotterStore(dir: dir), web = FakeWeb()
-        let r = SourceRunner(store: store, fetch: { try await web.hit($0) }, minEvery: 0)
+        let r = SourceRunner(store: store, fetch: { try await web.hit($0.url!) }, minEvery: 0)
         r.start()
         try await Task.sleep(for: .milliseconds(100))  // the slow run is out
         try put(spotterFile(#""a":{"url":"http://t/ok","every":"5s"}"#), dir.appending(path: "t.json"))

@@ -205,6 +205,7 @@ decides the status, and blocks read it unless they name another with `from`.
 | `command` | text or list | none | A program to run on this Mac that prints JSON (native app). Use `url` or `command`, not both |
 | `every` | duration | settings `every` (5 s) | How often to check it |
 | `lines` | number, 1 or more | all | For a `.jsonl` file: how many of the newest lines to read |
+| `headers` | object | none | For a web `url` (native app): headers to send, like `{"Authorization": "Bearer {secret:github}"}` |
 
 | Kind | Example | What it reads |
 |---|---|---|
@@ -225,6 +226,24 @@ How each kind is run:
 | Command environment | Only `PATH`, `HOME`, `LANG`, `USER`, `LOGNAME`, `TMPDIR`, and `SPOTTER=1`. Nothing else from Spotter's own environment is passed on |
 | Your OK | A command, or a file outside Spotter's folder, runs only after you allow it in the app. Spotter remembers the exact arguments and the contents of every file they name, so editing the script asks again. Approvals live in the app's own preferences, which spotter files and agents can't change |
 | Timing | At most 4 sources run at once. After repeated failures a source waits 2×, 4×… its `every`, up to 5 minutes (or `every`, if longer). While the Mac sleeps nothing runs; on wake everything runs at once, so sleep never reads as stale data |
+
+### Secrets
+
+An API that needs a token reads it from `~/.config/spotter/secrets.json`, so the token never sits in a spotter file:
+
+```json
+{ "github": "ghp_…" }
+```
+
+```json
+"sources": { "ci": { "url": "https://api.github.com/repos/me/app/actions/runs?per_page=5",
+                     "headers": { "Authorization": "Bearer {secret:github}" } } }
+```
+
+- `secrets.json` must be private to you (`chmod 600 ~/.config/spotter/secrets.json`); otherwise Spotter refuses to read it.
+- The first time a secret would go to a host, the popover asks ("send your secret "github" to api.github.com"). A spotter
+  file can't send your token anywhere you haven't allowed.
+- `secrets.json` is never read as a source, alone or as part of a folder.
 
 ### Durations
 
@@ -586,6 +605,10 @@ See every coding agent session in the bar, and answer its permission requests fr
 
 ![The Claude Code popover: sessions that need you, with Deny and Allow, and sessions at work.](../site/media/looks/system-claude.webp)
 
+**Set up:** `spotter setup AGENT` (for example `spotter setup claude-code`) adds the hooks to that agent's config file. It
+shows what it will add and asks first, keeps the old file as `<file>.before-spotter`, and leaves a file with comments
+alone. `spotter setup AGENT remove` takes them out again.
+
 `spotter hook AGENT` is one hook for every agent below. Each event updates `~/.config/spotter/agents/<agent>-<session>.json`
 (readable only by you): agent, project, status (`idle`, `working`, `needs_you`, `done`), a short action ("Running npm
 test", "Editing list.ts"), files edited, and for a permission request what it asks to run (first 160 characters).
@@ -631,7 +654,8 @@ Copilot CLI names the event on the command line:
 
 ## Command line
 
-The `spotter` command (native app). Run `spotter help` for this list.
+The `spotter` command (native app). `tools/build-app.sh` puts it inside Spotter.app and links it as
+`~/.local/bin/spotter`. Run `spotter help` for this list.
 
 | Command | What it does |
 |---|---|
@@ -639,6 +663,8 @@ The `spotter` command (native app). Run `spotter help` for this list.
 | `spotter jobs` | Lists jobs, one per line: id, status, name, and the exit code or URL |
 | `spotter jobs --json` | The same, as JSON, each with its `_id` |
 | `spotter stop ID` | Stops a job and everything it started |
+| `spotter setup AGENT [remove]` | Adds `spotter hook AGENT` to that agent's hook config, or takes it out. Shows the change and asks first; keeps a backup |
+| `spotter mcp` | A read-only MCP server: `list`, `get` and `check` spotter files, and `state` (what the menu bar shows, statuses only). Add it with `claude mcp add spotter -- spotter mcp` |
 | `spotter hook AGENT [EVENT]` | For an agent's hook config: reads one hook event on stdin and keeps the session in `~/.config/spotter/agents`. AGENT is `claude-code`, `codex`, `gemini-cli`, `cursor` or `copilot-cli`. EVENT only for `copilot-cli`. It never gets in the agent's way: no output and exit 0 unless it has an answer to give |
 
 ```
@@ -662,5 +688,7 @@ Stopped dev-server
 | `~/.config/spotter/jobs/<id>.json`, `<id>.log` | Background jobs and their output |
 | `~/.config/spotter/agents/<agent>-<session>.json` | Coding agent sessions |
 | `~/.config/spotter/claude/` | Claude Code sessions from today's plugin |
+| `~/.config/spotter/secrets.json` | Tokens for `headers` (`{secret:NAME}`); private to you |
+| `~/.config/spotter/state.json` | What the running app shows, for `spotter mcp` |
 | `SPOTTER_DIR` | Use another folder for spotter files |
 | `SPOTTER=1` | Set for every command a source runs, so a script can tell |
