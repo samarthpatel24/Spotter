@@ -1,14 +1,17 @@
 #!/bin/bash
 # Builds the native Spotter.app into .build/Spotter.app with the Command Line Tools alone (ad-hoc signed: runs on this Mac).
 # Usage: tools/build-app.sh [debug|release]   (default release). Run it with: open .build/Spotter.app
+# The `spotter` command goes inside the app (Contents/Helpers) and is linked as ~/.local/bin/spotter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONF=${1:-release}
 swift build -c "$CONF" --product SpotterApp
+swift build -c "$CONF" --product spotter
 APP=.build/Spotter.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp ".build/$CONF/SpotterApp" "$APP/Contents/MacOS/Spotter"
+cp ".build/$CONF/spotter" "$APP/Contents/Helpers/spotter"   # not in MacOS/: "spotter" and "Spotter" are one name on most Macs
 cp app/Spotter.icns "$APP/Contents/Resources/"   # ponytail: the icon still lives in app/; move it here at cut-over (N7)
 # dev.spotter.native until cut-over, so it never shares preferences or menu bar places with today's app (dev.spotter.Spotter)
 cat > "$APP/Contents/Info.plist" <<'PLIST'
@@ -28,5 +31,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
+codesign --force --sign - "$APP/Contents/Helpers/spotter"
 codesign --force --sign - "$APP"
+mkdir -p ~/.local/bin
+ln -sf "$(pwd)/$APP/Contents/Helpers/spotter" ~/.local/bin/spotter
 echo "Built $(pwd)/$APP"
+echo "The spotter command: ~/.local/bin/spotter"
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "Add ~/.local/bin to your PATH to type just 'spotter'.";; esac

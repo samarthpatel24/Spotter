@@ -15,11 +15,24 @@ Spotter, from the command line.
       For an agent's hook config: reads one hook event on stdin and keeps the session in
       ~/.config/spotter/agents. AGENT: \(Agents.table.keys.sorted().joined(separator: ", ")).
       EVENT only for agents whose payload doesn't name it (copilot-cli).
+  spotter setup AGENT [remove]
+      Add `spotter hook AGENT` to that agent's hook config (or take it out). Shows what it will change
+      and asks first; the old file is kept as <file>.before-spotter. AGENT: \(Setup.configs.keys.sorted().joined(separator: ", ")).
   spotter mcp
       A read-only MCP server on stdin and stdout: list, get and check spotter files, and
       see what the menu bar shows (statuses only). Add it with: claude mcp add spotter -- spotter mcp
 
 """
+
+/// How this command was started, as a full path: what a hook config should call (a link such as ~/.local/bin/spotter
+/// stays valid when the app is rebuilt or upgraded).
+func selfPath() -> String {
+    let a = CommandLine.arguments[0]
+    if a.hasPrefix("/") { return a }
+    if a.contains("/") { return FileManager.default.currentDirectoryPath + "/" + a }
+    let dirs = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
+    return dirs.map { "\($0)/\(a)" }.first { FileManager.default.isExecutableFile(atPath: $0) } ?? a
+}
 
 func fail(_ m: String) -> Never {
     FileHandle.standardError.write(Data("spotter: \(m)\n".utf8))
@@ -57,6 +70,26 @@ case "jobs":
 case "stop":
     guard args.count == 2 else { fail("say which job: spotter stop ID") }
     do { try Jobs.stop(args[1]); print("Stopped \(args[1])") } catch { fail("\(error)") }
+case "setup":
+    guard args.count >= 2, let cfg = Setup.configs[args[1]] else { fail("say which agent: spotter setup AGENT [remove]\nAGENT: \(Setup.configs.keys.sorted().joined(separator: ", "))") }
+    let agent = args[1], remove = args.contains("remove"), yes = args.contains("--yes")
+    let url = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()).appending(path: cfg.file)
+    var old: JSON?
+    if let d = FileManager.default.contents(atPath: url.path), !d.isEmpty {
+        // a file Spotter can't read exactly (comments, say) is never rewritten
+        guard let j = try? JSON.parse(d) else { fail("\(url.path) isn't plain JSON, so it was left alone. The hooks to add by hand: https://spotter.sammatrix.in/install#h-agents") }
+        old = j
+    }
+    let new = Setup.apply(old, agent: agent, spotter: selfPath(), remove: remove)
+    if new == (old ?? .object([])) { print(remove ? "No Spotter hooks in \(url.path)." : "Already set up in \(url.path)."); exit(0) }
+    print("\(remove ? "Take out of" : "Add to") \(url.path), for \(Setup.events(agent).joined(separator: ", ")):")
+    print("  \(selfPath()) hook \(agent)\(agent == "copilot-cli" ? " EVENT" : "")")
+    if !yes {
+        print("Go ahead? [y/N] ", terminator: "")
+        guard readLine()?.lowercased().hasPrefix("y") == true else { print("Nothing changed."); exit(0) }
+    }
+    do { try Setup.write(new, to: url) } catch { fail("\(error)") }
+    print(remove ? "Done." : "Done. New \(agent) sessions show up in Spotter.")
 case "mcp":
     // read-only: never makes the folder, writes the order back or runs a source
     let store = SpotterStore(readOnly: true)
