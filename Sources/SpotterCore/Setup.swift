@@ -43,7 +43,11 @@ public enum Setup {
             if !remove {
                 let cmd = shape == .copilot ? "\(quote(spotter)) \(mine) \(e)" : "\(quote(spotter)) \(mine)"
                 switch shape {
-                case .nested: list.append(.object([("hooks", .array([.object([("type", .string("command")), ("command", .string(cmd))])]))]))
+                case .nested:
+                    var h: [(String, JSON)] = [("type", .string("command")), ("command", .string(cmd))]
+                    // Claude Code can run a hook without waiting for it: every event but the one that may need an answer
+                    if agent == "claude-code", Agents.table[agent]?.events[e] != .ask { h.append(("async", .bool(true))) }
+                    list.append(.object([("hooks", .array([.object(h)]))]))
                 case .flat: list.append(.object([("command", .string(cmd))]))
                 case .copilot: list.append(.object([("type", .string("command")), ("bash", .string(cmd))]))
                 }

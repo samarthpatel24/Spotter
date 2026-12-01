@@ -13,6 +13,7 @@ import Testing
         #expect(once["hooks"]?["Stop"]?[0] == before["hooks"]?["Stop"]?[0])
         #expect(once["hooks"]?["PermissionRequest"]?[0]?["hooks"]?[0]?["command"]?.string == "\(bin) hook claude-code")
         #expect(once["hooks"]?.object?.count == 8)
+        #expect(once["hooks"]?["PreToolUse"]?[0]?["hooks"]?[0]?["async"] == .bool(true) && once["hooks"]?["PermissionRequest"]?[0]?["hooks"]?[0]?["async"] == nil)
         #expect(Setup.apply(once, agent: "claude-code", spotter: bin) == once)  // again: no change
         #expect(Setup.apply(once, agent: "claude-code", spotter: bin, remove: true) == before)
     }
