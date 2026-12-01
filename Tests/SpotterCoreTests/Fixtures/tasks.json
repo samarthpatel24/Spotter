@@ -1,0 +1,50 @@
+{
+  "name": "Tasks",
+  "icon": "progress",
+  "sources": {
+    "tasks": {
+      "url": "file://~/.config/spotter/tasks",
+      "every": "2s"
+    }
+  },
+  "subtitle": "= d.filter(t => t.status === 'running').length + ' running'",
+  "status": {
+    "word": "= d.some(t => t.status === 'failed') ? 'failed' : d.some(t => t.status === 'running' && Date.now() / 1000 - t.updated > 1800) ? 'stalled' : d.some(t => t.status === 'running') ? 'running' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(t => t.status === 'running').length"
+  },
+  "blocks": [
+    {
+      "id": "tasks",
+      "type": "table",
+      "title": "Tasks",
+      "rows": "= d.slice().sort((a, b) => b.updated - a.updated)",
+      "columns": [
+        {
+          "label": "Task",
+          "value": "name",
+          "sub": "= [r.project, r.note].filter(x => x).join(' · ')"
+        },
+        {
+          "label": "Done",
+          "value": "= r.total ? Math.round(100 * r.done / r.total) + '%' : r.done",
+          "align": "right"
+        },
+        {
+          "label": "Status",
+          "value": "= r.status === 'running' && Date.now() / 1000 - r.updated > 1800 ? 'stalled' : r.status",
+          "fmt": "badge"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "when": "= d.filter(t => t.status === 'failed' || (t.status === 'running' && Date.now() / 1000 - t.updated > 1800)).map(t => t.name).join(', ')",
+      "changes": true,
+      "say": "Needs a look: {value}",
+      "show": "banner"
+    }
+  ]
+}

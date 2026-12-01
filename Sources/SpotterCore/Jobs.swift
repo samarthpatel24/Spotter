@@ -43,10 +43,10 @@ public enum Jobs {
 
     /// "dev server" → "dev-server", then -2, -3…: the first id nobody holds, claimed by creating its file exclusively
     /// (O_EXCL) with `job` in it, so two launches at once never share an id, a record or a log.
-    static func reserve(_ name: String, _ job: JSON, in dir: URL) throws -> String {
+    static func reserve(_ name: String, _ job: JSON, in dir: URL, fallback: String = "job") throws -> String {
         var base = String(name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }.prefix(40))
         base = base.split(separator: "-").joined(separator: "-")
-        if base.isEmpty || !base.first!.isASCII || !SpotterStore.isID(base) { base = "job" }
+        if base.isEmpty || !base.first!.isASCII || !SpotterStore.isID(base) { base = fallback }
         let data = Data(job.pretty().utf8)
         for k in 1...10_000 {
             let id = k == 1 ? base : "\(base)-\(k)"
@@ -59,7 +59,7 @@ public enum Jobs {
             close(fd)
             return id
         }
-        throw SpotterStore.Failure(message: "too many jobs named \(base)")
+        throw SpotterStore.Failure(message: "too many named \(base)")
     }
 
     // MARK: starting

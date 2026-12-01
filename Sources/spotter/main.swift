@@ -15,6 +15,12 @@ Spotter, from the command line.
       For an agent's hook config: reads one hook event on stdin and keeps the session in
       ~/.config/spotter/agents. AGENT: \(Agents.table.keys.sorted().joined(separator: ", ")).
       EVENT only for agents whose payload doesn't name it (copilot-cli).
+  spotter task NAME [--of TOTAL]
+      Start reporting long work; prints the task's id. Shows in the Tasks spotter.
+  spotter task ID STEPS|done|failed [NOTE]
+      Move it on (how many steps are done), or end it. NOTE says what is happening.
+  spotter check FILE
+      Check a spotter file before saving it: prints "ok", or what is wrong (and exits 1).
   spotter setup AGENT [remove]
       Add `spotter hook AGENT` to that agent's hook config (or take it out). Shows what it will change
       and asks first; the old file is kept as <file>.before-spotter. AGENT: \(Setup.configs.keys.sorted().joined(separator: ", ")).
@@ -70,6 +76,29 @@ case "jobs":
 case "stop":
     guard args.count == 2 else { fail("say which job: spotter stop ID") }
     do { try Jobs.stop(args[1]); print("Stopped \(args[1])") } catch { fail("\(error)") }
+case "task":
+    args.removeFirst()
+    guard let first = args.first, !first.isEmpty else { fail("say what: spotter task NAME [--of TOTAL], or spotter task ID STEPS|done|failed [NOTE]") }
+    if args.count >= 2, args[1] != "--of", Tasks.exists(first) {
+        do { try Tasks.update(first, args[1], note: args.count > 2 ? args.dropFirst(2).joined(separator: " ") : nil) } catch { fail("\(error)") }
+    } else {
+        var total: Double?
+        if let i = args.firstIndex(of: "--of") {
+            guard i + 1 < args.count, let t = Double(args[i + 1]), t > 0 else { fail("--of takes the number of steps, like --of 120") }
+            total = t
+            args.removeSubrange(i...(i + 1))
+        }
+        guard args.count == 1 else { fail("no task \"\(first)\"; to start one: spotter task \"NAME\" [--of TOTAL]") }
+        do { print(try Tasks.start(first, of: total)) } catch { fail("\(error)") }
+    }
+case "check":
+    guard args.count == 2 else { fail("say which file: spotter check FILE") }
+    guard let d = FileManager.default.contents(atPath: args[1]) else { fail("can't read \(args[1])") }
+    let problem: String?
+    do { problem = Spotter.check(try JSON.parse(d)) } catch { problem = "not JSON: \(error.message)" }
+    let name = URL(fileURLWithPath: args[1]).deletingPathExtension().lastPathComponent
+    if let problem { print(problem); exit(1) }
+    print(SpotterStore.isID(name) ? "ok" : "ok, but name the file like \"my-spotter.json\" (lowercase letters, digits, - and _), or Spotter skips it")
 case "setup":
     guard args.count >= 2, let cfg = Setup.configs[args[1]] else { fail("say which agent: spotter setup AGENT [remove]\nAGENT: \(Setup.configs.keys.sorted().joined(separator: ", "))") }
     let agent = args[1], remove = args.contains("remove"), yes = args.contains("--yes")

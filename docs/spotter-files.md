@@ -599,6 +599,31 @@ spotter shows every job. A ready-made one, with a banner when a job fails:
 > **Tip:** Tell your agent once, for example in `CLAUDE.md` or `AGENTS.md`: *"Start long-running commands (dev servers, watchers,
 > builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`."*
 
+## Tasks (native app)
+
+Long work an agent reports as it goes: a migration, a batch of edits, an eval run. Hooks already show that a session is
+working; a task adds how far along it is, and lasts across sessions.
+
+```
+$ spotter task "Migrate tables" --of 120
+migrate-tables
+$ spotter task migrate-tables 40 "orders next"
+$ spotter task migrate-tables done          # or: failed "tables 41-44 have bad foreign keys"
+```
+
+Each task is `~/.config/spotter/tasks/<id>.json` (readable only by you): `name`, `status` (`running`, `done`,
+`failed`), `done`, `total`, `note` (at most 120 characters, obvious tokens hidden), `project` (the folder it was started
+in), `started`, `updated`. Finished tasks are removed after a day, unfinished ones after a week without an update. A
+ready-made spotter shows them all, says **stalled** for a running task with no update for 30 minutes, and sends a
+banner when one fails or stalls: [tasks.json](../Tests/SpotterCoreTests/Fixtures/tasks.json).
+
+**Telling your agent.** The Claude Code plugin's skill does it for Claude. For other agents, add this to `AGENTS.md`
+(Codex, Cursor, Copilot) or `GEMINI.md`:
+
+> When a task will take more than about 5 minutes and has countable steps (migrations, batch edits, eval runs), run
+> `spotter task "<name>" --of <N>` first, update it every few steps with `spotter task <id> <n> "<note>"`, and end with
+> `spotter task <id> done` or `failed "<why>"`. Skip it for short tasks, and skip it silently if `spotter` isn't installed.
+
 ## Coding agents (native app)
 
 See every coding agent session in the bar, and answer its permission requests from there.
@@ -663,6 +688,9 @@ The `spotter` command (native app). `tools/build-app.sh` puts it inside Spotter.
 | `spotter jobs` | Lists jobs, one per line: id, status, name, and the exit code or URL |
 | `spotter jobs --json` | The same, as JSON, each with its `_id` |
 | `spotter stop ID` | Stops a job and everything it started |
+| `spotter task NAME [--of TOTAL]` | Starts a task and prints its id. See [Tasks](#tasks-native-app) |
+| `spotter task ID STEPS\|done\|failed [NOTE]` | Moves a task on (how many steps are done), or ends it |
+| `spotter check FILE` | Checks a spotter file: prints `ok`, or what is wrong and exits 1 |
 | `spotter setup AGENT [remove]` | Adds `spotter hook AGENT` to that agent's hook config, or takes it out. Shows the change and asks first; keeps a backup |
 | `spotter mcp` | A read-only MCP server: `list`, `get` and `check` spotter files, and `state` (what the menu bar shows, statuses only). Add it with `claude mcp add spotter -- spotter mcp` |
 | `spotter hook AGENT [EVENT]` | For an agent's hook config: reads one hook event on stdin and keeps the session in `~/.config/spotter/agents`. AGENT is `claude-code`, `codex`, `gemini-cli`, `cursor` or `copilot-cli`. EVENT only for `copilot-cli`. It never gets in the agent's way: no output and exit 0 unless it has an answer to give |
@@ -687,6 +715,7 @@ Stopped dev-server
 | `~/.config/spotter/settings.json` | App-wide settings |
 | `~/.config/spotter/jobs/<id>.json`, `<id>.log` | Background jobs and their output |
 | `~/.config/spotter/agents/<agent>-<session>.json` | Coding agent sessions |
+| `~/.config/spotter/tasks/<id>.json` | Tasks agents report with `spotter task` |
 | `~/.config/spotter/claude/` | Claude Code sessions from today's plugin |
 | `~/.config/spotter/secrets.json` | Tokens for `headers` (`{secret:NAME}`); private to you |
 | `~/.config/spotter/state.json` | What the running app shows, for `spotter mcp` |

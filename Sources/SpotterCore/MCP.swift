@@ -10,7 +10,7 @@ import Foundation
         tool("list", "Your spotters: id, name, and the problem if a file is broken.", [:]),
         tool("get", "One spotter file as written.", ["id": "The spotter's id (its file name without .json)."], required: ["id"]),
         tool("check", "Check spotter file text before writing it: \"ok\" or what is wrong.", ["text": "The whole file, as JSON text."], required: ["text"]),
-        tool("state", "What the menu bar shows now: each spotter's status word and when it last updated, plus background jobs and agent sessions (statuses only).", [:]),
+        tool("state", "What the menu bar shows now: each spotter's status word and when it last updated, plus background jobs, agent sessions and tasks (statuses only).", [:]),
     ])
 
     static func tool(_ name: String, _ about: String, _ props: [String: String], required: [String] = []) -> JSON {
@@ -62,7 +62,7 @@ import Foundation
     }
 
     /// The app's snapshot (if it runs), jobs and agent sessions: statuses and times only.
-    static func state(store: SpotterStore, jobs: URL = Jobs.dir, agents: URL = Agents.dir) -> JSON {
+    static func state(store: SpotterStore, jobs: URL = Jobs.dir, agents: URL = Agents.dir, tasks: URL = Tasks.dir) -> JSON {
         let running = Agents.appRunning(in: agents)
         let snap = running ? JSON.load(store.stateURL) : nil
         let js: [JSON] = Jobs.list(in: jobs).map { id, j in
@@ -74,7 +74,7 @@ import Foundation
         return .object([("spotter_running", .bool(running)),
                          ("spotters", snap?["spotters"] ?? .null),
                          ("updated", snap?["at"] ?? .null),
-                         ("jobs", .array(js)), ("agents", .array(ags))])
+                         ("jobs", .array(js)), ("agents", .array(ags)), ("tasks", .array(Tasks.list(in: tasks)))])
     }
 
     /// What the app writes to `state.json`: per spotter its status word, tone and last good reading. Nothing else.

@@ -32,7 +32,7 @@
 <main id="main" class="wrap wide">
   <header class="intro">
     <h1>Templates</h1>
-    <p class="lead">Nine ready-made spotters. Each file below is exactly what Spotter reads. Press Add to Spotter (the native app asks before adding it), or copy one into ~/.config/spotter/spotters/ and it joins your bar.</p>
+    <p class="lead">Ten ready-made spotters. Each file below is exactly what Spotter reads. Press Add to Spotter (the native app asks before adding it), or copy one into ~/.config/spotter/spotters/ and it joins your bar.</p>
     <p class="meta">Values in the menu bar come from live sources, so they show as a dash here. Install with <a href="/install">Install and setup</a>.</p>
   </header>
   <section class="tpl-list" aria-label="Templates">
@@ -346,6 +346,72 @@
       "when": "= d.filter(j =&gt; ['failed', 'lost'].includes((['running', 'starting'].includes(j.status) &amp;&amp; !(Date.now() / 1000 - j.seen &lt;= 15) ? 'lost' : j.status))).map(j =&gt; j.name).join(', ')",
       "changes": true,
       "say": "Stopped working: {value}",
+      "show": "banner"
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
+        <span class="tpl-main"><span class="tpl-name">Tasks</span><span class="tpl-watch">Long work your coding agent reports with spotter task: how far along, with a banner when one fails or stalls.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: progress icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" /><rect x="4.5" y="10.5" width="9.5" height="3" rx="1.5" fill="currentColor" stroke="none" /></svg><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Badge: running tasks. Each row shows the share done and the agent's note. Banner when a task fails or has no update for 30 minutes.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">tasks.json</span>
+            <button type="button" class="copy" data-target="src-tasks">Copy</button>
+          </div>
+          <pre id="src-tasks" tabindex="0"><code>{
+  "name": "Tasks",
+  "icon": "progress",
+  "sources": {
+    "tasks": {
+      "url": "file://~/.config/spotter/tasks",
+      "every": "2s"
+    }
+  },
+  "subtitle": "= d.filter(t =&gt; t.status === 'running').length + ' running'",
+  "status": {
+    "word": "= d.some(t =&gt; t.status === 'failed') ? 'failed' : d.some(t =&gt; t.status === 'running' &amp;&amp; Date.now() / 1000 - t.updated &gt; 1800) ? 'stalled' : d.some(t =&gt; t.status === 'running') ? 'running' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(t =&gt; t.status === 'running').length"
+  },
+  "blocks": [
+    {
+      "id": "tasks",
+      "type": "table",
+      "title": "Tasks",
+      "rows": "= d.slice().sort((a, b) =&gt; b.updated - a.updated)",
+      "columns": [
+        {
+          "label": "Task",
+          "value": "name",
+          "sub": "= [r.project, r.note].filter(x =&gt; x).join(' · ')"
+        },
+        {
+          "label": "Done",
+          "value": "= r.total ? Math.round(100 * r.done / r.total) + '%' : r.done",
+          "align": "right"
+        },
+        {
+          "label": "Status",
+          "value": "= r.status === 'running' &amp;&amp; Date.now() / 1000 - r.updated &gt; 1800 ? 'stalled' : r.status",
+          "fmt": "badge"
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "when": "= d.filter(t =&gt; t.status === 'failed' || (t.status === 'running' &amp;&amp; Date.now() / 1000 - t.updated &gt; 1800)).map(t =&gt; t.name).join(', ')",
+      "changes": true,
+      "say": "Needs a look: {value}",
       "show": "banner"
     }
   ]
