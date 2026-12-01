@@ -28,6 +28,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
 	<key>LSUIElement</key><true/>
+	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Spotter template</string><key>CFBundleURLSchemes</key><array><string>spotter</string></array></dict></array>
 	<key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST

@@ -136,4 +136,29 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         #expect(seen.first?.added == ["w"] && seen.contains { $0.changed == ["w"] })
         s.stopWatching()
     }
+
+    @Test func freeIDsFromNames() throws {
+        let dir = tempFolder()
+        try put(#"{"name":"A","blocks":[]}"#, dir.appending(path: "api-health.json"))
+        let store = SpotterStore(dir: dir)
+        #expect(store.freeID(for: "API health") == "api-health-2")
+        #expect(store.freeID(for: "Ünïcode ✨ CI / main") == "unicode-ci-main")
+        #expect(store.freeID(for: "✨") == "spotter")
+        #expect(SpotterStore.isID(store.freeID(for: String(repeating: "x", count: 99))))
+    }
+
+    @Test func theFolderIsPrivate() throws {
+        let dir = tempFolder()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+        _ = SpotterStore(dir: dir)
+        #expect((try FileManager.default.attributesOfItem(atPath: dir.path)[.posixPermissions] as? Int) == 0o700)
+    }
+
+    @Test func agentsTemplateSaysWhenASessionJustFinished() throws {
+        let text = try #require(fixtures().first { $0.0 == "agents.json" }?.1)
+        let rule = try #require(Spotter(id: "agents", raw: try JSON.parse(text)).alerts.last)
+        let now = Date().timeIntervalSince1970
+        let d = try JSON.parse(#"[{"project":"api","status":"done","ended":\#(now - 5)},{"project":"old","status":"done","ended":\#(now - 600)},{"project":"web","status":"working"}]"#)
+        #expect(Evaluator().value(rule.when, data: d) == .string("api"))
+    }
 }

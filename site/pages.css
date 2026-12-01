@@ -213,6 +213,8 @@ details.file[open] > summary { margin-bottom: 12px; }
 .copy:hover { background: #000; }
 .copy:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 3px; }
 .copy.done { background: #e4f5e9; color: #1b7a33; }
+.file-bar a.copy { margin-left: auto; background: transparent; color: var(--pg-ink); text-decoration: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pg-ink) 22%, transparent); }
+.file-bar a.copy:hover { background: color-mix(in srgb, var(--pg-ink) 6%, transparent); }
 
 /* ---- Install ---- */
 

@@ -44,6 +44,36 @@ import SpotterCore
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { id == "switcher" ? self.switcher.open() : self.popover.open(id) }
         }
     }
+
+    func application(_ application: NSApplication, open urls: [URL]) { urls.forEach(add) }
+
+    /// spotter://add?json=…, the templates page's "Add to Spotter": shows what the file reads and saves it only if you say so.
+    /// Commands and files outside Spotter's folder still ask before they run.
+    func add(_ url: URL) {
+        guard url.scheme == "spotter", url.host() == "add",
+              let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "json" })?.value else { return }
+        NSApp.activate()
+        let alert = NSAlert()
+        let j = try? JSON.parse(text), problem = j.map(Spotter.check) ?? "it isn't valid JSON"
+        guard let j, problem == nil else {
+            alert.messageText = "This link doesn't hold a spotter Spotter can add"
+            alert.informativeText = problem ?? ""
+            alert.runModal()
+            return
+        }
+        let draft = Spotter(id: "new", raw: j)
+        let reads = draft.sources.map { s in s.command.map { "run " + $0.joined(separator: " ") } ?? s.url ?? "" }
+        alert.messageText = "Add “\(draft.name)” to the menu bar?"
+        alert.informativeText = reads.isEmpty ? "It keeps its data on this Mac." : "It reads:\n" + reads.joined(separator: "\n")
+        alert.addButton(withTitle: "Add")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let store = engine.store, id = store.freeID(for: draft.name)
+        do { try store.save(Spotter(id: id, raw: j)) } catch {
+            let e = NSAlert(); e.messageText = "Couldn't add it"; e.informativeText = "\(error)"; e.runModal(); return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.popover.open(id) }
+    }
 }
 
 let app = NSApplication.shared

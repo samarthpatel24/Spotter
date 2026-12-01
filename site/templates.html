@@ -24,7 +24,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/docs.css?v=ccd2c15a78">
-<link rel="stylesheet" href="/pages.css?v=e2fdd6375d">
+<link rel="stylesheet" href="/pages.css?v=53c62ccf9d">
 </head>
 <body class="page page-templates">
 <a class="skip" href="#main">Skip to content</a>
@@ -32,7 +32,7 @@
 <main id="main" class="wrap wide">
   <header class="intro">
     <h1>Templates</h1>
-    <p class="lead">Nine ready-made spotters. Each file below is exactly what Spotter reads. Copy one into ~/.config/spotter/spotters/ and it joins your bar.</p>
+    <p class="lead">Nine ready-made spotters. Each file below is exactly what Spotter reads. Press Add to Spotter (the native app asks before adding it), or copy one into ~/.config/spotter/spotters/ and it joins your bar.</p>
     <p class="meta">Values in the menu bar come from live sources, so they show as a dash here. Install with <a href="/install">Install and setup</a>.</p>
   </header>
   <section class="tpl-list" aria-label="Templates">
@@ -278,6 +278,11 @@
       "changes": true,
       "say": "Needs you: {value}",
       "show": "banner"
+    },
+    {
+      "when": "= d.filter(s =&gt; s.status === 'done' &amp;&amp; Date.now() / 1000 - s.ended &lt; 30).map(s =&gt; s.project).join(', ')",
+      "changes": true,
+      "say": "Finished: {value}"
     }
   ]
 }</code></pre>
@@ -523,6 +528,6 @@
   </section>
 </main>
 <footer class="foot"><a class="wm" href="/">Spotter<span class="dot" aria-hidden="true"></span></a><nav aria-label="Footer"><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/templates">Templates</a><a href="/install">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav><small>MIT licence</small></footer>
-<script src="/pages.js?v=d513160446" defer></script>
+<script src="/pages.js?v=0455044f5e" defer></script>
 </body>
 </html>

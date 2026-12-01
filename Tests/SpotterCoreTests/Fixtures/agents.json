@@ -27,6 +27,11 @@
       "changes": true,
       "say": "Needs you: {value}",
       "show": "banner"
+    },
+    {
+      "when": "= d.filter(s => s.status === 'done' && Date.now() / 1000 - s.ended < 30).map(s => s.project).join(', ')",
+      "changes": true,
+      "say": "Finished: {value}"
     }
   ]
 }

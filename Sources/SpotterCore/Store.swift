@@ -79,7 +79,11 @@ public struct Settings: Equatable, Sendable {
     public init(dir: URL = SpotterStore.defaultDir, readOnly: Bool = false) {
         self.dir = dir
         self.readOnly = readOnly
-        if !readOnly { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
+        if !readOnly {
+            // private to you: a source url can hold a token
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        }
         reload()
     }
 
@@ -169,6 +173,16 @@ public struct Settings: Equatable, Sendable {
     }
 
     // MARK: writing
+
+    /// An id made from a name that no file uses yet: "API health" → "api-health", then "api-health-2".
+    public func freeID(for name: String) -> String {
+        let words = name.folding(options: .diacriticInsensitive, locale: nil).lowercased().map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" }
+        let base = String(String(words).split(separator: "-").joined(separator: "-").prefix(40))
+        let start = base.isEmpty ? "spotter" : base
+        var id = start, n = 2
+        while spotter(id) != nil || FileManager.default.fileExists(atPath: dir.appending(path: id + ".json").path) { id = "\(start)-\(n)"; n += 1 }
+        return id
+    }
 
     /// Checks and writes a spotter file, then reloads. A file with a problem is not written, and neither is one that
     /// changed on disk since `expecting` (the text the edit started from; by default, the text the store last loaded),

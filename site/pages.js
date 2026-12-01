@@ -35,6 +35,18 @@
     }, 1600);
   }
 
+  // Templates: "Add to Spotter" opens the file in the native app, which shows what it reads and asks before adding it.
+  document.querySelectorAll('button.copy[data-target^="src-"]').forEach(function (btn) {
+    var src = document.getElementById(btn.getAttribute('data-target'));
+    if (!src) return;
+    var a = document.createElement('a');
+    a.className = 'copy';
+    a.href = 'spotter://add?json=' + encodeURIComponent(src.textContent);
+    a.textContent = 'Add to Spotter';
+    a.title = 'Opens in the native app, which asks before adding it';
+    btn.parentNode.insertBefore(a, btn);
+  });
+
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('button.copy');
     if (!btn) return;
