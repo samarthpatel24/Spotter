@@ -592,7 +592,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         if let d = try? JSONSerialization.data(withJSONObject: ["do": act, "id": id]) { js("spotterNative.home(\(String(decoding: d, as: UTF8.self)))") }
     }
     @objc func newSpotter() { js("spotterNative.open('new')") }
-    @objc func switcher() { NSApp.activate(ignoringOtherApps: true); js("spotterNative.key('switcher')") }
+    @objc func switcher() { js("spotterNative.key('switcher')") }
     @objc func openFolder() { try? FileManager.default.createDirectory(at: spotDir, withIntermediateDirectories: true); NSWorkspace.shared.open(spotDir) }
     @objc func reload() { hidePanel(animated: false); load() }
 
@@ -630,7 +630,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         panel.ignoresMouseEvents = false
         snap(web, as: what == "switch" ? "switcher" : "pop-" + id)
-        NSApp.activate(ignoringOtherApps: true)
+        // a non-activating panel takes keys without bringing Spotter forward: the app you are in stays in front
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
         if localMonitor == nil {
@@ -684,7 +684,6 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             var hk = EventHotKeyID()
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
             if let target = App.shared.hotkeyTargets[hk.id] {
-                NSApp.activate(ignoringOtherApps: true)
                 App.shared.js("spotterNative.key(\(App.shared.quoted(target)))")
             }
             return noErr
