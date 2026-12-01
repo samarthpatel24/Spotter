@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the native Spotter.app into .build/Spotter.app with the Command Line Tools alone (ad-hoc signed: runs on this Mac).
-# Usage: tools/build-app.sh [debug|release]   (default release). Run it with: open .build/Spotter.app
+# Usage: tools/build-app.sh [debug|release]   (default release). Installs it as ~/Applications/Spotter.app.
 # The `spotter` command goes inside the app (Contents/Helpers) and is linked as ~/.local/bin/spotter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,8 +34,11 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 codesign --force --sign - "$APP/Contents/Helpers/spotter"
 codesign --force --sign - "$APP"
-mkdir -p ~/.local/bin
-ln -sf "$(pwd)/$APP/Contents/Helpers/spotter" ~/.local/bin/spotter
-echo "Built $(pwd)/$APP"
+# installed in ~/Applications, so it shows in the Apps list and Spotlight (.build is hidden from both)
+mkdir -p ~/Applications ~/.local/bin
+rm -rf ~/Applications/Spotter.app
+ditto "$APP" ~/Applications/Spotter.app
+ln -sf ~/Applications/Spotter.app/Contents/Helpers/spotter ~/.local/bin/spotter
+echo "Installed ~/Applications/Spotter.app (open it from Apps, or: open ~/Applications/Spotter.app)"
 echo "The spotter command: ~/.local/bin/spotter"
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "Add ~/.local/bin to your PATH to type just 'spotter'.";; esac

@@ -24,7 +24,7 @@ There are two apps for now. They read the same files, so you can switch at any t
 **The native app (preview):** all five coding agents, the `spotter` command (`run`, `setup`, `mcp`), secrets for APIs. No editor yet: add spotters from the [templates](https://spotter.sammatrix.in/templates) or ask your coding agent.
 
 ```
-git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && tools/build-app.sh && open .build/Spotter.app
+git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && tools/build-app.sh && open ~/Applications/Spotter.app
 ```
 
 **Today's app:** the editor, New spotter and WhatsApp. Claude Code only, through its plugin.

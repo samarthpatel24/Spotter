@@ -5,7 +5,7 @@ Spotter is moving from a Swift shell around a hidden web page (`app/` + `web/dem
 ```
 swift build          # builds with the Command Line Tools alone; Xcode is optional
 swift test           # Swift Testing
-tools/build-app.sh   # Spotter.app in .build/ (open .build/Spotter.app)
+tools/build-app.sh   # builds Spotter.app and installs it in ~/Applications (open ~/Applications/Spotter.app)
 ```
 
 To try it on other files, start it with `SPOTTER_DIR=/some/spotters .build/Spotter.app/Contents/MacOS/Spotter`. Until cut-over
