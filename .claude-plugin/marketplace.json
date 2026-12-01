@@ -8,7 +8,7 @@
     {
       "name": "spotter",
       "source": "./claude-plugin",
-      "description": "Claude Code sessions in the Spotter menu bar, with Allow and Deny from there"
+      "description": "Claude writes and checks spotter files for you, reports long tasks to the menu bar, and shows its sessions there (Allow and Deny with today's app)"
     }
   ]
 }

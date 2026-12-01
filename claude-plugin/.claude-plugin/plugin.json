@@ -1,7 +1,7 @@
 {
   "name": "spotter",
-  "version": "0.1.1",
-  "description": "Claude Code sessions in the Spotter menu bar, with Allow and Deny for permission requests. Logs session events to ~/.config/spotter/claude; never edits your settings.",
+  "version": "0.2.0",
+  "description": "Claude writes and checks Spotter menu bar items for you, reports long tasks with spotter task, and starts dev servers with spotter run. Its hooks show Claude Code sessions in today's Spotter app (prompts, replies and tool output are never logged); never edits your settings.",
   "author": {
     "name": "Spotter"
   },
@@ -10,6 +10,7 @@
   "keywords": [
     "menu-bar",
     "macos",
-    "hooks"
+    "hooks",
+    "skill"
   ]
 }

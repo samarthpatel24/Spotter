@@ -61,7 +61,7 @@ Spotter keeps each session's status and what it's waiting on, never your prompts
 
 Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-agents-native-app).
 
-**Today's app:** Claude Code, through its plugin. In Claude Code run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`.
+**The Claude Code plugin:** run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. Its skill lets Claude write and check spotter files for you ("watch my API's latency in the menu bar"), report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in today's app. Other agents: paste the snippet from [Tasks](docs/spotter-files.md#tasks-native-app) into `AGENTS.md`.
 
 ## More
 
