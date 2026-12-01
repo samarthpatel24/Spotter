@@ -97,6 +97,8 @@ final class Server: NSObject, WKURLSchemeHandler {
                   rid.range(of: #"^[0-9]{1,12}-[0-9]{1,10}$"#, options: .regularExpression) != nil, ["allow", "deny"].contains(d) else {
                 return json(400, ["error": "send {rid, decision: allow | deny}"])
             }
+            // a spotter file's = expressions run in this page too and could call this route, so Allow is confirmed here, outside it
+            if d == "allow" && !Claude.confirmAllow(rid: rid) { return json(409, ["error": "Not allowed. Answer in the terminal."]) }
             // success only once the hook has taken the answer; a hook that stopped waiting gets nothing
             guard Claude.answer(rid: rid, decision: d) else { return json(500, ["error": "could not write the answer"]) }
             Claude.confirm(rid: rid) { taken in
@@ -768,6 +770,21 @@ enum Claude {
             if size > 2_000_000 { try? (lines.suffix(800).joined(separator: "\n") + "\n").write(to: events, atomically: true, encoding: .utf8) }
         }
         return ["installed": installed, "lines": lines.suffix(800).map { $0 }, "now": Int(Date().timeIntervalSince1970)]
+    }
+
+    /// Asks in a native dialog, showing what Claude wants to run (from the event with this rid).
+    static func confirmAllow(rid: String) -> Bool {
+        let line = (snapshot()["lines"] as? [String])?.last { $0.contains("\"rid\":\"\(rid)\"") }
+        let e = line.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }?["e"] as? [String: Any]
+        let i = e?["tool_input"] as? [String: Any]
+        let what = (i?["command"] ?? i?["file_path"] ?? i?["url"]) as? String ?? e?["tool_name"] as? String ?? "its request"
+        NSApp.activate()
+        let a = NSAlert()
+        a.messageText = "Allow Claude Code?"
+        a.informativeText = String(what.prefix(300))
+        a.addButton(withTitle: "Allow")
+        a.addButton(withTitle: "Cancel")
+        return a.runModal() == .alertFirstButtonReturn
     }
 
     static func answer(rid: String, decision: String) -> Bool {

@@ -100,6 +100,10 @@ each event to `spotter hook opencode`.
 **The legacy Claude path** (`claude-plugin/`, read by the current app) appends a reduced copy of each event to
 `claude/events.jsonl` (no prompts, replies, tool output or file contents; private to you; cut to 800 lines past 2 MB).
 It goes at cut-over; the plugin then calls `spotter hook claude-code` instead.
+Today's app runs a spotter file's `=` expressions inside its own page, so they can reach the page's API (read and save
+spotter files, fetch through its proxy). Allow is therefore confirmed in a native dialog the page can't answer. The
+native app runs expressions in a frozen JavaScriptCore context with no page, network or files; until cut-over, use
+spotter files you trust with today's app.
 
 **Local sources are gated.** A `command`, or a `file://` outside `~/.config/spotter`, runs only after you approve it in
 the app (approvals live in the app's preferences, which no spotter file or MCP call can reach; an agent with a shell could, as it could edit any of your files). Commands run

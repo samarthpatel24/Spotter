@@ -769,7 +769,7 @@ function second(manual){if(!manual){const d=new Date();clock.textContent=d.toLoc
 function callSrc(p,b,name,row){const src=p.sources?.[srcOf(p,b)];if(!src)return;
  if(src.url.startsWith('app://claude')){R(p.id).due={};if(!row?.rid)return toast('That request is no longer waiting here. Answer it in the terminal.');
   return fetch('/api/claude/answer',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rid:row.rid,decision:name==='deny'?'deny':'allow'})})
-   .then(r=>toast(r.ok?`${name==='deny'?'Denied':'Allowed'} · ${row.project}`:'Claude stopped waiting. Answer in the terminal.')).catch(()=>toast('Could not answer. Answer in the terminal.'))}
+   .then(r=>r.ok?toast(`${name==='deny'?'Denied':'Allowed'} · ${row.project}`):r.json().then(j=>toast(j.error||'Claude stopped waiting. Answer in the terminal.'),()=>toast('Claude stopped waiting. Answer in the terminal.'))).catch(()=>toast('Could not answer. Answer in the terminal.'))}
  if(src.url.startsWith('demo://')){simOf(src.url)?.call(name,row);R(p.id).due={};toast(`POST ${src.url.split('?')[0]}/${name}${row?.project?' · '+row.project:''}`)}
  else toast(`Would POST ${src.url.replace(/\/[^/]*$/,'')}/${name}`)}
 
