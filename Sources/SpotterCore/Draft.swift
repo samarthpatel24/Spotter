@@ -115,6 +115,47 @@ public enum Draft {
             + fields.map { "\($0.path.isEmpty ? "(the reply is a list)" : $0.path): \($0.sample)" }.joined(separator: "\n")
     }
 
+    // MARK: a part of a web page
+
+    /// One part of a page, as the model is shown it: a selector Spotter can snip, and a line saying what's there.
+    public struct Part: Equatable, Sendable, Decodable {
+        public let selector: String, what: String
+        public init(selector: String, what: String) { self.selector = selector; self.what = what }
+    }
+
+    /// The model only picks which part fits; Spotter writes the file. A number is easier for it to get right than a selector.
+    public static let pageInstructions = """
+        You pick one part of a web page for Spotter, which shows that part as a picture in a Mac menu bar popover.
+        You get what the person wants and a numbered list of the page's parts, from the top of the page down.
+        Reply with one JSON object and nothing else: {"name": a short name in plain words, like "Site header", "part": the number of the part, "icon": one of: globe, eye, link, page, user, chart}.
+        Pick the smallest part that holds everything asked for.
+        """
+
+    public static func pagePrompt(_ said: String, url: String, parts: [Part]) -> String {
+        "What to show: \(said)\nPage: \(url)\nParts:\n" + parts.enumerated().map { "\($0.offset + 1). \($0.element.what)" }.joined(separator: "\n")
+    }
+
+    /// A spotter that shows one part of a page.
+    public static func snip(name: String, icon: String, url: String, selector: String) -> JSON {
+        .object([("name", .string(name)), ("icon", .string(icon)), ("link", .string(url)),
+                 ("blocks", .array([.object([("id", .string("snip")), ("type", .string("clip")), ("title", .string(name)), ("page", .string(url)), ("selector", .string(selector))])]))])
+    }
+
+    /// The model's pick as a checked snip spotter; or what is wrong with it.
+    public static func fromPageReply(_ text: String, url: String, parts: [Part]) -> Result<JSON, SpotterStore.Failure> {
+        guard let a = text.firstIndex(of: "{"), let b = text.lastIndex(of: "}"), a < b, let j = try? JSON.parse(String(text[a...b])) else {
+            return .failure(.init(message: "the answer wasn't a JSON object"))
+        }
+        guard let n = j["part"]?.number ?? j["part"]?.string.flatMap(Double.init), parts.indices.contains(Int(n) - 1) else {
+            return .failure(.init(message: "\"part\" must be a number from 1 to \(parts.count)"))
+        }
+        let icon = j["icon"]?.string.flatMap { Spotter.iconNames.contains($0) ? $0 : nil } ?? "globe"
+        let name = j["name"]?.string.flatMap { $0.isEmpty ? nil : String($0.prefix(40)) } ?? "Snip"
+        let spotter = snip(name: name, icon: icon, url: url, selector: parts[Int(n) - 1].selector)
+        if let p = Spotter.check(spotter) { return .failure(.init(message: p)) }
+        return .success(spotter)
+    }
+
     /// The model's answer as a checked spotter file, with the source set to the URL given; or what is wrong.
     public static func fromReply(_ text: String, url: String) -> Result<JSON, SpotterStore.Failure> {
         guard let a = text.firstIndex(of: "{"), let b = text.lastIndex(of: "}"), a < b,

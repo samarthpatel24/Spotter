@@ -120,19 +120,28 @@ struct ClipBlock: View {
     }
 }
 
-@MainActor @Observable final class ClipShot: NSObject, WKNavigationDelegate {
+/// Loads a page off screen and waits for it.
+@MainActor class PageLoader: NSObject, WKNavigationDelegate {
+    private var loaded: CheckedContinuation<Bool, Never>?
+    func load(_ w: WKWebView, _ page: URL) async -> Bool {
+        w.navigationDelegate = self
+        return await withCheckedContinuation { c in loaded = c; w.load(URLRequest(url: page)) }
+    }
+    nonisolated func webView(_ w: WKWebView, didFinish n: WKNavigation!) { MainActor.assumeIsolated { loaded?.resume(returning: true); loaded = nil } }
+    nonisolated func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { MainActor.assumeIsolated { loaded?.resume(returning: false); loaded = nil } }
+    nonisolated func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { MainActor.assumeIsolated { loaded?.resume(returning: false); loaded = nil } }
+}
+
+@MainActor @Observable final class ClipShot: PageLoader {
     enum State { case loading, failed(String), image(NSImage) }
     var state = State.loading
     @ObservationIgnored private var web: WKWebView?
-    @ObservationIgnored private var loaded: CheckedContinuation<Bool, Never>?
 
     func take(page: URL?, selector: String?, width: Double, background: String? = nil) async {
         guard let page, let selector, !selector.isEmpty else { state = .failed("A clip needs a page (an http or https address) and a selector"); return }
         let w = quietWebView(width: width, scripts: false)
-        w.navigationDelegate = self
         web = w
-        let ok = await withCheckedContinuation { c in loaded = c; w.load(URLRequest(url: page)) }
-        guard ok else { state = .failed("\(page.host() ?? "The page") didn't load"); return }
+        guard await load(w, page) else { state = .failed("\(page.host() ?? "The page") didn't load"); return }
         try? await Task.sleep(for: .milliseconds(400))  // fonts and images settle
         if let background, background != "page" { _ = try? await w.evaluateJavaScript("(\(restyle))(\(JSON.string(selector).compact()), \(JSON.string(background).compact()))") }
         let js = "(() => { const e = document.querySelector(\(JSON.string(selector).compact())); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; })()"
@@ -143,10 +152,40 @@ struct ClipBlock: View {
         if let img = try? await w.takeSnapshot(configuration: cfg) { state = .image(img) } else { state = .failed("The clip couldn't be taken") }
         web = nil
     }
+}
 
-    nonisolated func webView(_ w: WKWebView, didFinish n: WKNavigation!) { MainActor.assumeIsolated { loaded?.resume(returning: true); loaded = nil } }
-    nonisolated func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { MainActor.assumeIsolated { loaded?.resume(returning: false); loaded = nil } }
-    nonisolated func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { MainActor.assumeIsolated { loaded?.resume(returning: false); loaded = nil } }
+/// The parts of a page a snip could show, read as a clip sees the page (scripts off), for the on-device model to choose
+/// from: at most 60, top of the page first.
+@MainActor final class PageOutline: PageLoader {
+    private var web: WKWebView?
+    func read(_ page: URL, width: Double = 1280) async -> [Draft.Part] {
+        let w = quietWebView(width: width, scripts: false)
+        web = w
+        defer { web = nil }
+        guard await load(w, page) else { return [] }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard let s = try? await w.evaluateJavaScript(Self.script) as? String, let d = s.data(using: .utf8) else { return [] }
+        return (try? JSONDecoder().decode([Draft.Part].self, from: d)) ?? []
+    }
+
+    static let script = """
+    (() => { \(selectorJS)
+      const out = [], skip = ['script', 'style', 'noscript', 'svg', 'path', 'br', 'link', 'meta'];
+      const walk = (e, depth) => {
+        for (const c of e.children) {
+          if (out.length >= 60 || depth > 5 || skip.includes(c.localName)) continue;
+          const r = c.getBoundingClientRect();
+          if (r.width < 40 || r.height < 16) continue;
+          const text = (c.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 90);
+          const links = c.querySelectorAll('a').length, pics = c.querySelectorAll('img, svg, picture').length;
+          if (text || pics) out.push({ selector: path(c), what: '<' + c.localName + '>' + (c.id ? ' id ' + c.id : '') + ', ' + Math.round(r.width) + '×' + Math.round(r.height) + ' at the top + ' + Math.round(r.top + scrollY) + ', ' + links + ' links, ' + pics + ' images: ' + text });
+          walk(c, depth + 1);
+        }
+      };
+      walk(document.body, 0);
+      return JSON.stringify(out);
+    })()
+    """
 }
 
 /// Offers its content a fraction of the width it's offered: a zoom below 1 that works even when the content is already
@@ -196,6 +235,27 @@ let restyle = """
 
 // MARK: - picking a part
 
+/// `name(e)`: a short name for an element; `path(e)`: the shortest selector, from the element up, that matches only it.
+let selectorJS = """
+const name = e => {
+  if (e.id) return '#' + CSS.escape(e.id);
+  let s = e.localName; const cls = [...e.classList].slice(0, 2);
+  if (cls.length) s += '.' + cls.map(CSS.escape).join('.');
+  const p = e.parentElement;
+  if (p && [...p.children].filter(c => c.matches(s)).length > 1) s += ':nth-of-type(' + ([...p.children].filter(c => c.localName === e.localName).indexOf(e) + 1) + ')';
+  return s;
+};
+const path = e => {
+  const parts = [];
+  for (let x = e; x && x !== document.documentElement; x = x.parentElement) {
+    parts.unshift(name(x));
+    const s = parts.join(' > ');
+    if (document.querySelectorAll(s).length === 1) return s;
+  }
+  return parts.join(' > ');
+};
+"""
+
 /// Picks a part of a page by clicking it: the page is shown as the clip will see it (laid out at the clip's width, its
 /// own scripts off); hovering names each part, a click picks it, Bigger and Smaller step out and in.
 @MainActor @Observable final class PagePicker: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
@@ -241,23 +301,7 @@ let restyle = """
       const tag = mk('position:fixed;background:#0a84ff;color:#fff;font:12px ui-monospace,Menlo,monospace;padding:2px 6px');
       const sel = mk('position:absolute;outline:3px solid #0a84ff;box-shadow:0 0 0 99999px rgba(0,0,0,.28)');
       const own = e => e === hov || e === tag || e === sel;
-      const name = e => {
-        if (e.id) return '#' + CSS.escape(e.id);
-        let s = e.localName; const cls = [...e.classList].slice(0, 2);
-        if (cls.length) s += '.' + cls.map(CSS.escape).join('.');
-        const p = e.parentElement;
-        if (p && [...p.children].filter(c => c.matches(s)).length > 1) s += ':nth-of-type(' + ([...p.children].filter(c => c.localName === e.localName).indexOf(e) + 1) + ')';
-        return s;
-      };
-      const path = e => {
-        const parts = [];
-        for (let x = e; x && x !== document.documentElement; x = x.parentElement) {
-          parts.unshift(name(x));
-          const s = parts.join(' > ');
-          if (document.querySelectorAll(s).length === 1) return s;
-        }
-        return parts.join(' > ');
-      };
+      \(selectorJS)
       const box = (o, e, fixed) => { const r = e.getBoundingClientRect(); Object.assign(o.style, { display: 'block', left: (r.left + (fixed ? 0 : scrollX)) + 'px', top: (r.top + (fixed ? 0 : scrollY)) + 'px', width: r.width + 'px', height: r.height + 'px' }); return r; };
       let cur = null;
       const pick = e => { if (!e || own(e) || e === document.documentElement) return; cur = e; box(sel, e, false); webkit.messageHandlers.pick.postMessage(path(e)); };

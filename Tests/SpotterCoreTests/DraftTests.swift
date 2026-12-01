@@ -42,4 +42,13 @@ import Testing
             #expect(Spotter.check(try JSON.parse(t.text)) == nil, "\(t.id)")
         }
     }
+
+    @Test func pagePicks() {
+        let parts = [Draft.Part(selector: "header.hdr", what: "<header> name, logo, 4 links"), Draft.Part(selector: "#work", what: "<section> projects")]
+        let ok = Draft.fromPageReply(#"Sure: {"name":"My header","part":1,"icon":"user"}"#, url: "https://me.example", parts: parts)
+        #expect((try? ok.get())?["blocks"]?[0]?["selector"]?.string == "header.hdr")
+        #expect((try? ok.get())?["icon"]?.string == "user")
+        #expect((try? Draft.fromPageReply(#"{"name":"X","part":"2","icon":"rocket"}"#, url: "https://me.example", parts: parts).get())?["icon"]?.string == "globe")
+        if case .success = Draft.fromPageReply(#"{"part":9}"#, url: "https://me.example", parts: parts) { Issue.record("a part that isn't listed") }
+    }
 }

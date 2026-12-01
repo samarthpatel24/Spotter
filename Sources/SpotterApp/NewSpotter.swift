@@ -22,8 +22,15 @@ import FoundationModels
     var fields: [Draft.Field] = []
     /// Described: the model's draft, checked. Pasted: made from the ticked fields.
     var described: JSON?
+    /// The address is a web page, not JSON: the spotter snips one part of it.
+    var page = false
+    var selector = ""
+    var picking: PagePicker?
+    @ObservationIgnored private let outline = PageOutline()
 
-    init(engine: Engine) { self.engine = engine }
+    init(engine: Engine) {
+        self.engine = engine
+    }
 
     var source: JSON? {
         let s = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -37,6 +44,9 @@ import FoundationModels
     var draft: JSON? {
         if mode == .describe { return described }
         guard let source else { return nil }
+        if page, let url = source["url"]?.string {
+            return selector.isEmpty ? nil : Draft.snip(name: name.isEmpty ? "New spotter" : name, icon: icon, url: url, selector: selector)
+        }
         var j = Draft.spotter(name: name.isEmpty ? "New spotter" : name, icon: icon, source: source, picked: fields.filter(\.likely), sample: sample)
         if sample == nil, source["command"] == nil { return nil }
         if source["command"] != nil { j.set("blocks", .array([])) }
@@ -45,7 +55,7 @@ import FoundationModels
 
     /// Reads the source once, for its fields. A command isn't run here: it needs your OK, which it asks for once added.
     func check() async {
-        problem = nil; note = nil; sample = nil; fields = []
+        problem = nil; note = nil; sample = nil; fields = []; page = false; selector = ""
         guard let source else { return }
         if name.isEmpty { name = suggestedName() }
         if source["command"] != nil { note = "Spotter runs a command only after you allow it in its popover. Add it, allow it, then pick what to show in Edit."; return }
@@ -57,6 +67,11 @@ import FoundationModels
             else if let u = URL(string: url) { sample = try await SourceRunner.http(URLRequest(url: u)) }
             fields = Draft.fields(sample ?? .null)
             if fields.isEmpty { note = "It answered, but with nothing Spotter can show on its own. You can still add it and set blocks in File." }
+        } catch let e as JSON.ParseError {
+            if Spotter.isWeb(source["url"]?.string) {
+                page = true
+                if mode == .paste { note = "It's a web page, so Spotter shows a part of it as a picture. Pick the part on the page." }
+            } else { problem = "It isn't JSON: \(e.message)" }
         } catch { problem = (error as? SpotterStore.Failure)?.message ?? error.localizedDescription }
     }
 
@@ -90,14 +105,29 @@ import FoundationModels
         defer { busy = false }
         #if canImport(FoundationModels)
         do {
-            let s = LanguageModelSession(instructions: Draft.instructions)
             let url = source?["url"]?.string ?? ""
-            var r = Draft.fromReply(try await s.respond(to: Draft.prompt(said, url: url, fields: fields)).content, url: url)
+            let instructions: String, ask: String, parse: (String) -> Result<JSON, SpotterStore.Failure>
+            if page, let u = webURL(url) {
+                let parts = await outline.read(u)
+                guard !parts.isEmpty else {
+                    problem = "Spotter couldn't see the parts of this page: it draws itself with scripts, so a picture of it comes out blank."
+                    return
+                }
+                (instructions, ask) = (Draft.pageInstructions, Draft.pagePrompt(said, url: url, parts: parts))
+                parse = { Draft.fromPageReply($0, url: url, parts: parts) }
+            } else {
+                (instructions, ask) = (Draft.instructions, Draft.prompt(said, url: url, fields: fields))
+                parse = { Draft.fromReply($0, url: url) }
+            }
+            let s = LanguageModelSession(instructions: instructions)
+            var r = parse(try await s.respond(to: ask).content)
             if case let .failure(e) = r {  // one more try, told what was wrong
-                r = Draft.fromReply(try await s.respond(to: "That file has a problem: \(e.message). Reply with the corrected JSON object only.").content, url: url)
+                r = parse(try await s.respond(to: "That has a problem: \(e.message). Reply with the corrected JSON object only.").content)
             }
             switch r {
-            case let .success(j): described = j; name = j["name"]?.string ?? name
+            case let .success(j):
+                described = j; name = j["name"]?.string ?? name
+                selector = j["blocks"]?[0]?["selector"]?.string ?? ""
             case let .failure(e): problem = "The draft didn't come out right (\(e.message)). Try saying it another way, or use From a URL."
             }
         } catch { problem = error.localizedDescription }
@@ -111,7 +141,7 @@ import FoundationModels
         if mode == .paste, !name.isEmpty { j.set("name", .string(name)) }
         let id = engine.store.freeID(for: j["name"]?.string ?? "spotter")
         do { try engine.store.save(Spotter(id: id, raw: j)) } catch { problem = error.message; return nil }
-        input = ""; said = ""; name = ""; sample = nil; fields = []; described = nil; note = nil; problem = nil
+        input = ""; said = ""; name = ""; sample = nil; fields = []; described = nil; note = nil; problem = nil; page = false; selector = ""
         return id
     }
 }
@@ -150,7 +180,7 @@ struct NewSpotterView: View {
                         .disabled(model.busy)
                 } else {
                     ContentUnavailableView(model.busy ? "Reading…" : "The live view shows here", systemImage: model.busy ? "hourglass" : "menubar.rectangle",
-                                           description: Text(model.mode == .paste ? "Paste an address and press Check." : "Say what to watch and press Draft It."))
+                                           description: Text(model.mode == .describe ? "Say what to watch and press Draft It." : model.page ? "Pick the part of the page to show." : "Paste an address and press Check."))
                 }
             }
             .padding(20)
@@ -159,6 +189,28 @@ struct NewSpotterView: View {
             .background(.quaternary.opacity(0.35))
         }
         .navigationTitle("New Spotter")
+        .sheet(isPresented: Binding(get: { model.picking != nil }, set: { if !$0 { model.picking = nil } })) {
+            if let p = model.picking {
+                PagePickerView(picker: p, use: { sel in
+                    model.selector = sel
+                    model.described?.put(.string(sel), at: [.key("blocks"), .at(0), .key("selector")][...])
+                    model.picking = nil
+                }, cancel: { model.picking = nil })
+            }
+        }
+    }
+
+    /// The part of a web page the snip shows, and the button to pick it.
+    @ViewBuilder var part: some View {
+        if model.page, let u = webURL(model.source?["url"]?.string) {
+            HStack {
+                Text("Part of the page")
+                Spacer()
+                Text(model.selector.isEmpty ? "None yet" : model.selector).font(.system(.body, design: .monospaced)).lineLimit(1).truncationMode(.head)
+                    .foregroundStyle(model.selector.isEmpty ? .secondary : .primary)
+                Button("Pick on Page…") { model.picking = PagePicker(page: u, width: 1280, selector: model.selector) }
+            }
+        }
     }
 
     @ViewBuilder var paste: some View {
@@ -169,10 +221,11 @@ struct NewSpotterView: View {
                 Button("Check") { Task { await model.check() } }.disabled(model.input.isEmpty || model.busy)
             }
             if model.source != nil {
+                part
                 TextField("Name", text: $model.name)
                 Picker("Icon", selection: $model.icon) { ForEach(Spotter.iconNames.sorted(), id: \.self) { n in Label(n, systemImage: symbol(n)).tag(n) } }
             }
-        } footer: { Text("A URL that returns JSON, a JSON file, or a command that prints JSON.").font(.caption).foregroundStyle(.secondary) }
+        } footer: { Text("A URL that returns JSON, a web page to snip a part of, a JSON file, or a command that prints JSON.").font(.caption).foregroundStyle(.secondary) }
         if !model.fields.isEmpty {
             SwiftUI.Section("Show") {
                 ForEach($model.fields) { $f in
@@ -203,6 +256,7 @@ struct NewSpotterView: View {
             SwiftUI.Section("Draft") {
                 LabeledContent("Shows", value: (j["blocks"]?.array ?? []).compactMap { $0["title"]?.string ?? $0["id"]?.string }.joined(separator: ", "))
                 LabeledContent("Alerts", value: "\((j["alerts"]?.array ?? []).count)")
+                part
                 Label("Checked: a valid spotter", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
             }
         }
