@@ -637,7 +637,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             // a click in Spotter's own windows (the home window) also counts as outside; the popover and the bar items do not
             localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] e in
                 guard let self else { return e }
-                let own = ([self.logo] + Array(self.items.values)).contains { $0?.button?.window === e.window }
+                // by place: on macOS 26 a status item's window doesn't match the window its clicks carry
+                let at = NSEvent.mouseLocation
+                let own = ([self.logo] + Array(self.items.values)).contains { $0?.button?.window?.frame.contains(at) == true }
                 if e.window !== self.panel && !own { self.js("spotterNative.close()") }
                 return e
             }

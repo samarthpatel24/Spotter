@@ -107,7 +107,7 @@ struct Appear: ViewModifier {
     private func watchOutside() {
         // other apps: any click closes; a click on our own item is that item's (it toggles)
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
+            MainActor.assumeIsolated { if let self, !self.bar.isOwn(at: NSEvent.mouseLocation) { self.close() } }
         }) { monitors.append(m) }
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown], handler: { [weak self] e in
             // local monitors run on the main thread; only plain values cross into it
@@ -115,7 +115,7 @@ struct Appear: ViewModifier {
             let swallow = MainActor.assumeIsolated { () -> Bool in
                 guard let self else { return false }
                 if esc { self.close(); return true }
-                if !key, win != self.panel?.windowNumber, !self.bar.isOwn(NSApp.window(withWindowNumber: win)) { self.close() }
+                if !key, win != self.panel?.windowNumber, !self.bar.isOwn(at: NSEvent.mouseLocation) { self.close() }
                 return false
             }
             return swallow ? nil : e

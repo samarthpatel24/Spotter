@@ -20,7 +20,9 @@ import SpotterCore
 
     /// The button of a spotter's item, for anchoring its popover.
     func button(_ id: String) -> NSStatusBarButton? { items[id]?.button }
-    func isOwn(_ w: NSWindow?) -> Bool { w != nil && (Array(items.values) + [logo].compactMap { $0 }).contains { $0.button?.window === w } }
+    /// Whether a click at this screen point is on one of Spotter's items. By place, not window: on macOS 26 a status
+    /// item's window number isn't the one its clicks carry, and the click may even reach us as another app's.
+    func isOwn(at p: NSPoint) -> Bool { (Array(items.values) + [logo].compactMap { $0 }).contains { $0.button?.window?.frame.contains(p) == true } }
 
     func render() {
         let ids = engine.store.spotters.map(\.id)
