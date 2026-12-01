@@ -12,8 +12,8 @@ final class Panel: NSPanel {
 @MainActor @Observable final class Presence {
     var on = false
 
-    func show() { withAnimation(Self.reduce ? .easeOut(duration: 0.12) : .spring(duration: 0.3, bounce: 0.14)) { on = true } }
-    func hide(then done: @escaping () -> Void) { withAnimation(.easeIn(duration: 0.12)) { on = false } completion: { done() } }
+    func show() { withAnimation(Self.reduce ? .easeOut(duration: 0.16) : .spring(duration: 0.42, bounce: 0.1)) { on = true } }
+    func hide(then done: @escaping () -> Void) { withAnimation(.smooth(duration: 0.24)) { on = false } completion: { done() } }
     static var reduce: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 }
 

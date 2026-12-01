@@ -617,15 +617,25 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         if shown {
             panel.setFrame(target, display: true)  // already open: only follow the content's size
         } else {
-            // open: fade in and settle 6 pt down, like a menu bar popover; reduced motion: fade only
+            // open: fade in and settle 8 pt down, like a menu bar popover; reduced motion: fade only. The window stays put
+            // and its content layer moves (on the render server), which is smoother than animating the window's frame.
             shown = true
-            panel.setFrame(reduce ? target : target.offsetBy(dx: 0, dy: 6), display: true)
+            panel.setFrame(target, display: true)
             panel.alphaValue = 0
+            let ease = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1), d = reduce ? 0.16 : 0.34
             NSAnimationContext.runAnimationGroup { c in
-                c.duration = reduce ? 0.12 : 0.18
-                c.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+                c.duration = d
+                c.timingFunction = ease
                 panel.animator().alphaValue = 1
-                if !reduce { panel.animator().setFrame(target, display: true) }
+            }
+            if !reduce, let v = panel.contentView {
+                v.wantsLayer = true
+                let a = CABasicAnimation(keyPath: "transform")
+                a.fromValue = CATransform3DMakeTranslation(0, 8, 0)
+                a.toValue = CATransform3DIdentity
+                a.duration = d
+                a.timingFunction = ease
+                v.layer?.add(a, forKey: "open")
             }
         }
         panel.ignoresMouseEvents = false
@@ -669,11 +679,24 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             self.panel.orderFrontRegardless()
         }
         guard animated, panel.alphaValue > 0 else { return park() }
+        // close: fade and lift 4 pt, a little quicker than opening
+        let ease = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.6, 1), d = 0.24
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let v = panel.contentView {
+            v.wantsLayer = true
+            let a = CABasicAnimation(keyPath: "transform")
+            a.fromValue = CATransform3DIdentity
+            a.toValue = CATransform3DMakeTranslation(0, 4, 0)
+            a.duration = d
+            a.timingFunction = ease
+            a.fillMode = .forwards
+            a.isRemovedOnCompletion = false
+            v.layer?.add(a, forKey: "close")
+        }
         NSAnimationContext.runAnimationGroup({ c in
-            c.duration = 0.14
-            c.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            c.duration = d
+            c.timingFunction = ease
             panel.animator().alphaValue = 0
-        }, completionHandler: park)
+        }, completionHandler: { [weak self] in self?.panel.contentView?.layer?.removeAnimation(forKey: "close"); park() })
     }
 
     // MARK: global keys: the switcher, ⌥1–9 by bar order, and each spotter's own hotkey
