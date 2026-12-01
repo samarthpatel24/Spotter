@@ -7,7 +7,7 @@
       "every": "1s"
     }
   },
-  "subtitle": "= d.filter(s => s.status === 'working').length + ' working · ' + d.length + ' sessions'",
+  "subtitle": "= d.filter(s => s.status === 'working').length + ' working · ' + d.length + (d.length === 1 ? ' session' : ' sessions')",
   "status": {
     "word": "= d.some(s => s.status === 'needs_you') ? 'needs_you' : d.some(s => s.status === 'working') ? 'working' : 'idle'"
   },
