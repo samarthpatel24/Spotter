@@ -418,13 +418,15 @@ Each row may have: `project`, `branch`, `model`, `status` (`working`, `needs_you
 | `clip` | `selector` | CSS selector | required | The element to show, like `#tower` |
 | `clip` | `width` | number | 1280 | The width the page is laid out at |
 | `clip` | `zoom` | number | fit | How much to scale the crop |
+| `clip` | `style` | object | none | How the part looks: `background` (`page`, `none` or `dark`), `colors` (`original`, `mono`, `accent` or `invert`), `corners` (8), `zoom` (1) and `padding` (0) |
 | `page` | `url` | URL | required | An `http://` or `https://` page |
 | `page` | `height` | number | 300 | Height in the popover, in points |
 | `page` | `width` | number | 408 | The width the page is laid out at |
 | `page` | `zoom` | number | fit | Scale |
 | `links` | `items` | list | required | Each `{ "label": "Docs", "url": "https://…" }`. Every url must be `http://` or `https://` |
 
-A clip of a local page is live. A clip of an online page is a snapshot with scripts off. A page that refuses to be
+In the Spotter window, **Pick on Page…** opens the page as the clip sees it: click a part to pick it, and Bigger or
+Smaller to step out to the box around it or into it. A clip of a local page is live. A clip of an online page is a snapshot with scripts off. A page that refuses to be
 embedded shows an **Open** button instead.
 
 ### timer, counter and checklist

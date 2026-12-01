@@ -182,4 +182,11 @@ func fixtures() throws -> [(String, String)] {
         #expect(f?.show == .quiet)
         #expect(f?.tone == .bad)
     }
+
+    @Test func clipStyle() throws {
+        let clip = { (style: String) in try JSON.parse(#"{"name":"S","blocks":[{"id":"c","type":"clip","page":"https://a.example","selector":".x","style":"# + style + "}]}") }
+        #expect(Spotter.check(try clip(#"{"background":"dark","colors":"mono","corners":12,"zoom":1.2,"padding":4}"#)) == nil)
+        #expect(Spotter.check(try clip(#"{"background":"blue"}"#))?.contains("background") == true)
+        #expect(Spotter.check(try clip(#"{"zoom":-1}"#))?.contains("zoom") == true)
+    }
 }

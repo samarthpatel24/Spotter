@@ -96,6 +96,13 @@ extension Spotter {
             let type = b["type"]?.string ?? ""
             guard blockTypes.contains(type) else { return "\"\(type)\" is not a block type (use \(blockTypes.joined(separator: ", ")))" }
             if type == "clip", !isWeb(b["page"]?.string) || (b["selector"]?.string ?? "").isEmpty { return "clip \"\(id)\" needs a \"page\" (an http or https address) and a \"selector\"" }
+            if type == "clip", let st = b["style"] {
+                guard st.object != nil else { return "clip \"\(id)\": \"style\" must be an object" }
+                for (k, ok) in [("background", ["page", "none", "dark"]), ("colors", ["original", "mono", "accent", "invert"])] {
+                    if let v = st[k], !ok.contains(v.string ?? "") { return "clip \"\(id)\": \"\(k)\" is one of \(ok.joined(separator: ", "))" }
+                }
+                for k in ["corners", "zoom", "padding"] where st[k] != nil && (st[k]?.number ?? -1) < 0 { return "clip \"\(id)\": \"\(k)\" must be a number, 0 or more" }
+            }
             if type == "page", !isWeb(b["url"]?.string) { return "page \"\(id)\" needs a \"url\" starting with http:// or https://" }
             if type == "links", (b["items"]?.array ?? []).contains(where: { !isWeb($0["url"]?.string) }) { return "every link in \"\(id)\" needs a url starting with http:// or https://" }
         }

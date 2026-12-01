@@ -41,6 +41,9 @@ extension JSON {
     var text: String
     var textProblem: String?
     var textDirty = false
+    /// The clip block being picked on its page, if any.
+    var picking: PagePicker?
+    var pickingAt = 0
     @ObservationIgnored private var saved: JSON
     @ObservationIgnored private var textBase: String
 
@@ -79,6 +82,11 @@ extension JSON {
     func string(_ p: [Step], removeEmpty: Bool = false) -> Binding<String> {
         Binding(get: { [self] in draft.get(p).map { $0.string ?? Value.text($0) } ?? "" },
                 set: { [self] v in change { $0.put(removeEmpty && v.isEmpty ? nil : .string(v), at: p[...]) } })
+    }
+
+    func number(_ p: [Step], default d: Double) -> Binding<Double> {
+        Binding(get: { [self] in draft.get(p)?.number ?? d },
+                set: { [self] v in change { $0.put(abs(v - d) < 0.001 ? nil : .number((v * 100).rounded() / 100), at: p[...]) } })
     }
 
     func editText(_ t: String) {
@@ -166,6 +174,7 @@ struct SpotterForm: View {
     static let everies = ["2s", "5s", "10s", "30s", "1m", "5m", "15m", "1h"]
     static let conditions = ["above", "below", "is", "changes", "offline", "needs_you"]
     static let addable = ["value", "progress", "chart", "table", "log", "timer", "counter", "checklist", "links", "page", "clip"]
+    static func label(_ t: String) -> String { t == "clip" ? "Snip" : Value.human(t) }
     /// What a new block starts with when it can't be valid empty.
     static let starts: [String: [(String, JSON)]] = ["page": [("url", .string("https://example.com"))], "clip": [("page", .string("https://example.com")), ("selector", .string("body"))]]
 
@@ -223,19 +232,16 @@ struct SpotterForm: View {
                         } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this block")
                     }
                     if type == "page" { TextField("Page address", text: model.string([.key("blocks"), .at(i), .key("url")]), prompt: Text("https://…")) }
-                    if type == "clip" {
-                        TextField("Page address", text: model.string([.key("blocks"), .at(i), .key("page")]), prompt: Text("https://…"))
-                        TextField("Part of the page", text: model.string([.key("blocks"), .at(i), .key("selector")]), prompt: Text("a CSS selector, like #status"))
-                    }
+                    if type == "clip" { ClipRows(model: model, i: i, b: b) }
                 }
                 Menu("Add Block") {
                     ForEach(Self.addable, id: \.self) { t in
-                        Button(Value.human(t)) { model.change { j in
+                        Button(Self.label(t)) { model.change { j in
                             let taken = Set((j["blocks"]?.array ?? []).compactMap { $0["id"]?.string })
                             var n = 1, bid = t
                             while taken.contains(bid) { n += 1; bid = "\(t)-\(n)" }
                             var list = j["blocks"]?.array ?? []
-                            list.append(.object([("id", .string(bid)), ("type", .string(t)), ("title", .string(Value.human(t)))] + (Self.starts[t] ?? [])))
+                            list.append(.object([("id", .string(bid)), ("type", .string(t)), ("title", .string(Self.label(t)))] + (Self.starts[t] ?? [])))
                             j.set("blocks", .array(list))
                         } }
                     }
@@ -258,6 +264,42 @@ struct SpotterForm: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: Binding(get: { model.picking != nil }, set: { if !$0 { model.picking = nil } })) {
+            if let p = model.picking {
+                PagePickerView(picker: p, use: { sel in
+                    let i = model.pickingAt
+                    model.change { $0.put(.string(sel), at: [.key("blocks"), .at(i), .key("selector")][...]) }
+                    model.picking = nil
+                }, cancel: { model.picking = nil })
+            }
+        }
+    }
+}
+
+/// A snip: its page, the part (picked by clicking it on the page), and how it looks.
+struct ClipRows: View {
+    let model: EditorModel, i: Int, b: JSON
+    var body: some View {
+        let at: [Step] = [.key("blocks"), .at(i)], style = at + [.key("style")]
+        TextField("Page address", text: model.string(at + [.key("page")]), prompt: Text("https://…"))
+        HStack {
+            TextField("Part of the page", text: model.string(at + [.key("selector")]), prompt: Text("#status"))
+            Button("Pick on Page…") {
+                guard let u = webURL(b["page"]?.string) else { return }
+                model.pickingAt = i
+                model.picking = PagePicker(page: u, width: b["width"]?.number ?? 1280, selector: b["selector"]?.string ?? "")
+            }
+            .disabled(webURL(b["page"]?.string) == nil)
+        }
+        Picker("Background", selection: model.string(style + [.key("background")], removeEmpty: true)) {
+            Text("Page").tag(""); Text("None").tag("none"); Text("Dark").tag("dark")
+        }.pickerStyle(.segmented)
+        Picker("Colours", selection: model.string(style + [.key("colors")], removeEmpty: true)) {
+            Text("Original").tag(""); Text("Mono").tag("mono"); Text("Accent").tag("accent"); Text("Invert").tag("invert")
+        }.pickerStyle(.segmented)
+        Slider(value: model.number(style + [.key("corners")], default: 8), in: 0...24, step: 1) { Text("Corners") }
+        Slider(value: model.number(style + [.key("zoom")], default: 1), in: 0.5...2, step: 0.05) { Text("Zoom") }
+        Slider(value: model.number(style + [.key("padding")], default: 0), in: 0...24, step: 1) { Text("Padding") }
     }
 }
 
