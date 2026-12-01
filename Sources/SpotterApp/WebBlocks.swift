@@ -63,12 +63,23 @@ struct PageBlock: View {
 /// Lays the page out at `layoutWidth` and scales it to fit the popover (or by `zoom`).
 struct LivePage: NSViewRepresentable {
     let url: URL, layoutWidth: Double, zoom: Double?
+    final class Loaded { var url: URL?; var pending: DispatchWorkItem? }
+    func makeCoordinator() -> Loaded { Loaded() }
     func makeNSView(context: Context) -> WKWebView {
         let w = quietWebView(width: layoutWidth, scripts: true)
         w.load(URLRequest(url: url))
+        context.coordinator.url = url
         return w
     }
     func updateNSView(_ w: WKWebView, context: Context) {
+        let c = context.coordinator
+        if c.url != url {  // a new address: load it once typing pauses, not on every keystroke
+            c.url = url
+            c.pending?.cancel()
+            let load = DispatchWorkItem { [weak w, url] in w?.load(URLRequest(url: url)) }
+            c.pending = load
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: load)
+        }
         let fit = zoom ?? min(1, w.bounds.width > 0 ? w.bounds.width / layoutWidth : 292 / layoutWidth)
         if abs(w.pageZoom - fit) > 0.01 { w.pageZoom = fit }
     }

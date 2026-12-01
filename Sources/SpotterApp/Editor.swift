@@ -220,6 +220,7 @@ struct SpotterForm: View {
                             j.put(nil, at: [.key("blocks"), .at(i)][...])
                         } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this block")
                     }
+                    if type == "page" { TextField("Page address", text: model.string([.key("blocks"), .at(i), .key("url")]), prompt: Text("https://…")) }
                 }
                 Menu("Add Block") {
                     ForEach(Self.addable, id: \.self) { t in
