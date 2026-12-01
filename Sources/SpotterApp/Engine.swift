@@ -56,6 +56,7 @@ import SpotterCore
             Task { @MainActor in self?.observe() }
         }
         if next != shown { shown = next }
+        saveSnapshot()
         onUpdate?()
         fired.forEach { onFire?($0) }
     }
@@ -79,6 +80,19 @@ import SpotterCore
             }
         }
         return (next, fired)
+    }
+
+    /// For `spotter mcp`: each spotter's status word and last update, written only when one changes.
+    @ObservationIgnored private var snapshot: JSON?
+    private func saveSnapshot() {
+        let rows = store.spotters.map { s in
+            (id: s.id, name: s.name, state: shown[s.id]?.state ?? SpotterState(text: "", tone: nil),
+             updated: s.sources.first.flatMap { runner.readings[s.id]?[$0.key]?.at }, broken: store.errors[s.id] != nil)
+        }
+        let snap = MCP.snapshot(rows)
+        guard snap["spotters"] != snapshot?["spotters"] else { return }
+        snapshot = snap
+        snap.savePrivately(to: store.stateURL)
     }
 
     /// Allow or deny an agent's request. The hook claims the answer through a file rename, so it runs off the main thread;

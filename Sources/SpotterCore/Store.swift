@@ -52,6 +52,8 @@ public struct Settings: Equatable, Sendable {
     /// Reads only: no folder made, no order written back, saves refused. For readers such as the MCP server.
     public let readOnly: Bool
     public var settingsURL: URL { dir.deletingLastPathComponent().appending(path: "settings.json") }
+    /// What the running app shows, for `spotter mcp` (see `MCP.snapshot`).
+    public var stateURL: URL { dir.deletingLastPathComponent().appending(path: "state.json") }
 
     /// In bar order.
     public private(set) var spotters: [Spotter] = []

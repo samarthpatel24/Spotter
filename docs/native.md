@@ -44,7 +44,7 @@ its bundle id is `dev.spotter.native`, so it never shares preferences or menu ba
 | --- | --- | --- |
 | N1 Core (done) | Files, folder watching, sources (http, `file://` files and folders, approved commands), values and expressions, state, alerts, settings, agent sessions | Tested against real spotter files |
 | N2 Shell (done) | Menu bar items, glass popovers, quick switcher, hotkeys, notifications, right-click menus, open at login, approval prompts | Your spotters live in the bar |
-| N3 Agents | `spotter run` for background jobs, `spotter hook <agent>` for coding agents, and `spotter mcp` (read-only first; see [Agents](#agents-background-jobs-and-the-mcp)) | An agent can start a job, a session or a spotter and you see it in the bar |
+| N3 Agents (done but OpenCode) | `spotter run` for background jobs, `spotter hook <agent>` for coding agents, and `spotter mcp` (read-only first; see [Agents](#agents-background-jobs-and-the-mcp)) | An agent can start a job, a session or a spotter and you see it in the bar |
 | N4 Blocks (done but webapp) | All 13 block types (Swift Charts; web views only where a web page is the content). `webapp` waits on the WhatsApp decision and says so | Every template works |
 | N5 Window | Welcome, New spotter, Settings, Edit, file editor | Everything the current app does |
 | N6 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
@@ -84,7 +84,7 @@ each event to `spotter hook opencode`.
   terminal". No "always allow". The hook waits only while the app runs (it holds a lock on `agents/.app.lock`), so
   with Spotter closed the agent asks at once.
 
-**The MCP server** (`spotter mcp`, stdio).
+**The MCP server** (`spotter mcp`, stdio; built, read-only: `list`, `get`, `check`, `state`; add it with `claude mcp add spotter -- spotter mcp`). The app keeps `state.json` (each spotter's status word, tone and last update; private to you) for `state`, which also lists jobs and agent sessions by status only.
 - **Only after the Jobs and Agents views work in the native menu bar**, checked end to end: a job finishing, a lost
   supervisor, an agent request that times out.
 - **Read-only first:** `list`, `get`, `check`, `state`. It opens the folder with `SpotterStore(readOnly: true)` and

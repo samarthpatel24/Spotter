@@ -15,6 +15,9 @@ Spotter, from the command line.
       For an agent's hook config: reads one hook event on stdin and keeps the session in
       ~/.config/spotter/agents. AGENT: \(Agents.table.keys.sorted().joined(separator: ", ")).
       EVENT only for agents whose payload doesn't name it (copilot-cli).
+  spotter mcp
+      A read-only MCP server on stdin and stdout: list, get and check spotter files, and
+      see what the menu bar shows (statuses only). Add it with: claude mcp add spotter -- spotter mcp
 
 """
 
@@ -54,6 +57,14 @@ case "jobs":
 case "stop":
     guard args.count == 2 else { fail("say which job: spotter stop ID") }
     do { try Jobs.stop(args[1]); print("Stopped \(args[1])") } catch { fail("\(error)") }
+case "mcp":
+    // read-only: never makes the folder, writes the order back or runs a source
+    let store = SpotterStore(readOnly: true)
+    while let line = readLine() {
+        guard !line.allSatisfy(\.isWhitespace), let out = MCP.handle(line, store: store) else { continue }
+        print(out)
+        fflush(stdout)
+    }
 case "hook":
     // never get in the agent's way: no output and exit 0 unless there is an answer to give
     guard args.count == 2 || args.count == 3 else { exit(0) }
