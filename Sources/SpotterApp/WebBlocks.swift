@@ -104,7 +104,12 @@ struct ClipBlock: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
         }
-        .task(id: b["page"]?.string ?? "") { await shot.take(page: webURL(b["page"]?.string), selector: b["selector"]?.string, width: b["width"]?.number ?? 1280) }
+        .task(id: (b["page"]?.string ?? "") + " " + (b["selector"]?.string ?? "")) {
+            if case .loading = shot.state {} else {  // edited: retake once typing pauses
+                try? await Task.sleep(for: .milliseconds(600))
+                if Task.isCancelled { return }
+            }
+            await shot.take(page: webURL(b["page"]?.string), selector: b["selector"]?.string, width: b["width"]?.number ?? 1280) }
     }
 }
 

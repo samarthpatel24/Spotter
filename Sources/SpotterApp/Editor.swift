@@ -165,7 +165,9 @@ struct SpotterForm: View {
     @Bindable var model: EditorModel
     static let everies = ["2s", "5s", "10s", "30s", "1m", "5m", "15m", "1h"]
     static let conditions = ["above", "below", "is", "changes", "offline", "needs_you"]
-    static let addable = ["value", "progress", "chart", "table", "log", "timer", "counter", "checklist", "links"]
+    static let addable = ["value", "progress", "chart", "table", "log", "timer", "counter", "checklist", "links", "page", "clip"]
+    /// What a new block starts with when it can't be valid empty.
+    static let starts: [String: [(String, JSON)]] = ["page": [("url", .string("https://example.com"))], "clip": [("page", .string("https://example.com")), ("selector", .string("body"))]]
 
     var body: some View {
         let d = model.draft, blocks = d["blocks"]?.array ?? [], alerts = d["alerts"]?.array ?? []
@@ -221,6 +223,10 @@ struct SpotterForm: View {
                         } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this block")
                     }
                     if type == "page" { TextField("Page address", text: model.string([.key("blocks"), .at(i), .key("url")]), prompt: Text("https://…")) }
+                    if type == "clip" {
+                        TextField("Page address", text: model.string([.key("blocks"), .at(i), .key("page")]), prompt: Text("https://…"))
+                        TextField("Part of the page", text: model.string([.key("blocks"), .at(i), .key("selector")]), prompt: Text("a CSS selector, like #status"))
+                    }
                 }
                 Menu("Add Block") {
                     ForEach(Self.addable, id: \.self) { t in
@@ -229,7 +235,7 @@ struct SpotterForm: View {
                             var n = 1, bid = t
                             while taken.contains(bid) { n += 1; bid = "\(t)-\(n)" }
                             var list = j["blocks"]?.array ?? []
-                            list.append(.object([("id", .string(bid)), ("type", .string(t)), ("title", .string(Value.human(t)))]))
+                            list.append(.object([("id", .string(bid)), ("type", .string(t)), ("title", .string(Value.human(t)))] + (Self.starts[t] ?? [])))
                             j.set("blocks", .array(list))
                         } }
                     }
