@@ -55,7 +55,7 @@ public enum Local {
     /// for a folder, a list of its `*.json` objects by file name, each with its name as `"_id"` (bad files are skipped).
     /// A folder gives only the regular files directly in it: a link or subfolder could reach past what was approved.
     /// `note` says when a folder had more than its budget (500 files, 4 MB) and the oldest files were left out.
-    static func read(_ path: String, lines: Int?) throws -> (data: JSON, note: String?) {
+    public static func read(_ path: String, lines: Int?) throws -> (data: JSON, note: String?) {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir) else { throw SpotterStore.Failure(message: "nothing at \(path)") }
         guard isDir.boolValue else { return (try readFile(path, lines: lines), nil) }
@@ -185,4 +185,6 @@ public enum Local {
     public func allows(_ k: String) -> Bool { keys.contains(k) }
     public func allow(_ k: String) { keys.insert(k); defaults.set(keys.sorted(), forKey: key) }
     public func revoke(_ k: String) { keys.remove(k); defaults.set(keys.sorted(), forKey: key) }
+    public var count: Int { keys.count }
+    public func revokeAll() { keys = []; defaults.set([String](), forKey: key) }
 }

@@ -139,7 +139,7 @@ extension Spotter {
         return nil
     }
 
-    static func isWeb(_ s: String?) -> Bool { s?.hasPrefix("http://") == true || s?.hasPrefix("https://") == true }
+    public static func isWeb(_ s: String?) -> Bool { s?.hasPrefix("http://") == true || s?.hasPrefix("https://") == true }
 }
 
 // MARK: - shortcuts

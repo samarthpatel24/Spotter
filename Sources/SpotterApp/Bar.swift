@@ -8,6 +8,8 @@ import SpotterCore
     /// Left click on a spotter's item.
     var onOpen: ((String, NSStatusBarButton) -> Void)?
     var onSwitcher: (() -> Void)?
+    /// Opens the Spotter window, at a page or where it was.
+    var onWindow: ((WindowModel.Page?) -> Void)?
     private var items: [String: NSStatusItem] = [:]
     private var logo: NSStatusItem?
     /// Spotters showing an alert's word, until when.
@@ -124,7 +126,7 @@ import SpotterCore
         add("Refresh Now", "refresh")
         if engine.isMuted(id) { add("Unmute", "unmute") } else { add("Mute for 1 Hour", "mute") }
         menu.addItem(.separator())
-        add("Edit File", "edit")
+        add("Edit…", "edit")
         add("Show in Finder", "reveal")
         menu.addItem(.separator())
         add("Remove…", "remove")
@@ -139,7 +141,7 @@ import SpotterCore
         case "refresh": engine.runner.refresh(id)
         case "mute": engine.mute(id, for: 3600)
         case "unmute": engine.mute(id, for: nil)
-        case "edit": NSWorkspace.shared.open(file)
+        case "edit": onWindow?(.spotter(id))
         case "reveal": NSWorkspace.shared.activateFileViewerSelecting([file])
         case "remove":
             NSApp.activate()
@@ -158,6 +160,10 @@ import SpotterCore
     /// Spotter's own menu, built each time it opens.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        for (title, act, key) in [("Open Spotter", #selector(openWindow), ""), ("New Spotter…", #selector(newSpotter), "n"), ("Settings…", #selector(openSettings), ",")] {
+            menu.addItem(withTitle: title, action: act, keyEquivalent: key).target = self
+        }
+        menu.addItem(.separator())
         let sw = menu.addItem(withTitle: "Quick Switcher", action: #selector(switcher), keyEquivalent: "")
         sw.target = self
         sw.toolTip = engine.store.settings.switcher.label
@@ -171,6 +177,9 @@ import SpotterCore
     }
 
     @objc private func switcher() { onSwitcher?() }
+    @objc private func openWindow() { onWindow?(nil) }
+    @objc private func newSpotter() { onWindow?(.new) }
+    @objc private func openSettings() { onWindow?(.settings(.general)) }
     @objc private func toggleLogin() { LoginItem.toggle() }
     @objc private func openFolder() { NSWorkspace.shared.open(engine.store.dir) }
 }
