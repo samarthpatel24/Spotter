@@ -45,11 +45,18 @@
 
   <section id="install" aria-labelledby="h-install">
     <h2 id="h-install">Install</h2>
+    <p>There are two apps for now. They read the same files, so you can switch at any time; run one at a time.</p>
+    <p><strong>The native app (preview)</strong> works with all five coding agents and adds the <code>spotter</code> command (<code>run</code>, <code>setup</code>, <code>mcp</code>) and secrets for APIs. It has no editor yet: add spotters from the <a href="/templates">templates</a> or ask your coding agent.</p>
+    <div class="cmd">
+      <code>git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; tools/build-app.sh &amp;&amp; open .build/Spotter.app</code>
+      <button type="button" class="copy" data-copy="git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; tools/build-app.sh &amp;&amp; open .build/Spotter.app">Copy</button>
+    </div>
+    <p><strong>Today's app</strong> has the editor, New spotter and WhatsApp. It works with Claude Code only, through its plugin.</p>
     <div class="cmd">
       <code>git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; app/build.sh &amp;&amp; open app/build/Spotter.app</code>
       <button type="button" class="copy" data-copy="git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; app/build.sh &amp;&amp; open app/build/Spotter.app">Copy</button>
     </div>
-    <p>This builds Spotter on your Mac with the Command Line Tools. Nothing needs a paid Apple account. Homebrew (<code>brew install samarthpatel24/tap/spotter</code>) is coming with the native app.</p>
+    <p>Either one builds on your Mac with the Command Line Tools. Nothing needs a paid Apple account. Homebrew (<code>brew install samarthpatel24/tap/spotter</code>) is coming with the native app.</p>
   </section>
 
   <section id="first-run" aria-labelledby="h-first">
@@ -104,7 +111,7 @@ spotter stop dev-server</code></pre>
 
   <section id="agents" aria-labelledby="h-agents">
     <h2 id="h-agents">Coding agents</h2>
-    <p><code>spotter hook AGENT</code> is one hook for every agent below. Each event updates that session's file in <code>agents/</code>. Prompts, tool output and file contents are never written.</p>
+    <p>With the native app, <code>spotter setup AGENT</code> adds the hooks for you (for example <code>spotter setup claude-code</code>): it shows the change, asks first and keeps a backup. <code>spotter hook AGENT</code> is one hook for every agent below. Each event updates that session's file in <code>agents/</code>. Prompts, tool output and file contents are never written.</p>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr><th scope="col">Agent</th><th scope="col">Config file</th><th scope="col">Events to hook</th><th scope="col">Command</th><th scope="col">Allow or Deny</th></tr></thead>

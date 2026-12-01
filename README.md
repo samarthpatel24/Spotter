@@ -17,13 +17,21 @@
 
 ## Install
 
-Build it yourself. You need Apple's free Command Line Tools (`xcode-select --install`), not Xcode and not a paid account:
+Build it yourself. You need Apple's free Command Line Tools (`xcode-select --install`), not Xcode and not a paid account. Homebrew is coming.
+
+There are two apps for now. They read the same files, so you can switch at any time; run one at a time.
+
+**The native app (preview):** all five coding agents, the `spotter` command (`run`, `setup`, `mcp`), secrets for APIs. No editor yet: add spotters from the [templates](https://spotter.sammatrix.in/templates) or ask your coding agent.
+
+```
+git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && tools/build-app.sh && open .build/Spotter.app
+```
+
+**Today's app:** the editor, New spotter and WhatsApp. Claude Code only, through its plugin.
 
 ```
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && app/build.sh && open app/build/Spotter.app
 ```
-
-Homebrew (`brew install samarthpatel24/tap/spotter`) is coming with the native app.
 
 ## A spotter is one file
 
@@ -41,9 +49,7 @@ One line in the file picks a look: `"look": { "theme": "papaya" }`. The menu bar
 
 Spotter keeps each session's status and what it's waiting on, never your prompts.
 
-**Today:** Claude Code, through its plugin. In Claude Code run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`.
-
-**With the native app (in progress):** one hook per agent.
+**Native app:** one hook per agent. `spotter setup claude-code` (or `codex`, `gemini-cli`, `cursor`, `copilot-cli`) adds it for you; it shows the change and asks first.
 
 | Agent | Hook | From the menu bar |
 | --- | --- | --- |
@@ -54,6 +60,8 @@ Spotter keeps each session's status and what it's waiting on, never your prompts
 | Copilot CLI | `spotter hook copilot-cli preToolUse` | Status |
 
 Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-agents-native-app).
+
+**Today's app:** Claude Code, through its plugin. In Claude Code run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`.
 
 ## More
 
