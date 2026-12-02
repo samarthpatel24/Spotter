@@ -384,8 +384,11 @@ if($('#anatomy')){const NEED=80,STEP=50,LEAN=new URLSearchParams(location.search
  const ownScroll=(el,dy)=>{for(;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){const cs=getComputedStyle(el);
    if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1&&(dy>0?el.scrollTop+el.clientHeight<el.scrollHeight-1:el.scrollTop>0))return true}return false};
  addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||ownScroll(e.target,e.deltaY))return;
-  e.preventDefault();document.documentElement.style.scrollSnapType='none';pagedAt=performance.now();
   const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*innerHeight:e.deltaY,abs=Math.abs(d);
+  /* a flipped card's file scrolls itself: Safari hit-tests the turned face as the card, so ownScroll never sees the file */
+  const file=[...document.querySelectorAll('.flip.back .file pre')].find(p=>{const r=p.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+  e.preventDefault();if(file){file.scrollTop+=d;return}
+  document.documentElement.style.scrollSnapType='none';pagedAt=performance.now();
   /* a new gesture: after a quiet gap, or a stroke that grows again after its momentum tail died down */
   /* momentum only ever falls: a stroke that rises again is a new swipe, even before the old one's tail has died */
   if(spent)low=Math.min(low,abs);const fresh=spent&&abs>=Math.max(8,low*2)&&abs>lastAbs+3;lastAbs=abs;clearTimeout(quiet);quiet=setTimeout(release,160);
