@@ -78,6 +78,14 @@ import Observation
         refresh(r.spotter)
     }
 
+    /// A button that runs a command (a table action's `run`): the same OK as a command source, by the exact arguments and
+    /// the files they name, so a source and a button with the same command share it. Refreshes the spotter after.
+    public func act(_ argv: [String], spotter id: String) async throws -> JSON {
+        try needOK(Local.approvalKey(argv), id, "run " + argv.joined(separator: " "))
+        defer { refresh(id) }
+        return try await Local.run(argv)
+    }
+
     /// Run a spotter's sources now (after an action on one of its rows).
     public func refresh(_ id: String) { due = due.filter { $0.key.id != id }; schedule() }
 

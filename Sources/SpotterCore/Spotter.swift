@@ -33,7 +33,7 @@ public struct Spotter: Identifiable, Equatable, Sendable {
     }
 
     /// `"~/bin/check.sh --json"` (split on spaces, no shell) or `["~/bin/check.sh", "--json"]`.
-    static func argv(_ j: JSON?) -> [String]? {
+    public static func argv(_ j: JSON?) -> [String]? {
         let a = j?.string.map { $0.split(separator: " ").map(String.init) } ?? j?.array?.compactMap(\.string)
         guard let a, !a.isEmpty, a.count == (j?.array?.count ?? a.count), !a[0].isEmpty else { return nil }
         return a
@@ -102,6 +102,9 @@ extension Spotter {
                     if let v = st[k], !ok.contains(v.string ?? "") { return "clip \"\(id)\": \"\(k)\" is one of \(ok.joined(separator: ", "))" }
                 }
                 for k in ["corners", "zoom", "padding"] where st[k] != nil && (st[k]?.number ?? -1) < 0 { return "clip \"\(id)\": \"\(k)\" must be a number, 0 or more" }
+            }
+            for a in b["actions"]?.array ?? [] where a["run"] != nil && argv(a["run"]) == nil {
+                return "\"\(id)\": an action's \"run\" must be text or a list of text, like [\"~/bin/pause.sh\"]"
             }
             if type == "page", !isWeb(b["url"]?.string) { return "page \"\(id)\" needs a \"url\" starting with http:// or https://" }
             if type == "links", (b["items"]?.array ?? []).contains(where: { !isWeb($0["url"]?.string) }) { return "every link in \"\(id)\" needs a url starting with http:// or https://" }

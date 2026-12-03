@@ -386,8 +386,23 @@ so far; with a `baseline` it shows the change.
 |---|---|---|
 | `label` | text | The button's words |
 | `call` | text | What to send. Today this answers agent requests (`allow`, `deny`) on an `app://claude` source |
+| `run` | text or list | A command to run on this Mac when pressed (native app), like a source's `command`. Use `call` or `run`, not both |
 | `primary` | true | Draws it as the main button |
 | `when` | value | Shows the button only for rows where this is true |
+
+A `run` button asks for your OK the first time, the same way a command source does: Spotter remembers the exact
+arguments and the contents of the files they name, so an edited script asks again. It runs like a source's command (no
+shell, home folder, stopped after 20 s, output must be JSON), then the spotter's sources run again so the popover shows
+the change at once. If it fails, the reason shows under the table. A one-row table makes a control panel:
+
+```json
+{ "id": "control", "type": "table", "rows": "= [d]",
+  "columns": [{ "label": "State", "value": "= r.state", "fmt": "badge" }],
+  "actions": [
+    { "label": "Pause",  "when": "= r.state == 'running'", "run": ["~/bin/job.sh", "pause"] },
+    { "label": "Resume", "when": "= r.state == 'paused'",  "run": ["~/bin/job.sh", "resume"], "primary": true }
+  ] }
+```
 
 ### log
 

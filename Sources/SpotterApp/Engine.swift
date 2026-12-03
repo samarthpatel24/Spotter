@@ -104,6 +104,21 @@ import SpotterCore
         }
     }
 
+    /// Why a spotter's last button failed, by spotter id; cleared by its next press.
+    private(set) var actionError: [String: String] = [:]
+
+    /// Run a table action's command. Without the user's OK it waits like a command source (the popover asks).
+    func act(_ argv: [String], spotter: String) {
+        guard spotter != "draft" else { return }  // previews in New spotter never run anything
+        actionError[spotter] = nil
+        Task {
+            do { _ = try await runner.act(argv, spotter: spotter) } catch {
+                let msg = (error as? SpotterStore.Failure)?.message ?? error.localizedDescription
+                if !msg.hasPrefix("waiting for your OK") { actionError[spotter] = msg }
+            }
+        }
+    }
+
     /// One snapshot holder per clip block, so a popover redraw keeps the picture it took.
     @ObservationIgnored private var clips: [String: ClipShot] = [:]
     func clip(_ key: String) -> ClipShot {

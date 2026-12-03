@@ -12,7 +12,7 @@ struct BlockView: View {
         case "value": ValueBlock(b: block, data: data, eval: engine.eval, look: look)
         case "progress": ProgressBlock(b: block, data: data, eval: engine.eval, look: look)
         case "chart": ChartBlock(b: block, data: data, eval: engine.eval, look: look)
-        case "table": TableBlock(b: block, data: data, engine: engine, look: look)
+        case "table": TableBlock(b: block, spotter: spotter, data: data, engine: engine, look: look)
         case "log": LogBlock(b: block, data: data, eval: engine.eval, look: look)
         case "sessions": SessionsBlock(b: block, spotter: spotter, data: data, engine: engine, look: look)
         case "timer": TimerBlock(b: block, spotter: spotter, local: engine.local, look: look)
@@ -179,9 +179,10 @@ struct ChartBlock: View {
 // MARK: - table
 
 struct TableBlock: View {
-    let b: Spotter.Block, data: JSON?, engine: Engine, look: Look
+    let b: Spotter.Block, spotter: String, data: JSON?, engine: Engine, look: Look
     var body: some View {
         let eval = engine.eval, rows = eval.value(b["rows"], data: data)?.array ?? [], cols = b["columns"]?.array ?? []
+        let failed = (b["actions"]?.array ?? []).contains { $0["run"] != nil } ? engine.actionError[spotter] : nil
         Section(title: b.title, aside: rows.count > 6 ? "\(rows.count) rows" : "", look: look) {
             if rows.isEmpty { Nothing(text: "No rows", look: look) } else {
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 0) {
@@ -207,6 +208,8 @@ struct TableBlock: View {
                                     let a = acts[ai], call = a["call"]?.string ?? "", rid = r["rid"]?.string
                                     if let rid, call == "allow" || call == "deny" {
                                         Pill(call == "allow" ? "Allow" : "Deny", look: look, primary: a["primary"]?.bool == true) { engine.answer(rid: rid, allow: call == "allow", spotter: nil) }
+                                    } else if let argv = Spotter.argv(a["run"]) {
+                                        Pill(a["label"]?.string ?? "Run", look: look, primary: a["primary"]?.bool == true) { engine.act(argv, spotter: spotter) }
                                     }
                                 }
                             }
@@ -216,6 +219,7 @@ struct TableBlock: View {
                     }
                 }
             }
+            if let failed { Text(failed).font(.system(size: 11)).foregroundStyle(look.bad).fixedSize(horizontal: false, vertical: true) }
         }
     }
 

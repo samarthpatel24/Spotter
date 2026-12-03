@@ -38,6 +38,22 @@ import Testing
         r.pause()
     }
 
+    @Test func aButtonRunsItsCommandOnlyAfterYourOK() async throws {
+        let dir = tempFolder(), root = dir.deletingLastPathComponent(), mark = root.appending(path: "ran")
+        let cmd = try script("touch '\(mark.path)'; echo '{\"ok\":true}'", in: root)
+        try put(spotterFile(""), dir.appending(path: "t.json"))
+        let r = SourceRunner(store: SpotterStore(dir: dir), approvals: approvals(), fetch: { _ in .null })
+        await #expect(throws: SpotterStore.Failure.self) { try await r.act([cmd], spotter: "t") }
+        #expect(!FileManager.default.fileExists(atPath: mark.path))
+        #expect(r.pending.first?.value.what == "run " + cmd && r.pending.first?.value.spotter == "t")
+        r.approve(try #require(r.pending.keys.first))
+        #expect(try await r.act([cmd], spotter: "t")["ok"]?.bool == true)
+        #expect(FileManager.default.fileExists(atPath: mark.path))
+        try put("#!/bin/sh\necho changed\n", URL(fileURLWithPath: cmd))  // an edited script asks again
+        await #expect(throws: SpotterStore.Failure.self) { try await r.act([cmd], spotter: "t") }
+        #expect(Spotter.check(try JSON.parse(Data(#"{"name":"T","blocks":[{"id":"c","type":"table","rows":[],"columns":[],"actions":[{"label":"Go","run":[1]}]}]}"#.utf8)))?.contains("\"run\"") == true)
+    }
+
     @Test func secretsGoOnlyToHostsYouAllowed() async throws {
         let dir = tempFolder(), root = dir.deletingLastPathComponent(), secrets = root.appending(path: "secrets.json")
         try put(#"{"gh":"tok123"}"#, secrets)
