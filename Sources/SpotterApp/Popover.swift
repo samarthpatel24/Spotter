@@ -7,13 +7,33 @@ final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-/// Shown or not: the content springs in from the top edge and fades, on the GPU, while the window itself stays put.
-/// Reduce Motion: a fade only.
+/// Shown or not: the content springs in from the top edge while the window fades. The fade is the window's, not the
+/// content's: Liquid Glass drops out under a SwiftUI opacity, so the text would fade over bare desktop. Reduce Motion: a fade only.
 @MainActor @Observable final class Presence {
     var on = false
+    @ObservationIgnored private weak var window: NSWindow?
 
-    func show() { withAnimation(Self.reduce ? .easeOut(duration: 0.16) : .spring(duration: 0.42, bounce: 0.1)) { on = true } }
-    func hide(then done: @escaping () -> Void) { withAnimation(.smooth(duration: 0.24)) { on = false } completion: { done() } }
+    /// Starts the window see-through: call before it is ordered in.
+    init(_ window: NSWindow? = nil) {
+        self.window = window
+        window?.alphaValue = 0
+    }
+
+    func show() {
+        fade(to: 1, Self.reduce ? 0.16 : 0.2, .easeOut)
+        withAnimation(Self.reduce ? .easeOut(duration: 0.16) : .spring(duration: 0.42, bounce: 0.1)) { on = true }
+    }
+    func hide(then done: @escaping () -> Void) {
+        fade(to: 0, 0.24, .easeInEaseOut)
+        withAnimation(.smooth(duration: 0.24)) { on = false } completion: { done() }
+    }
+    private func fade(to a: CGFloat, _ d: Double, _ curve: CAMediaTimingFunctionName) {
+        NSAnimationContext.runAnimationGroup { c in
+            c.duration = d
+            c.timingFunction = CAMediaTimingFunction(name: curve)
+            window?.animator().alphaValue = a
+        }
+    }
     static var reduce: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 }
 
@@ -24,7 +44,6 @@ struct Appear: ViewModifier {
         content
             .scaleEffect(on || r ? 1 : 0.94, anchor: .top)
             .offset(y: on || r ? 0 : -4)
-            .opacity(on ? 1 : 0)
     }
 }
 
@@ -62,7 +81,7 @@ struct Appear: ViewModifier {
         p.level = .statusBar
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         p.isReleasedWhenClosed = false
-        let presence = Presence()
+        let presence = Presence(p)
         self.presence = presence
         let host = NSHostingView(rootView: PopoverView(engine: engine, id: id) { [weak self] size in self?.fit(size) }.modifier(Appear(presence: presence)).padding(Self.pad))
         host.sizingOptions = []

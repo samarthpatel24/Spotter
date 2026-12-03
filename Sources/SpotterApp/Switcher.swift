@@ -30,7 +30,7 @@ import SpotterCore
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         p.isReleasedWhenClosed = false
         let view = SwitcherView(engine: engine, model: model, open: { [weak self] id in self?.close(); self?.onOpen?(id) }, close: { [weak self] in self?.close() })
-        let presence = Presence()
+        let presence = Presence(p)
         self.presence = presence
         let host = NSHostingView(rootView: view.modifier(Appear(presence: presence)).padding(Popover.pad))
         p.contentView = host
