@@ -28,6 +28,7 @@ Spotter, from the command line.
   spotter mcp
       A read-only MCP server on stdin and stdout: list, get and check spotter files, and
       see what the menu bar shows (statuses only). Add it with: claude mcp add spotter -- spotter mcp
+  spotter version
 
 """
 
@@ -137,6 +138,8 @@ case "hook":
 case "__supervise":
     guard args.count == 3 else { exit(2) }
     Jobs.supervise(args[1], in: URL(fileURLWithPath: args[2]))
+case "version", "--version":
+    print("spotter \(Updates.current)")
 case nil, "help", "-h", "--help":
     print(usage, terminator: "")
 default:

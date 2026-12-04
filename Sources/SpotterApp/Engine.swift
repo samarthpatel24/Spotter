@@ -146,7 +146,7 @@ import SpotterCore
 
     /// A newer Spotter, once the daily check finds one.
     private(set) var update: Updates.Release?
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    static let version = Updates.current
 
     /// Once soon after launch, then daily, while the setting is on.
     func checkForUpdates() {

@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONF=${1:-release}
+VERSION=$(sed -n 's/.*static let current = "\(.*\)".*/\1/p' Sources/SpotterCore/Updates.swift)
 swift build -c "$CONF" ${SWIFTPM_FLAGS:-} --product SpotterApp
 swift build -c "$CONF" ${SWIFTPM_FLAGS:-} --product spotter
 APP=.build/Spotter.app
@@ -15,7 +16,7 @@ cp ".build/$CONF/SpotterApp" "$APP/Contents/MacOS/Spotter"
 cp ".build/$CONF/spotter" "$APP/Contents/Helpers/spotter"   # not in MacOS/: "spotter" and "Spotter" are one name on most Macs
 cp Resources/Spotter.icns "$APP/Contents/Resources/"
 # the preview was dev.spotter.native; its preferences come along once (Preferences.bring)
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -25,7 +26,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleExecutable</key><string>Spotter</string>
 	<key>CFBundleIconFile</key><string>Spotter</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
 	<key>LSUIElement</key><true/>

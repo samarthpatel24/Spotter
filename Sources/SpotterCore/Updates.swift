@@ -3,6 +3,8 @@ import Foundation
 /// Once a day Spotter asks GitHub's public API for the latest release, so you hear about a new version without an App
 /// Store. Nothing about you or your spotters is sent: it's a plain GET with no cookies. Off in Settings.
 public enum Updates {
+    /// This version. tools/build-app.sh reads it from here for the app's Info.plist.
+    public static let current = "0.1.0"
     public struct Release: Equatable, Sendable { public let version: String, page: URL }
     static let latestURL = URL(string: "https://api.github.com/repos/samarthpatel24/Spotter/releases/latest")!
 
