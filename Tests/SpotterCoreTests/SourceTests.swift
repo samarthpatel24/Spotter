@@ -45,13 +45,14 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         let web = FakeWeb()
         let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0.url!) }, minEvery: 0)
         r.start()
-        try await Task.sleep(for: .milliseconds(1000))
+        // until ten good runs, not a fixed time, so a slow machine (CI) passes too
+        for _ in 0..<100 where await web.count("http://t/ok") < 10 { try await Task.sleep(for: .milliseconds(50)) }
         r.pause()
         try await Task.sleep(for: .milliseconds(50))  // runs already out land
 
         let ok = await web.count("http://t/ok"), down = await web.count("http://t/down"), c = await web.count("http://t/ok?c")
-        #expect(ok >= 6)                 // every 0.1 s, rearmed after each run
-        #expect(down >= 3 && down <= 5)  // 0.1, 0.2, 0.4, 0.8 s apart
+        #expect(ok >= 10)                // every 0.1 s, rearmed after each run
+        #expect(down >= 3 && down <= 6)  // 0.1, 0.2, 0.4, 0.8, 1.6 s apart: far fewer
         #expect(c == 1)                  // settings.json says every 10 s
         #expect(r.reading("t", "a")?.data?["n"]?.number == Double(ok) && r.reading("t", "a")?.error == nil)
         #expect(r.reading("t", "b")?.data == nil && r.reading("t", "b")?.error != nil && (r.reading("t", "b")?.failures ?? 0) >= 3)
@@ -70,7 +71,7 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         let web = FakeWeb()
         let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { try await web.hit($0.url!) }, minEvery: 0)
         r.start()
-        try await Task.sleep(for: .milliseconds(900))  // two rounds of 300 ms
+        for _ in 0..<100 where r.readings["t"]?.count != 8 { try await Task.sleep(for: .milliseconds(50)) }  // two rounds of 300 ms
         r.pause()
         #expect(await web.peak == 4)
         #expect(r.readings["t"]?.count == 8)  // everyone got a turn

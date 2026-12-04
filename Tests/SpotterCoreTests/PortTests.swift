@@ -35,6 +35,14 @@ struct PortTests {
         #expect(row()?["from"]?.string == "Dev server")
     }
 
+    @Test func leavesOutDesktopAppsButNotToolsInsideThem() {
+        #expect(!Ports.isDev("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))
+        #expect(!Ports.isDev("/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter"))
+        #expect(Ports.isDev("/Applications/Xcode.app/Contents/Developer/usr/bin/python3"))
+        #expect(Ports.isDev("/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"))
+        #expect(Ports.isDev("/Applications/Docker.app/Contents/MacOS/com.docker.backend"))
+    }
+
     @Test func stopsOnlyWhatListensThere() throws {
         let p = Process(), out = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
