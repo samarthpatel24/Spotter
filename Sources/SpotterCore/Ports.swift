@@ -50,6 +50,14 @@ public enum Ports {
         return .array(rows.sorted { ($0["port"]?.number ?? 0) < ($1["port"]?.number ?? 0) })
     }
 
+    /// Ask the process listening on `port` to quit (SIGTERM, as Ctrl-C would). Only a process of yours that's listening
+    /// there now and that this list would show: a spotter file names the pid, so a bare pid could be any process.
+    public static func stop(pid: Int, port: Int) -> Bool {
+        let p = pid_t(pid)
+        guard p > 1, p != getpid(), isDev(path(p)), listening().contains(where: { $0.0 == p && $0.1 == port }) else { return false }
+        return kill(p, SIGTERM) == 0
+    }
+
     /// (pid, port) for every listening TCP socket the kernel lets us see (your own processes).
     static func listening() -> [(pid_t, Int)] {
         var pids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)

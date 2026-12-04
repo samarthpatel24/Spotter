@@ -181,7 +181,7 @@ struct TableBlock: View {
     let b: Spotter.Block, spotter: String, data: JSON?, engine: Engine, look: Look
     var body: some View {
         let eval = engine.eval, rows = eval.value(b["rows"], data: data)?.array ?? [], cols = b["columns"]?.array ?? []
-        let failed = (b["actions"]?.array ?? []).contains { $0["run"] != nil } ? engine.actionError[spotter] : nil
+        let failed = (b["actions"]?.array ?? []).contains { $0["run"] != nil || $0["stop"] != nil } ? engine.actionError[spotter] : nil
         Section(title: b.title, aside: rows.count > 6 ? "\(rows.count) rows" : "", look: look) {
             if rows.isEmpty { Nothing(text: "No rows", look: look) } else {
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 0) {
@@ -217,6 +217,8 @@ struct TableBlock: View {
                                         Pill(a["label"]?.string ?? "Run", look: look, primary: a["primary"]?.bool == true) { engine.act(argv, spotter: spotter) }
                                     } else if let u = webURL(eval.value(a["open"], data: data, row: r)?.string) {
                                         Pill(a["label"]?.string ?? "Open", look: look, primary: a["primary"]?.bool == true) { NSWorkspace.shared.open(u) }
+                                    } else if let pid = eval.value(a["stop"], data: data, row: r)?.number, let port = r["port"]?.number {
+                                        Pill(a["label"]?.string ?? "Stop", look: look, primary: a["primary"]?.bool == true) { engine.stop(pid: Int(pid), port: Int(port), row: r, spotter: spotter) }
                                     }
                                 }
                             }

@@ -120,6 +120,21 @@ import SpotterCore
         }
     }
 
+    /// Stop a process from a Ports row, once you confirm.
+    func stop(pid: Int, port: Int, row: JSON, spotter: String) {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Stop what's on port \(port)?"
+        alert.informativeText = [row["command"]?.string, row["folder"]?.string].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+            + "\n\nIt's asked to quit, as Ctrl-C would. Unsaved work in it may be lost."
+        alert.addButton(withTitle: "Stop")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons[0].hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        actionError[spotter] = Ports.stop(pid: pid, port: port) ? nil : "Couldn't stop it: nothing of yours listens on port \(port) any more"
+        runner.refresh(spotter)
+    }
+
     /// One snapshot holder per clip block, so a popover redraw keeps the picture it took.
     @ObservationIgnored private var clips: [String: ClipShot] = [:]
     func clip(_ key: String) -> ClipShot {

@@ -389,6 +389,7 @@ so far; with a `baseline` it shows the change.
 | `call` | text | What to send. Today this answers agent requests (`allow`, `deny`) on an `app://claude` source |
 | `run` | text or list | A command to run on this Mac when pressed (native app), like a source's `command`. Use `call` or `run`, not both |
 | `open` | value | A web address to open in your browser when pressed, read from the row, like `"url"` |
+| `stop` | value | On an `app://ports` row: the `pid` to stop. Spotter asks you first, then asks the process to quit (as Ctrl-C would), and only if it still listens on that row's port |
 | `primary` | true | Draws it as the main button |
 | `when` | value | Shows the button only for rows where this is true |
 

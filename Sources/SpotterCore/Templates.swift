@@ -137,6 +137,10 @@ public enum Templates {
         {
           "label": "Open",
           "open": "url"
+        },
+        {
+          "label": "Stop",
+          "stop": "pid"
         }
       ]
     }

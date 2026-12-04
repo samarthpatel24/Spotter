@@ -34,4 +34,21 @@ struct PortTests {
                             ("started", .number(now)), ("seen", .number(now))]), "dev", in: jobs)
         #expect(row()?["from"]?.string == "Dev server")
     }
+
+    @Test func stopsOnlyWhatListensThere() throws {
+        let p = Process(), out = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        p.arguments = ["-c", "import socket,time;s=socket.socket();s.bind(('127.0.0.1',0));s.listen();print(s.getsockname()[1],flush=True);time.sleep(30)"]
+        p.standardOutput = out
+        try p.run()
+        defer { if p.isRunning { p.terminate() } }
+        let line = String(decoding: out.fileHandleForReading.availableData, as: UTF8.self)
+        let port = try #require(Int(line.trimmingCharacters(in: .whitespacesAndNewlines)))
+        let pid = Int(p.processIdentifier)
+        #expect(!Ports.stop(pid: pid, port: port + 1))  // not what listens there
+        #expect(!Ports.stop(pid: Int(getpid()), port: port))  // a pid that isn't the one listening
+        #expect(Ports.stop(pid: pid, port: port))
+        p.waitUntilExit()
+        #expect(p.terminationReason == .uncaughtSignal && p.terminationStatus == SIGTERM)
+    }
 }

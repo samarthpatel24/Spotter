@@ -40,6 +40,10 @@
         {
           "label": "Open",
           "open": "url"
+        },
+        {
+          "label": "Stop",
+          "stop": "pid"
         }
       ]
     }
