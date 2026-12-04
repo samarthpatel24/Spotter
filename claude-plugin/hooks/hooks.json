@@ -45,6 +45,16 @@
         ]
       }
     ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/spotter.sh\""
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [
@@ -74,17 +84,6 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/spotter.sh\"",
             "async": true
-          }
-        ]
-      }
-    ],
-    "PermissionRequest": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/spotter.sh\"",
-            "timeout": 60
           }
         ]
       }

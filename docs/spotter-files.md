@@ -204,18 +204,18 @@ decides the status, and blocks read it unless they name another with `from`.
 | Field | Type | Default | What it does |
 |---|---|---|---|
 | `url` | URL | none | An `http://`, `https://` or `file://` address, or an `app://` source built into Spotter |
-| `command` | text or list | none | A program to run on this Mac that prints JSON (native app). Use `url` or `command`, not both |
+| `command` | text or list | none | A program to run on this Mac that prints JSON. Use `url` or `command`, not both |
 | `every` | duration | settings `every` (5 s) | How often to check it |
 | `lines` | number, 1 or more | all | For a `.jsonl` file: how many of the newest lines to read |
-| `headers` | object | none | For a web `url` (native app): headers to send, like `{"Authorization": "Bearer {secret:github}"}` |
+| `headers` | object | none | For a web `url`: headers to send, like `{"Authorization": "Bearer {secret:github}"}` |
 
 | Kind | Example | What it reads |
 |---|---|---|
 | Web | `https://api.example.com/health` | A GET that returns JSON. Local (`http://127.0.0.1:…`) or online |
-| File (native app) | `file://~/stats.json`, `file:///Users/me/stats.json` | A JSON file |
-| JSON lines (native app) | `file://~/runs/evals.jsonl` | The newest `lines` lines that parse, as a list. Bad lines are skipped |
-| Folder (native app) | `file://~/.config/spotter/jobs` | Every `*.json` file directly in it, as a list, each with its file name as `_id` |
-| Command (native app) | `["~/bin/check.sh", "--json"]` | What the program prints |
+| File | `file://~/stats.json`, `file:///Users/me/stats.json` | A JSON file |
+| JSON lines | `file://~/runs/evals.jsonl` | The newest `lines` lines that parse, as a list. Bad lines are skipped |
+| Folder | `file://~/.config/spotter/jobs` | Every `*.json` file directly in it, as a list, each with its file name as `_id` |
+| Command | `["~/bin/check.sh", "--json"]` | What the program prints |
 | Built in | `app://ports` | What Spotter reads itself: every port a program of yours listens on, with `port`, `pid`, `name`, `command`, `folder`, `project`, `url`, and `from` (the `spotter run` job or agent session that started it). macOS's own programs and desktop apps (a browser's debugging port) are left out; Docker and OrbStack stay |
 
 How each kind is run:
@@ -272,7 +272,7 @@ An expression is JavaScript that returns a value. `d` is the source's data and, 
 { "id": "done", "type": "value", "value": "= Math.round(100 * d.done / d.total)", "unit": "%" }
 ```
 
-Expressions run in a sandbox: no page, no network, no files, and at most 100 ms each (native app). A value that is
+Expressions run in a sandbox: no page, no network, no files, and at most 100 ms each. A value that is
 missing reads as nothing, and a block shows "—" or a short "No value yet" note instead of breaking.
 
 ## settings.json
@@ -388,7 +388,7 @@ so far; with a `baseline` it shows the change.
 |---|---|---|
 | `label` | text | The button's words |
 | `call` | text | What to send. Today this answers agent requests (`allow`, `deny`) on an `app://claude` source |
-| `run` | text or list | A command to run on this Mac when pressed (native app), like a source's `command`. Use `call` or `run`, not both |
+| `run` | text or list | A command to run on this Mac when pressed, like a source's `command`. Use `call` or `run`, not both |
 | `open` | value | A web address to open in your browser when pressed, read from the row, like `"url"` |
 | `stop` | value | On an `app://ports` row: the `pid` to stop. Spotter asks you first, then asks the process to quit (as Ctrl-C would), and only if it still listens on that row's port |
 | `primary` | true | Draws it as the main button |
@@ -419,7 +419,7 @@ the change at once. If it fails, the reason shows under the table. A one-row tab
 ### sessions
 
 Coding agent sessions, grouped as **Needs you** (with Deny and Allow where the agent can wait for an answer),
-**Working** and **Recent**. See [Coding agents](#coding-agents-native-app).
+**Working** and **Recent**. See [Coding agents](#coding-agents).
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
@@ -573,7 +573,7 @@ states its own way.
 Tables, logs and status words add two more tones: **bad** (failing, offline) and **run** (in progress). See
 [Status](#status) for the words that map to each.
 
-## Background jobs (native app)
+## Background jobs
 
 `spotter run` starts a command in the background so it outlives the shell (or coding agent) that started it, and
 keeps a record Spotter can show.
@@ -610,7 +610,7 @@ spotter shows every job. A ready-made one, with a banner when a job fails:
 > **Tip:** Tell your agent once, for example in `CLAUDE.md` or `AGENTS.md`: *"Start long-running commands (dev servers, watchers,
 > builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`."*
 
-## Tasks (native app)
+## Tasks
 
 Long work an agent reports as it goes: a migration, a batch of edits, an eval run. Hooks already show that a session is
 working; a task adds how far along it is, and lasts across sessions.
@@ -635,7 +635,7 @@ banner when one fails or stalls: [tasks.json](../Tests/SpotterCoreTests/Fixtures
 > `spotter task "<name>" --of <N>` first, update it every few steps with `spotter task <id> <n> "<note>"`, and end with
 > `spotter task <id> done` or `failed "<why>"`. Skip it for short tasks, and skip it silently if `spotter` isn't installed.
 
-## Coding agents (native app)
+## Coding agents
 
 See every coding agent session in the bar, and answer its permission requests from there.
 
@@ -657,9 +657,10 @@ Prompts, tool output and file contents are never written. Sessions untouched for
 > also for calls it already allows); its permission_prompt notification shows the session as needing you instead. A ready-made spotter:
 > [agents.json](../Tests/SpotterCoreTests/Fixtures/agents.json).
 
-**Today's app** connects to Claude Code through its plugin instead. In Claude Code, run
-`/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. It logs each session event to
-`~/.config/spotter/claude` and never edits your Claude Code settings. Remove it with `/plugin uninstall spotter@spotter`.
+**Or, for Claude Code, the plugin.** In Claude Code, run `/plugin marketplace add samarthpatel24/Spotter`, then
+`/plugin install spotter@spotter`. Its hooks run the same `spotter hook claude-code`, so use the plugin or
+`spotter setup claude-code`, not both (the plugin steps aside when your settings already have the hook). It never edits
+your Claude Code settings. Remove it with `/plugin uninstall spotter@spotter`.
 
 | Agent | Config file | Events to hook | Command |
 | --- | --- | --- | --- |
@@ -690,8 +691,8 @@ Copilot CLI names the event on the command line:
 
 ## Command line
 
-The `spotter` command (native app). `tools/build-app.sh` puts it inside Spotter.app and links it as
-`~/.local/bin/spotter`. Run `spotter help` for this list.
+The `spotter` command. It lives inside Spotter.app: Homebrew links it into its `bin`, and `tools/build-app.sh` links
+it as `~/.local/bin/spotter`. Run `spotter help` for this list.
 
 | Command | What it does |
 |---|---|
@@ -699,7 +700,7 @@ The `spotter` command (native app). `tools/build-app.sh` puts it inside Spotter.
 | `spotter jobs` | Lists jobs, one per line: id, status, name, and the exit code or URL |
 | `spotter jobs --json` | The same, as JSON, each with its `_id` |
 | `spotter stop ID` | Stops a job and everything it started |
-| `spotter task NAME [--of TOTAL]` | Starts a task and prints its id. See [Tasks](#tasks-native-app) |
+| `spotter task NAME [--of TOTAL]` | Starts a task and prints its id. See [Tasks](#tasks) |
 | `spotter task ID STEPS\|done\|failed [NOTE]` | Moves a task on (how many steps are done), or ends it |
 | `spotter check FILE` | Checks a spotter file: prints `ok`, or what is wrong and exits 1 |
 | `spotter setup AGENT [remove]` | Adds `spotter hook AGENT` to that agent's hook config, or takes it out. Shows the change and asks first; keeps a backup |

@@ -1,11 +1,13 @@
 # Security
 
-Spotter runs on your Mac and talks to nothing except the sources you add. Please report a security problem privately through GitHub's **Report a vulnerability** (Security tab) rather than in a public issue.
+Spotter runs on your Mac and talks to nothing except the sources you add, plus one daily version check. Please report a security problem privately through GitHub's **Report a vulnerability** (Security tab) rather than in a public issue.
 
 ## What to know
 
-- **Local server.** The Mac app serves its pages from a private `spotter://` scheme inside the app. The browser prototype (`web/serve.py`) binds to `127.0.0.1` only, and its file API answers only the Spotter page: the Host and Origin headers are checked, which blocks other sites and DNS rebinding.
-- **Sources.** Spotter fetches the URLs in your spotter files on the interval you set, through its own proxy, so pages need no CORS. Treat a spotter file like a script: it decides which URLs your Mac fetches.
-- **Expressions.** Values that start with `=` are JavaScript, run by the engine. Only use spotter files you trust.
-- **Clipped pages.** Local pages are mirrored live. Online pages are served with their scripts switched off (a CSP sandbox: no scripts, forms or plugins), so they can't call Spotter's API.
-- **Claude Code.** The plugin's hook appends events to `~/.config/spotter/claude/events.jsonl` and, for a permission request, waits for an answer file Spotter writes when you press Allow or Deny. It never edits your Claude Code settings.
+- **Treat a spotter file like a script.** It decides which URLs your Mac fetches. Anything more waits for your OK in the app: running a command, reading a file outside Spotter's folder, and sending a secret from `secrets.json` to a host. Spotter remembers the exact command and the contents of the files it names, so an edited script asks again. Approvals live in the app's own preferences, which spotter files and agents can't change.
+- **Secrets** go only over https, only to a host you allowed, and never follow a redirect to another site.
+- **Expressions.** Values that start with `=` run in a frozen JavaScriptCore context with no page, network or files, and stop after 100 ms.
+- **Clipped pages.** Local pages are shown live. Online pages load with their scripts switched off and keep no cookies or storage.
+- **Coding agents.** `spotter hook AGENT` (or the Claude Code plugin, which runs the same hook) keeps each session's status in `~/.config/spotter/agents/`, readable only by you: never prompts, replies, tool output or file contents; a command's first 160 characters, with obvious tokens hidden. Allow and Deny only appear for a request a hook is really waiting on. `spotter setup` shows the change to your agent's config and asks first.
+- **Ports.** The Ports template reads listening ports from the kernel. Its Stop button asks first, and only stops a process of yours that still listens on that port.
+- **Updates.** Once a day Spotter asks GitHub's public API for the latest release: a plain request with no cookies and nothing about you. Turn it off in Settings → General.

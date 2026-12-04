@@ -45,26 +45,25 @@
 
   <section id="install" aria-labelledby="h-install">
     <h2 id="h-install">Install</h2>
-    <p>There are two apps for now. They read the same files, so you can switch at any time; run one at a time.</p>
-    <p><strong>The native app (preview)</strong> works with all five coding agents and adds the <code>spotter</code> command (<code>run</code>, <code>setup</code>, <code>mcp</code>) and secrets for APIs. It has no editor yet: add spotters from the <a href="/templates">templates</a> or ask your coding agent.</p>
+    <p>With Homebrew. It builds Spotter on your Mac, links the app into Applications and opens it:</p>
+    <div class="cmd">
+      <code>brew install samarthpatel24/spotter/spotter &amp;&amp; ln -sf "$(brew --prefix)/opt/spotter/Spotter.app" ~/Applications/Spotter.app &amp;&amp; open ~/Applications/Spotter.app</code>
+      <button type="button" class="copy" data-copy="brew install samarthpatel24/spotter/spotter &amp;&amp; ln -sf &quot;$(brew --prefix)/opt/spotter/Spotter.app&quot; ~/Applications/Spotter.app &amp;&amp; open ~/Applications/Spotter.app">Copy</button>
+    </div>
+    <p>Or from the source:</p>
     <div class="cmd">
       <code>git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; tools/build-app.sh &amp;&amp; open ~/Applications/Spotter.app</code>
       <button type="button" class="copy" data-copy="git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; tools/build-app.sh &amp;&amp; open ~/Applications/Spotter.app">Copy</button>
     </div>
-    <p><strong>Today's app</strong> has the editor and New spotter. It works with Claude Code only, through its plugin.</p>
-    <div class="cmd">
-      <code>git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; app/build.sh &amp;&amp; open app/build/Spotter.app</code>
-      <button type="button" class="copy" data-copy="git clone https://github.com/samarthpatel24/Spotter.git &amp;&amp; cd Spotter &amp;&amp; app/build.sh &amp;&amp; open app/build/Spotter.app">Copy</button>
-    </div>
-    <p>Either one builds on your Mac with the Command Line Tools. Nothing needs a paid Apple account. Homebrew (<code>brew install samarthpatel24/tap/spotter</code>) is coming with the native app.</p>
+    <p>Both give you the app and the <code>spotter</code> command. Nothing needs a paid Apple account. Update with <code>brew upgrade spotter</code>; Spotter checks GitHub once a day and says in its menu when a new version is out (Settings → General to turn that off).</p>
   </section>
 
   <section id="first-run" aria-labelledby="h-first">
     <h2 id="h-first">First run</h2>
     <ol>
       <li>The Spotter window opens and welcomes you. Pick a few <a href="/templates">templates</a>, or skip.</li>
-      <li><strong>New spotter</strong> (the Spotter icon in the bar, or the window) sets one up before it reaches the bar: pick a start such as <strong>Monitor</strong>, give it a name, an icon and a URL, press <strong>Check</strong> to see the fields, pick what to show, then <strong>Add to menu bar</strong>.</li>
-      <li>Click a bar item to open it. <strong>Edit</strong> adds blocks, alerts, a look, a bar icon and a shortcut. <strong>File</strong> shows the JSON.</li>
+      <li><strong>New spotter</strong> (the Spotter icon in the bar, or the window) sets one up before it reaches the bar: paste a URL and press <strong>Check</strong>, or describe what to watch, then <strong>Add to Menu Bar</strong>. Or ask your coding agent to write the file.</li>
+      <li>Click a bar item to open it. In the window, each spotter's <strong>Edit</strong> tab sets its look, blocks, alerts, bar icon and shortcut beside its live popover; <strong>File</strong> shows the JSON.</li>
       <li>Right-click a bar item to open, edit or remove it. A removed spotter's file goes to <code>.trash/</code>.</li>
     </ol>
   </section>
@@ -80,7 +79,6 @@
           <tr><td data-label="Path"><code>settings.json</code></td><td data-label="What it holds">Bar order (which also sets <code>⌥1</code>–<code>⌥9</code>), the switcher shortcut, quiet hours, the app theme, how often sources are checked, and whether the Spotter icon shows in the bar.</td></tr>
           <tr><td data-label="Path"><code>jobs/&lt;id&gt;.json</code></td><td data-label="What it holds">Background jobs from <code>spotter run</code>. Their output goes to <code>jobs/&lt;id&gt;.log</code>.</td></tr>
           <tr><td data-label="Path"><code>agents/&lt;agent&gt;-&lt;session&gt;.json</code></td><td data-label="What it holds">Coding-agent sessions, readable only by you. Sessions untouched for a day are removed.</td></tr>
-          <tr><td data-label="Path"><code>claude/events.jsonl</code></td><td data-label="What it holds">Session events from the Claude Code plugin.</td></tr>
           <tr><td data-label="Path"><code>spotters/.trash/</code></td><td data-label="What it holds">Removed spotters.</td></tr>
         </tbody>
       </table>
@@ -111,7 +109,7 @@ spotter stop dev-server</code></pre>
 
   <section id="agents" aria-labelledby="h-agents">
     <h2 id="h-agents">Coding agents</h2>
-    <p>With the native app, <code>spotter setup AGENT</code> adds the hooks for you (for example <code>spotter setup claude-code</code>): it shows the change, asks first and keeps a backup. <code>spotter hook AGENT</code> is one hook for every agent below. Each event updates that session's file in <code>agents/</code>. Prompts, tool output and file contents are never written.</p>
+    <p><code>spotter setup AGENT</code> adds the hooks for you (for example <code>spotter setup claude-code</code>): it shows the change, asks first and keeps a backup. <code>spotter hook AGENT</code> is one hook for every agent below. Each event updates that session's file in <code>agents/</code>. Prompts, tool output and file contents are never written.</p>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr><th scope="col">Agent</th><th scope="col">Config file</th><th scope="col">Events to hook</th><th scope="col">Command</th><th scope="col">Allow or Deny</th></tr></thead>
@@ -141,7 +139,7 @@ spotter stop dev-server</code></pre>
     <p>Cursor, Gemini CLI and Copilot CLI are watch-only. Cursor and Gemini CLI only have before-tool hooks, which fire on every call. Copilot CLI's permission request runs before its own rules, so Spotter shows the session as needing you from its permission_prompt notification instead.</p>
 
     <h3>Claude Code as a plugin</h3>
-    <p>Claude Code can also get Spotter as a plugin. Spotter then never edits your Claude Code settings. In Claude Code, run:</p>
+    <p>Claude Code can also get Spotter as a plugin. Its hooks run the same <code>spotter hook claude-code</code>, so use the plugin or <code>spotter setup claude-code</code>, not both. It never edits your Claude Code settings. In Claude Code, run:</p>
     <div class="cmd">
       <code>/plugin marketplace add samarthpatel24/Spotter</code>
       <button type="button" class="copy" data-copy="/plugin marketplace add samarthpatel24/Spotter">Copy</button>

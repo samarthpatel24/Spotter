@@ -184,7 +184,7 @@ import Observation
             guard let app = apps[name] else { throw SpotterStore.Failure(message: "Spotter can't read \(url)") }
             return try await app()
         }
-        guard Spotter.isWeb(url), let u = URL(string: url) else { throw SpotterStore.Failure(message: "\(url) only runs in the web prototype") }
+        guard Spotter.isWeb(url), let u = URL(string: url) else { throw SpotterStore.Failure(message: "\(url) isn't a source Spotter can read") }
         var req = URLRequest(url: u)
         if !s.headers.isEmpty {
             if u.scheme != "https", s.headers.values.contains(where: { $0.contains("{secret:") }) { throw SpotterStore.Failure(message: "secrets only go over https") }

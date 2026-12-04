@@ -119,7 +119,7 @@ extension Spotter {
                 continue
             }
             let url = s["url"]?.string ?? ""
-            if !(isWeb(url) || url.hasPrefix("demo://") || url.hasPrefix("app://") || url.hasPrefix("file://")) {
+            if !(isWeb(url) || url.hasPrefix("app://") || url.hasPrefix("file://")) {
                 return "source \"\(k)\" needs a url starting with http://, https:// or file://, or a \"command\""
             }
             if url.hasPrefix("file://"), Local.path(url) == nil { return "source \"\(k)\": a file url looks like file://~/data.json or file:///Users/me/data.json" }

@@ -17,21 +17,19 @@
 
 ## Install
 
-Build it yourself. You need Apple's free Command Line Tools (`xcode-select --install`), not Xcode and not a paid account. Homebrew is coming.
+With Homebrew. It builds Spotter on your Mac with Apple's free Command Line Tools (`xcode-select --install`); no Xcode and no paid account. Needs macOS 26.
 
-There are two apps for now. They read the same files, so you can switch at any time; run one at a time.
+```
+brew install samarthpatel24/spotter/spotter && ln -sf "$(brew --prefix)/opt/spotter/Spotter.app" ~/Applications/Spotter.app && open ~/Applications/Spotter.app
+```
 
-**The native app (preview):** all five coding agents, the `spotter` command (`run`, `setup`, `mcp`), secrets for APIs. No editor yet: add spotters from the [templates](https://spotter.sammatrix.in/templates) or ask your coding agent.
+Or from the source:
 
 ```
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && tools/build-app.sh && open ~/Applications/Spotter.app
 ```
 
-**Today's app:** the editor and New spotter. Claude Code only, through its plugin.
-
-```
-git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && app/build.sh && open app/build/Spotter.app
-```
+Both give you the app and the `spotter` command (`run`, `jobs`, `task`, `setup`, `mcp`). Add a spotter from **New spotter** in the app, from the [templates](https://spotter.sammatrix.in/templates), or ask your coding agent. Spotter checks GitHub once a day for a new version and says so in its menu (Settings → General to turn it off).
 
 ## A spotter is one file
 
@@ -49,7 +47,7 @@ One line in the file picks a look: `"look": { "theme": "papaya" }`. The menu bar
 
 Spotter keeps each session's status and what it's waiting on, never your prompts.
 
-**Native app:** one hook per agent. `spotter setup claude-code` (or `codex`, `gemini-cli`, `cursor`, `copilot-cli`) adds it for you; it shows the change and asks first.
+One hook per agent. `spotter setup claude-code` (or `codex`, `gemini-cli`, `cursor`, `copilot-cli`) adds it for you; it shows the change and asks first.
 
 | Agent | Hook | From the menu bar |
 | --- | --- | --- |
@@ -59,19 +57,19 @@ Spotter keeps each session's status and what it's waiting on, never your prompts
 | Cursor | `spotter hook cursor` | Status |
 | Copilot CLI | `spotter hook copilot-cli preToolUse` | Status |
 
-Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-agents-native-app).
+Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-agents).
 
-**The Claude Code plugin:** run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. Its skill lets Claude write and check spotter files for you ("watch my API's latency in the menu bar"), report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in today's app. Other agents: paste the snippet from [Tasks](docs/spotter-files.md#tasks-native-app) into `AGENTS.md`.
+**The Claude Code plugin:** run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. Its skill lets Claude write and check spotter files for you ("watch my API's latency in the menu bar"), report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in Spotter, the same as `spotter setup claude-code` (use one or the other). Other agents: paste the snippet from [Tasks](docs/spotter-files.md#tasks) into `AGENTS.md`.
 
 ## More
 
 - [Website](https://spotter.sammatrix.in)
 - [Docs](docs/spotter-files.md): the file format, background jobs, agent hooks
 - [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md): the prototype, the checks, how the app is put together
+- [Contributing](CONTRIBUTING.md): how the app is put together, and the checks
 - [Security](SECURITY.md)
 
-**Privacy:** Spotter reads only the sources you add and keeps your files on your Mac.
+**Privacy:** Spotter reads only the sources you add and keeps your files on your Mac. The one call of its own is the daily version check, which sends nothing about you.
 
 ## License
 

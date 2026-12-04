@@ -1,26 +1,27 @@
 #!/bin/bash
 # Builds the native Spotter.app into .build/Spotter.app with the Command Line Tools alone (ad-hoc signed: runs on this Mac).
-# Usage: tools/build-app.sh [debug|release]   (default release). Installs it as ~/Applications/Spotter.app.
+# Usage: tools/build-app.sh [debug|release] [no-install]   (default release). Installs it as ~/Applications/Spotter.app,
+# unless no-install (the Homebrew formula installs it itself). SWIFTPM_FLAGS passes extra flags to swift build.
 # The `spotter` command goes inside the app (Contents/Helpers) and is linked as ~/.local/bin/spotter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONF=${1:-release}
-swift build -c "$CONF" --product SpotterApp
-swift build -c "$CONF" --product spotter
+swift build -c "$CONF" ${SWIFTPM_FLAGS:-} --product SpotterApp
+swift build -c "$CONF" ${SWIFTPM_FLAGS:-} --product spotter
 APP=.build/Spotter.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp ".build/$CONF/SpotterApp" "$APP/Contents/MacOS/Spotter"
 cp ".build/$CONF/spotter" "$APP/Contents/Helpers/spotter"   # not in MacOS/: "spotter" and "Spotter" are one name on most Macs
-cp app/Spotter.icns "$APP/Contents/Resources/"   # ponytail: the icon still lives in app/; move it here at cut-over (N7)
-# dev.spotter.native until cut-over, so it never shares preferences or menu bar places with today's app (dev.spotter.Spotter)
+cp Resources/Spotter.icns "$APP/Contents/Resources/"
+# the preview was dev.spotter.native; its preferences come along once (Preferences.bring)
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 	<key>CFBundleName</key><string>Spotter</string>
 	<key>CFBundleDisplayName</key><string>Spotter</string>
-	<key>CFBundleIdentifier</key><string>dev.spotter.native</string>
+	<key>CFBundleIdentifier</key><string>dev.spotter.Spotter</string>
 	<key>CFBundleExecutable</key><string>Spotter</string>
 	<key>CFBundleIconFile</key><string>Spotter</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
@@ -34,6 +35,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 codesign --force --sign - "$APP/Contents/Helpers/spotter"
 codesign --force --sign - "$APP"
+[ "${2:-}" = no-install ] && exit 0
 # installed in ~/Applications, so it shows in the Apps list and Spotlight (.build is hidden from both)
 mkdir -p ~/Applications ~/.local/bin
 rm -rf ~/Applications/Spotter.app

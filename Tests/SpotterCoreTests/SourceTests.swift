@@ -95,16 +95,15 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         r.pause()
     }
 
-    @Test func appSourcesAndPrototypeOnlySources() async throws {
+    @Test func appSourcesAndUnknownSchemes() async throws {
         let dir = tempFolder()
-        try put(spotterFile(#""cc":{"url":"app://claude","every":"5s"},"x":{"url":"app://nothing"},"ci":{"url":"demo://ci"}"#), dir.appending(path: "t.json"))
+        try put(spotterFile(#""cc":{"url":"app://claude","every":"5s"},"x":{"url":"app://nothing"}"#), dir.appending(path: "t.json"))
         let r = SourceRunner(store: SpotterStore(dir: dir), fetch: { _ in .null })
         r.apps["claude"] = { .object([("sessions", .array([]))]) }
         r.start()
-        for _ in 0..<40 where r.readings["t"]?.count != 3 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<40 where r.readings["t"]?.count != 2 { try await Task.sleep(for: .milliseconds(50)) }
         #expect(r.reading("t", "cc")?.data?["sessions"] != nil)
         #expect(r.reading("t", "x")?.error == "Spotter can't read app://nothing")
-        #expect(r.reading("t", "ci")?.error == "demo://ci only runs in the web prototype")
         r.pause()
     }
 }

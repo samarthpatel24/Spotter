@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 import SpotterCore
 
-/// One block of a popover, drawn the way the web engine draws it (web/demo.html, BR): value, progress, chart, table, log.
+/// One block of a popover, value, progress, chart, table, log.
 /// The other types arrive in later N4 batches and show their title until then.
 struct BlockView: View {
     let block: Spotter.Block, spotter: String, data: JSON?, engine: Engine, look: Look

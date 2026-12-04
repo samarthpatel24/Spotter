@@ -157,67 +157,6 @@
     </details>
     <details class="tpl">
       <summary>
-        <span class="tpl-main"><span class="tpl-name">Claude Code</span><span class="tpl-watch">Claude Code sessions: how many are working, and a call when one needs you.</span></span>
-        <span class="bar" role="img" aria-label="Menu bar item: agent icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M8 9l3 3l-3 3" /> <path d="M13 15l3 0" /> <path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /></svg><span class="bar-val">—</span></span></span>
-      </summary>
-      <div class="tpl-body">
-        <p class="tpl-note">Pins the working count. Calls when a session needs you.</p>
-        <details class="file">
-          <summary>See the file</summary>
-          <div class="file-bar">
-            <span class="file-path">claude.json</span>
-            <button type="button" class="copy" data-target="src-claude">Copy</button>
-          </div>
-          <pre id="src-claude" tabindex="0"><code>{
-  "name": "Claude Code",
-  "icon": "agent",
-  "sources": {
-    "cc": {
-      "url": "demo://claude-code",
-      "every": "1s"
-    }
-  },
-  "subtitle": "= d.sessions.length + ' sessions · ' + d.sessions.filter(s =&gt; s.status == 'needs_you').length + ' needs you'",
-  "bar": {
-    "blocks": [
-      "working"
-    ],
-    "alert": "= d.sessions.some(s =&gt; s.status == 'needs_you')"
-  },
-  "alerts": [
-    {
-      "when": "= d.sessions.filter(s =&gt; s.status == 'needs_you').map(s =&gt; s.project).join(', ')",
-      "changes": true,
-      "tone": "warn",
-      "say": "{value} needs you"
-    }
-  ],
-  "blocks": [
-    {
-      "id": "sessions",
-      "type": "sessions",
-      "rows": "sessions"
-    },
-    {
-      "id": "working",
-      "type": "value",
-      "title": "Working now",
-      "value": "= d.sessions.filter(s =&gt; s.status == 'working').length"
-    },
-    {
-      "id": "events",
-      "type": "log",
-      "title": "Events",
-      "value": "events",
-      "last": 5
-    }
-  ]
-}</code></pre>
-        </details>
-      </div>
-    </details>
-    <details class="tpl">
-      <summary>
         <span class="tpl-main"><span class="tpl-name">Agents</span><span class="tpl-watch">Coding-agent sessions read from ~/.config/spotter/agents, with a banner when one needs you.</span></span>
         <span class="bar" role="img" aria-label="Menu bar item: badge —"><span class="bar-item"><span class="bar-val">—</span></span></span>
       </summary>

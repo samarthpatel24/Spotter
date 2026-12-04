@@ -2,7 +2,6 @@
 __pycache__/
 .impeccable/hook.cache.json
 .impeccable/review/
-app/build/
 
 # local only: design-tool records and session notes
 .impeccable/

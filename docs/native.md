@@ -1,6 +1,6 @@
-# The native app (in progress)
+# The native app
 
-Spotter is moving from a Swift shell around a hidden web page (`app/` + `web/demo.html`) to a fully native SwiftUI app for macOS 26 and later. Both live in this repo until the native one does everything the current one does; then `app/` and `web/` go.
+Spotter began as a Swift shell around a hidden web page (`app/` + `web/demo.html`) and was rebuilt as a fully native SwiftUI app for macOS 26 and later. The old app and the browser prototype were removed at cut-over (N7, 0.1.0).
 
 ```
 swift build          # builds with the Command Line Tools alone; Xcode is optional
@@ -8,8 +8,8 @@ swift test           # Swift Testing
 tools/build-app.sh   # builds Spotter.app and installs it in ~/Applications (open ~/Applications/Spotter.app)
 ```
 
-To try it on other files, start it with `SPOTTER_DIR=/some/spotters .build/Spotter.app/Contents/MacOS/Spotter`. Until cut-over
-its bundle id is `dev.spotter.native`, so it never shares preferences or menu bar places with today’s app.
+To try it on other files, start it with `SPOTTER_DIR=/some/spotters .build/Spotter.app/Contents/MacOS/Spotter`. Its bundle
+id is `dev.spotter.Spotter`; the preview's (`dev.spotter.native`) preferences come along once.
 
 ## Layout
 
@@ -48,7 +48,7 @@ its bundle id is `dev.spotter.native`, so it never shares preferences or menu ba
 | N4 Blocks (done) | All 12 block types (Swift Charts; web views only where a web page is the content) | Every template works |
 | N5 Window (built, being checked) | One window with a sidebar: New spotter (from a URL, or described to Apple's on-device model), each spotter's form and File tab beside its live popover, Settings panes | Everything the current app does |
 | N6 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
-| N7 Cut-over | Remove `app/` and `web/`, Homebrew formula; the bundle id becomes `dev.spotter.Spotter` (the preview's preferences come along once, `Preferences.bring`) | One native app |
+| N7 Cut-over (done) | Remove `app/` and `web/`, Homebrew formula; the bundle id becomes `dev.spotter.Spotter` (the preview's preferences come along once, `Preferences.bring`) | One native app |
 
 ## Agents, background jobs and the MCP
 

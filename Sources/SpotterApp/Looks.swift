@@ -2,7 +2,7 @@ import SwiftUI
 import SpotterCore
 
 /// A popover look. `system` (no ground) is Liquid Glass and follows light and dark; the other eight paint the whole
-/// popover with their own ground, type and colours. Values from web/spotter.css, so both apps look the same.
+/// popover with their own ground, type and colours. Values first set in the browser prototype's CSS, so the site's pictures match.
 struct Look {
     var ground: Color?
     var surface: Color, line: Color

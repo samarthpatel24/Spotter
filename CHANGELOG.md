@@ -2,7 +2,7 @@
 
 ## Unreleased (0.1.0)
 
-First version: the Mac app, the browser prototype and the Claude Code plugin.
+First version: the Mac app, the `spotter` command and the Claude Code plugin.
 
 - Menu bar items for every spotter file, with popovers, the quick switcher (`⌥Space`), `⌥1`–`⌥9` (off at first) and per-spotter shortcuts.
 - The Spotter window: welcome, New spotter set up before anything reaches the bar, and Settings (general, appearance, spotters, shortcuts, notifications, accounts, advanced, about).
