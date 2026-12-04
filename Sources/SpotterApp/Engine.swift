@@ -98,6 +98,7 @@ import SpotterCore
     /// Allow or deny an agent's request. The hook claims the answer through a file rename, so it runs off the main thread;
     /// the sources run again after, so the row updates at once.
     func answer(rid: String, allow: Bool, spotter: String?) {
+        guard Agents.waiting(rid: rid) != nil else { return }  // only a request a hook is really waiting on
         Task {
             _ = await Task.detached { Agents.answer(rid: rid, allow: allow) }.value
             if let spotter { runner.refresh(spotter) } else { store.spotters.forEach { runner.refresh($0.id) } }

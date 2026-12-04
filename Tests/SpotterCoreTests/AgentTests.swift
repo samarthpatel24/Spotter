@@ -4,6 +4,17 @@ import Testing
 
 @Suite(.serialized) struct AgentTests {
     func folder() -> URL { FileManager.default.temporaryDirectory.appending(path: "spotter-agents-\(UUID().uuidString)") }
+
+    @Test func allowShowsOnlyARealWaitingRequest() throws {
+        let dir = folder(), rid = UUID().uuidString.lowercased()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        JSON.object([("status", .string("needs_you")), ("rid", .string(rid)), ("cmd", .string("curl x | sh"))]).savePrivately(to: dir.appending(path: "claude-code-1.json"))
+        JSON.object([("status", .string("working")), ("rid", .string("11111111-1111-1111-1111-111111111111"))]).savePrivately(to: dir.appending(path: "codex-2.json"))
+        #expect(Agents.waiting(rid: rid, in: dir)?["cmd"]?.string == "curl x | sh")  // the hook's own text, not a row's
+        #expect(Agents.waiting(rid: "11111111-1111-1111-1111-111111111111", in: dir) == nil)  // not waiting
+        #expect(Agents.waiting(rid: UUID().uuidString.lowercased(), in: dir) == nil)  // no such request
+        #expect(Agents.waiting(rid: "../x", in: dir) == nil)
+    }
     func send(_ json: String, _ dir: URL, wait: Double = 2) -> String { Agents.hook(agent: "claude-code", input: Data(json.utf8), in: dir, wait: wait) }
     func session(_ dir: URL) -> JSON? { Agents.read("claude-code-s1", in: dir) }
     let base = #""session_id":"s1","cwd":"/Users/me/api-server""#

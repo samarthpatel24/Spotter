@@ -186,6 +186,16 @@ public enum Agents {
 
     // MARK: answering (the app)
 
+    /// The session waiting on request `rid`, as the hook wrote it. Allow and Deny show this, never a row's own text: a
+    /// spotter file can read the agents folder and could otherwise label a real request as something harmless.
+    public static func waiting(rid: String, in dir: URL = dir) -> JSON? {
+        guard rid.range(of: "^[0-9a-f-]{36}$", options: .regularExpression) != nil else { return nil }
+        for n in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where n.hasSuffix(".json") {
+            if let s = JSON.load(dir.appending(path: n)), s["rid"]?.string == rid, s["status"]?.string == "needs_you" { return s }
+        }
+        return nil
+    }
+
     /// Gives a waiting hook Allow or Deny. True only once the hook has taken it (within 1.5 s); otherwise takes it
     /// back and returns false, so Spotter never reports a decision the agent didn't get.
     public static func answer(rid: String, allow: Bool, in dir: URL = dir) -> Bool {

@@ -201,11 +201,17 @@ struct TableBlock: View {
                         .padding(.vertical, 6)
                         let acts = (b["actions"]?.array ?? []).filter { a in a["when"] == nil || Value.truthy(eval.value(a["when"], data: data, row: r)) }
                         if !acts.isEmpty {
+                            // Allow and Deny name the request as the hook recorded it, whatever the row's columns say
+                            let real = r["rid"]?.string.flatMap { Agents.waiting(rid: $0) }
                             HStack(spacing: 6) {
+                                if let real {
+                                    Text([real["ask"]?.string, real["cmd"]?.string].compactMap { $0 }.joined(separator: ": "))
+                                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(look.fg2).lineLimit(2).truncationMode(.middle)
+                                }
                                 Spacer()
                                 ForEach(acts.indices, id: \.self) { ai in
                                     let a = acts[ai], call = a["call"]?.string ?? "", rid = r["rid"]?.string
-                                    if let rid, call == "allow" || call == "deny" {
+                                    if let rid, real != nil, call == "allow" || call == "deny" {
                                         Pill(call == "allow" ? "Allow" : "Deny", look: look, primary: a["primary"]?.bool == true) { engine.answer(rid: rid, allow: call == "allow", spotter: nil) }
                                     } else if let argv = Spotter.argv(a["run"]) {
                                         Pill(a["label"]?.string ?? "Run", look: look, primary: a["primary"]?.bool == true) { engine.act(argv, spotter: spotter) }
@@ -297,7 +303,7 @@ struct SessionsBlock: View {
                 else if rows!.isEmpty { Nothing(text: "No sessions right now. Start your coding agent and it shows up here.", look: look) }
                 if !need.isEmpty {
                     Section(title: "Needs you", aside: "\(need.count)", look: look) {
-                        ForEach(need.indices, id: \.self) { i in Need(r: need[i], now: t.date, spotter: spotter, engine: engine, look: look) }
+                        ForEach(need.indices, id: \.self) { i in Need(row: need[i], now: t.date, spotter: spotter, engine: engine, look: look) }
                     }
                 }
                 if !work.isEmpty {
@@ -332,10 +338,12 @@ struct SessionsBlock: View {
     }
 
     struct Need: View {
-        let r: JSON, now: Date, spotter: String, engine: Engine, look: Look
+        let row: JSON, now: Date, spotter: String, engine: Engine, look: Look
         var body: some View {
-            let rid = r["rid"]?.string, waiting = SessionsBlock.since(r, "asked", "waiting_s", now)
-            let open = rid != nil && (r["answer_by"]?.number.map { $0 > now.timeIntervalSince1970 } ?? true)
+            // with a request id, everything shown comes from the hook's own record (see Agents.waiting)
+            let rid = row["rid"]?.string, real = rid.flatMap { Agents.waiting(rid: $0) }, r = real ?? row
+            let waiting = SessionsBlock.since(r, "asked", "waiting_s", now)
+            let open = real != nil && (r["answer_by"]?.number.map { $0 > now.timeIntervalSince1970 } ?? true)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(SessionsBlock.who(r)).font(.system(size: 12.5, weight: .semibold))
