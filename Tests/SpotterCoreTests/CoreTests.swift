@@ -127,7 +127,8 @@ func fixtures() throws -> [(String, String)] {
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"when":"x","above":"2"}]}"#) == "alerts[0].above must be a number")
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"offline":true,"for":"soon"}]}"#) == #"alerts[0].for must be a time like "2m""#)
         #expect(try c(#"{"name":"A","blocks":[],"hotkey":"t"}"#) == #"hotkey "t" needs option, or cmd with control, and one key, like "option+shift+t". Cmd or control alone would take over your apps' shortcuts (⌘C, ⌃C)"#)
-        #expect(try c(#"{"name":"A","blocks":[],"look":{"accent":"blue"}}"#) == "look.accent must be a colour like #38bdf8")
+        #expect(try c(#"{"name":"A","blocks":[],"look":{"accent":"blue"}}"#) == "look.accent must be a colour like #38bdf8 or #38f")
+        #expect(try c(##"{"name":"A","blocks":[],"look":{"accent":"#38bdf8ff"}}"##) != nil)  // the app draws 3 or 6 digits only
     }
 
     @Test func hotkeys() {

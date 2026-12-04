@@ -133,7 +133,7 @@ extension Spotter {
         if let look = j["look"] {
             if let t = look["theme"]?.string, !looks.contains(t) { return "look.theme \"\(t)\" is not a look (use \(looks.joined(separator: ", ")))" }
             if let f = look["figures"]?.string, !["flap", "plain"].contains(f) { return "look.figures must be \"flap\" or \"plain\"" }
-            if let a = look["accent"]?.string, a.range(of: "^#[0-9a-fA-F]{3,8}$", options: .regularExpression) == nil { return "look.accent must be a colour like #38bdf8" }
+            if let a = look["accent"]?.string, a.range(of: "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", options: .regularExpression) == nil { return "look.accent must be a colour like #38bdf8 or #38f" }
         }
         if let alerts = j["alerts"], !alerts.isNull {
             guard let list = alerts.array else { return "\"alerts\" must be a list" }

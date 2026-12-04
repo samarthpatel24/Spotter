@@ -173,8 +173,8 @@ public enum Jobs {
         }
         return nil
     }
-    nonisolated(unsafe) static let countRule = try! NSRegularExpression(pattern: #"(?<![\d/.:])(\d+)\s*/\s*(\d+)(?![\d/.:])"#)
-    nonisolated(unsafe) static let percentRule = try! NSRegularExpression(pattern: #"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%"#)
+    static let countRule = try! NSRegularExpression(pattern: #"(?<![\d/.:])(\d+)\s*/\s*(\d+)(?![\d/.:])"#)
+    static let percentRule = try! NSRegularExpression(pattern: #"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%"#)
 
     /// Sets `progress` ({done, total, eta}) from the newest output. The ETA is the pace since progress first showed
     /// (`progress_from`); a count that goes back (a second pass) starts the pace over.
