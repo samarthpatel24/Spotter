@@ -132,7 +132,9 @@ public enum Jobs {
             guard n % 5 == 0 else { continue }
             trimLog(fd: fd, path: logPath)
             update(id, in: dir) {
-                $0.set("tail", .array(tail(logPath).map(JSON.string)))
+                let t = tail(logPath)
+                $0.set("tail", .array(t.map(JSON.string)))
+                noteProgress(&$0, lines: t, at: Date().timeIntervalSince1970)
                 if n % Int(heartbeat / 0.2) == 0 { $0.set("seen", now) }  // the heartbeat
             }
         }
@@ -141,7 +143,9 @@ public enum Jobs {
             $0.set("status", .string(signalled ? "stopped" : code == 0 ? "done" : "failed"))
             $0.set("exit", signalled ? nil : .number(Double(code)))
             $0.set("ended", now)
-            $0.set("tail", .array(tail(logPath).map(JSON.string)))
+            let t = tail(logPath)
+            $0.set("tail", .array(t.map(JSON.string)))
+            noteProgress(&$0, lines: t, at: Date().timeIntervalSince1970)
         }
     }
 
@@ -155,6 +159,35 @@ public enum Jobs {
         guard let keep = try? h.readToEnd() else { return }
         ftruncate(fd, 0)
         _ = keep.withUnsafeBytes { pwrite(fd, $0.baseAddress, keep.count, 0) }
+    }
+
+    /// The newest progress in a job's output: a count like `[101/500]` or `101/500`, or a percent like `45%`. A tqdm line
+    /// has both; the count wins. Dates (`12/03/2026`) and paths (`a/1/2`) don't count.
+    // ponytail: a pattern, not a protocol: "page 3/10" in a log reads as progress too; add an opt-out flag if it misleads
+    static func progress(_ lines: [String]) -> (done: Double, total: Double)? {
+        for l in lines.reversed() {
+            let r = NSRange(l.startIndex..., in: l)
+            if let m = countRule.firstMatch(in: l, range: r), let d = Double(l[Range(m.range(at: 1), in: l)!]),
+               let t = Double(l[Range(m.range(at: 2), in: l)!]), t > 0, d <= t { return (d, t) }
+            if let m = percentRule.firstMatch(in: l, range: r), let p = Double(l[Range(m.range(at: 1), in: l)!]), p <= 100 { return (p, 100) }
+        }
+        return nil
+    }
+    nonisolated(unsafe) static let countRule = try! NSRegularExpression(pattern: #"(?<![\d/.:])(\d+)\s*/\s*(\d+)(?![\d/.:])"#)
+    nonisolated(unsafe) static let percentRule = try! NSRegularExpression(pattern: #"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%"#)
+
+    /// Sets `progress` ({done, total, eta}) from the newest output. The ETA is the pace since progress first showed
+    /// (`progress_from`); a count that goes back (a second pass) starts the pace over.
+    static func noteProgress(_ j: inout JSON, lines: [String], at: Double) {
+        guard let p = progress(lines) else { return }
+        var from = j["progress_from"]?.array?.compactMap(\.number) ?? []
+        if from.count != 2 || p.done < (j["progress"]?["done"]?.number ?? 0) {
+            from = [at, p.done]
+            j.set("progress_from", .array(from.map(JSON.number)))
+        }
+        let rate = at > from[0] ? (p.done - from[1]) / (at - from[0]) : 0
+        j.set("progress", .object([("done", .number(p.done)), ("total", .number(p.total))]
+            + (rate > 0 && p.done < p.total ? [("eta", .number((at + (p.total - p.done) / rate).rounded()))] : [])))
     }
 
     /// The newest lines of the log, without colour codes, each at most 300 characters.

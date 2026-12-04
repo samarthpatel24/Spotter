@@ -7,6 +7,7 @@ Spotter, from the command line.
   spotter run [--name NAME] [--url URL] -- COMMAND [ARGS...]
       Start COMMAND in the background, so it outlives this shell, and show it in Spotter.
       Its output goes to ~/.config/spotter/jobs/<id>.log. Prints the job's id.
+      Output that shows progress ([12/500], 12/500 or 45%) shows how far along it is, and the time left.
   spotter jobs [--json]
       List jobs: running, done, failed, stopped or lost.
   spotter stop ID

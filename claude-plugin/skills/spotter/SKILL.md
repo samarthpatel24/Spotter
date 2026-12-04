@@ -81,3 +81,8 @@ Tasks spotter; if they have none, offer to add it (the Tasks template at https:/
 Start dev servers, watchers and long scripts with `spotter run` so they outlive this session and show in the Jobs
 spotter: `spotter run --name "Dev server" --url http://localhost:3000 -- npm run dev`. `spotter jobs` lists them and
 `spotter stop <id>` ends one.
+
+For a long job with countable steps (an eval, a training run, a batch script), start it with `spotter run` and have
+it print progress as `[12/500]` or `45%` (tqdm bars work as they are). The Jobs spotter then shows how far along it is
+and the time left, with no spotter file to write. Write a full spotter only when the user wants more, such as charts
+or alerts on a metric.

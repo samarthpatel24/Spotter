@@ -327,16 +327,19 @@
       "columns": [
         {
           "label": "Job",
-          "value": "name"
+          "value": "name",
+          "sub": "tail[-1]"
+        },
+        {
+          "label": "Done",
+          "value": "= r.progress ? Math.round(100 * r.progress.done / r.progress.total) + '%' : ''",
+          "sub": "= r.progress &amp;&amp; r.progress.eta &amp;&amp; r.status === 'running' ? (m =&gt; m &gt;= 60 ? Math.floor(m / 60) + ' h ' + m % 60 + ' min left' : m + ' min left')(Math.max(1, Math.round((r.progress.eta - Date.now() / 1000) / 60))) : r.progress &amp;&amp; r.progress.total !== 100 ? r.progress.done + ' of ' + r.progress.total : ''",
+          "align": "right"
         },
         {
           "label": "Status",
           "value": "= ['running', 'starting'].includes(r.status) &amp;&amp; !(Date.now() / 1000 - r.seen &lt;= 15) ? 'lost' : r.status",
           "fmt": "badge"
-        },
-        {
-          "label": "Last line",
-          "value": "tail[-1]"
         }
       ]
     }

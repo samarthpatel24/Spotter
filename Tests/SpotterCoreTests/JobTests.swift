@@ -4,6 +4,22 @@ import Testing
 @testable import SpotterCore
 
 @Suite(.serialized) struct JobTests {
+    @Test func readsProgressFromOutput() {
+        let p = { (l: [String]) in Jobs.progress(l).map { "\($0.done)/\($0.total)" } }
+        #expect(p(["[23/500] q1521 1219+555 tok 15.1s stop"]) == "23.0/500.0")
+        #expect(p([" 45%|████▌     | 450/1000 [00:10<00:12, 3.2it/s]"]) == "450.0/1000.0")  // tqdm: the count wins
+        #expect(p(["Downloading 45.5%"]) == "45.5/100.0")
+        #expect(p(["[1/4] first", "nothing here"]) == "1.0/4.0")  // the newest line that has any
+        #expect(p(["built 12/03/2026", "GET /api/1/2", "9/4 is not progress"]) == nil)
+        var j = JSON.object([])
+        Jobs.noteProgress(&j, lines: ["[1/4]"], at: 100)
+        #expect(j["progress"]?["done"] == .number(1) && j["progress"]?["eta"] == nil)
+        Jobs.noteProgress(&j, lines: ["[3/4]"], at: 110)
+        #expect(j["progress"]?["eta"] == .number(115))  // 2 in 10 s, 1 to go
+        Jobs.noteProgress(&j, lines: ["[1/4] second pass"], at: 120)
+        #expect(j["progress"]?["eta"] == nil && j["progress_from"] == .array([.number(120), .number(1)]))
+    }
+
     func folder() -> URL { FileManager.default.temporaryDirectory.appending(path: "spotter-jobs-\(UUID().uuidString)") }
 
     func job(_ argv: [String], in dir: URL, id: String = "t") throws {
@@ -144,7 +160,7 @@ import Testing
             (#"{"status":"done","seen":1}"#, "done"), (#"{"status":"failed"}"#, "failed"),
         ]
         let text = try #require(fixtures().first { $0.0 == "jobs.json" }?.1)
-        let column = try #require(Spotter(id: "jobs", raw: try JSON.parse(text)).blocks[0]["columns"]?[1]?["value"])
+        let column = try #require(Spotter(id: "jobs", raw: try JSON.parse(text)).blocks[0]["columns"]?.array?.first { $0["label"]?.string == "Status" }?["value"])
         let eval = Evaluator()
         for (r, want) in records {
             let j = try JSON.parse(r)

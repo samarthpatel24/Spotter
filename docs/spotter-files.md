@@ -591,6 +591,7 @@ Each job is `~/.config/spotter/jobs/<id>.json`, and its output goes to `~/.confi
 | `started`, `ended` | When it started and ended |
 | `url` | The `--url` you gave, for an **Open** button |
 | `tail` | The last lines of its output |
+| `progress` | How far along it is, read from its output: `done`, `total`, and `eta` (when it should finish, in seconds since 1970) once the pace is known. A count like `[101/500]` or `101/500`, or a percent like `45%`, counts; a tqdm bar counts as its count |
 | `seen` | A heartbeat the supervisor rewrites every 5 s while the job runs |
 
 **One rule** for every reader: a `running` or `starting` job whose `seen` is over 15 s old, or missing, is `lost` (its
