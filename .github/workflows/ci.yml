@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift build
+      - run: swift test
+      - name: The app bundle builds
+        run: tools/build-app.sh release no-install
+      - name: The site pages
+        run: node tools/check-pages.mjs
+      - name: The docs and changelog pages are up to date
+        run: node tools/build-site.mjs && git diff --exit-code site/
