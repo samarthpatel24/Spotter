@@ -12,4 +12,5 @@ design/
 
 # Swift package
 .build/
+.build-xcode/
 .swiftpm/

@@ -87,8 +87,9 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         try put(spotterFile(#""a":{"url":"http://t/ok","every":"5s"}"#), dir.appending(path: "t.json"))
         store.reload(); r.sync()
         #expect(r.readings["t"] == nil)
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(r.reading("t", "a")?.data?["url"]?.string == "http://t/ok")  // not the stale slow reply
+        for _ in 0..<100 where r.reading("t", "a")?.data == nil { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(400))  // the stale slow reply has landed by now, and must be dropped
+        #expect(r.reading("t", "a")?.data?["url"]?.string == "http://t/ok")
 
         try FileManager.default.removeItem(at: dir.appending(path: "t.json"))
         store.reload(); r.sync()

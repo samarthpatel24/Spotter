@@ -7,14 +7,15 @@ public enum Ports {
     /// Programs that belong to macOS (AirPlay on 5000 and 7000, say), never something you started.
     static let system = ["/System/", "/usr/libexec/", "/usr/sbin/"]
 
-    /// Something you'd look for here, not a desktop app's own port (a browser's debugging port, an editor's): an app's
-    /// main program in an Applications folder is left out, but tools inside one (Xcode's python3) stay. Docker and
-    /// OrbStack stay too: the ports they publish are your containers'.
+    /// Something you'd look for here, not a desktop app's own port (a browser's debugging port, an editor's): the main
+    /// program of an app right in an Applications folder is left out, but tools inside one stay (Xcode's python3 runs
+    /// from Xcode.app/…/Python.app/Contents/MacOS/Python). Docker and OrbStack stay too: their ports are your containers'.
     // ponytail: by where the program lives; a "show" list in settings if someone's dev server is a desktop app
     static func isDev(_ exe: String) -> Bool {
         if system.contains(where: exe.hasPrefix) { return false }
         let apps = ["/Applications/", NSHomeDirectory() + "/Applications/", "/private/var/folders/"]
-        let desktopApp = apps.contains(where: exe.hasPrefix) && exe.contains(".app/Contents/MacOS/") || exe.contains(".app.bundle/Contents/MacOS/")
+        let topApp = apps.contains { a in exe.hasPrefix(a) && exe.dropFirst(a.count).range(of: #"^[^/]+\.app/Contents/MacOS/"#, options: .regularExpression) != nil }
+        let desktopApp = topApp || exe.contains(".app.bundle/Contents/MacOS/")
         return !desktopApp || ["docker", "orbstack"].contains { exe.lowercased().contains($0) }
     }
 
