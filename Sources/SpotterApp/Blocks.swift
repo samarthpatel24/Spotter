@@ -21,7 +21,6 @@ struct BlockView: View {
         case "links": LinksBlock(b: block, look: look)
         case "page": PageBlock(b: block, look: look)
         case "clip": ClipBlock(b: block, look: look, shot: engine.clip(spotter + "/" + block.id))
-        case "webapp": WebAppBlock(b: block, look: look)
         default: Section(title: block.title, look: look) { EmptyView() }
         }
     }

@@ -4,7 +4,7 @@ Thanks for looking. Spotter is small on purpose: plain files, few moving parts, 
 
 ## How it fits together
 
-- **`app/Spotter.swift`** is the Mac app: the menu bar items, the popover panel, the Spotter window, system-wide shortcuts, notifications, the WhatsApp window and a small `spotter://` server that answers the same `/api` routes as the dev server.
+- **`app/Spotter.swift`** is the Mac app: the menu bar items, the popover panel, the Spotter window, system-wide shortcuts, notifications and a small `spotter://` server that answers the same `/api` routes as the dev server.
 - **`web/demo.html`** is the engine and the popover. The app loads it with `?app=1` in a hidden web view: it reads the spotter files, polls sources, runs alerts and tells the app what to draw. In a browser it also draws a mock desktop, which is the prototype.
 - **`web/home.html`** is the Spotter window (welcome, New spotter, Settings). It only draws; the engine sends it state and runs its buttons.
 - **`web/spotter.css`** and **`web/kit.js`** are the design system and shared builders.

@@ -27,7 +27,7 @@ There are two apps for now. They read the same files, so you can switch at any t
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && tools/build-app.sh && open ~/Applications/Spotter.app
 ```
 
-**Today's app:** the editor, New spotter and WhatsApp. Claude Code only, through its plugin.
+**Today's app:** the editor and New spotter. Claude Code only, through its plugin.
 
 ```
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && app/build.sh && open app/build/Spotter.app

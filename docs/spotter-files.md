@@ -325,7 +325,6 @@ What a popover can show. Every block has an `id` and a `type`; the rest depends 
 | `timer` | A focus and break timer | no, kept on this Mac |
 | `counter` | A count toward a goal | no, kept on this Mac |
 | `checklist` | Items to tick off | no, kept on this Mac |
-| `webapp` | A web app Spotter hosts, such as WhatsApp | yes, `app://` |
 
 ### value
 
@@ -465,17 +464,6 @@ Each can sit in the bar too: the time left, the count, or the items done.
 | `counter` | `step` | number | 1 | How much each press adds |
 | `counter` | `unit` | text | none | Shown after the goal, like `glasses` |
 | `checklist` | `items` | list of text | required | The items. Each remembers when it was ticked |
-
-### webapp
-
-A web app Spotter hosts and summarises, such as WhatsApp Web: new messages by chat, without opening the app.
-
-| Field | Type | Default | What it does |
-|---|---|---|---|
-| `app` | text | required | Which web app, like `"whatsapp"` |
-| `url` | URL | none | Its address, like `https://web.whatsapp.com` |
-
-Its source is the matching `app://` source, like `{ "url": "app://whatsapp", "every": "2s" }`.
 
 ## Alerts
 

@@ -45,7 +45,7 @@ its bundle id is `dev.spotter.native`, so it never shares preferences or menu ba
 | N1 Core (done) | Files, folder watching, sources (http, `file://` files and folders, approved commands), values and expressions, state, alerts, settings, agent sessions | Tested against real spotter files |
 | N2 Shell (done) | Menu bar items, glass popovers, quick switcher, hotkeys, notifications, right-click menus, open at login, approval prompts | Your spotters live in the bar |
 | N3 Agents (done but OpenCode) | `spotter run` for background jobs, `spotter hook <agent>` for coding agents, and `spotter mcp` (read-only first; see [Agents](#agents-background-jobs-and-the-mcp)) | An agent can start a job, a session or a spotter and you see it in the bar |
-| N4 Blocks (done but webapp) | All 13 block types (Swift Charts; web views only where a web page is the content). `webapp` waits on the WhatsApp decision and says so | Every template works |
+| N4 Blocks (done) | All 12 block types (Swift Charts; web views only where a web page is the content) | Every template works |
 | N5 Window (built, being checked) | One window with a sidebar: New spotter (from a URL, or described to Apple's on-device model), each spotter's form and File tab beside its live popover, Settings panes | Everything the current app does |
 | N6 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
 | N7 Cut-over | Remove `app/` and `web/`, Homebrew formula | One native app |
@@ -95,7 +95,7 @@ each event to `spotter hook opencode`.
 - **Writes later, after:** checks for block types, source references and polling bounds; saves that name the revision
   they edited (already in `SpotterStore.save`); showing the diff and any new network destination or command before it
   applies. Agent-written files start with field paths and bounded transforms; `=` JavaScript needs your trust.
-- **Never over MCP:** agent approvals, WhatsApp previews, raw prompts.
+- **Never over MCP:** agent approvals, raw prompts.
 
 **The legacy Claude path** (`claude-plugin/`, read by the current app) appends a reduced copy of each event to
 `claude/events.jsonl` (no prompts, replies, tool output or file contents; private to you; cut to 800 lines past 2 MB).

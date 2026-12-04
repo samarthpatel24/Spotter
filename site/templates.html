@@ -421,58 +421,6 @@
     </details>
     <details class="tpl">
       <summary>
-        <span class="tpl-main"><span class="tpl-name">WhatsApp</span><span class="tpl-watch">Unread WhatsApp chats and their previews. Mac app only.</span></span>
-        <span class="bar" role="img" aria-label="Menu bar item: chat icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" /></svg><span class="bar-val">—</span></span></span>
-      </summary>
-      <div class="tpl-body">
-        <p class="tpl-note">Badge: unread chats.</p>
-        <details class="file">
-          <summary>See the file</summary>
-          <div class="file-bar">
-            <span class="file-path">whatsapp.json</span>
-            <button type="button" class="copy" data-target="src-whatsapp">Copy</button>
-          </div>
-          <pre id="src-whatsapp" tabindex="0"><code>{
-  "name": "WhatsApp",
-  "icon": "chat",
-  "link": "https://web.whatsapp.com",
-  "sources": {
-    "wa": {
-      "url": "demo://whatsapp",
-      "every": "1s"
-    }
-  },
-  "subtitle": "= ({not_linked: 'Not linked yet', logged_out: 'Logged out'})[d.state] || d.unread + ' unread chats · linked device'",
-  "status": {
-    "word": "= ({linked: d.unread ? d.unread + ' unread' : 'No new', no_previews: d.unread + ' unread', not_linked: 'Not linked', logged_out: 'Logged out'})[d.state]",
-    "tone": "= ({linked: 'run', no_previews: 'run', not_linked: 'idle', logged_out: 'bad'})[d.state]"
-  },
-  "bar": {
-    "blocks": [],
-    "badge": "unread"
-  },
-  "alerts": [
-    {
-      "when": "last_from",
-      "changes": true,
-      "say": "{value}"
-    }
-  ],
-  "blocks": [
-    {
-      "id": "chats",
-      "type": "webapp",
-      "title": "Since you last looked",
-      "app": "whatsapp",
-      "url": "https://web.whatsapp.com"
-    }
-  ]
-}</code></pre>
-        </details>
-      </div>
-    </details>
-    <details class="tpl">
-      <summary>
         <span class="tpl-main"><span class="tpl-name">Pages</span><span class="tpl-watch">A web page and a set of links you open often.</span></span>
         <span class="bar" role="img" aria-label="Menu bar item: name Pages"><span class="bar-item"><span class="bar-val bar-name">Pages</span></span></span>
       </summary>

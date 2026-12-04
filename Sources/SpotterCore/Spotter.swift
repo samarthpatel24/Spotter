@@ -77,7 +77,7 @@ public struct Spotter: Identifiable, Equatable, Sendable {
 // MARK: - checking a file
 
 extension Spotter {
-    public static let blockTypes = ["value", "progress", "chart", "table", "log", "sessions", "webapp", "timer", "counter", "checklist", "page", "links", "clip"]
+    public static let blockTypes = ["value", "progress", "chart", "table", "log", "sessions", "timer", "counter", "checklist", "page", "links", "clip"]
     public static let looks = ["system", "pitwall", "paper", "night", "papaya", "green", "graphite", "dune", "signal"]
     /// The icon names spotter files may use (the web app's set; the native app maps them to SF Symbols).
     public static let iconNames: Set<String> = ["chart", "agent", "branch", "timer", "globe", "chat", "check", "search", "send", "gear", "list", "key", "bell", "x", "warn", "off", "pause", "play", "plus", "minus", "refresh", "file", "ok", "info", "lock", "link", "grid", "palette", "crop", "page", "drag", "pen", "eye", "user", "folder", "bolt", "code", "counter", "log", "table", "progress", "value", "back", "next", "pin", "dot", "blank", "mail", "mic", "photo", "qr", "phone", "muted", "users", "more", "trash"]

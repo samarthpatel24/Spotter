@@ -348,20 +348,3 @@ struct WebHost: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView { web }
     func updateNSView(_ w: WKWebView, context: Context) {}
 }
-
-// MARK: - webapp
-
-/// Hosting a web app (WhatsApp) natively waits on a product decision; until then the block says so and opens it.
-struct WebAppBlock: View {
-    let b: Spotter.Block, look: Look
-    var body: some View {
-        Section(title: b.title, look: look) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "info.circle").foregroundStyle(look.fg3)
-                Text("The native app doesn’t host \(b["app"]?.string ?? "web apps") yet. Today’s app still does.").font(.system(size: 12)).foregroundStyle(look.fg2)
-                Spacer(minLength: 4)
-                if let u = webURL(b["url"]?.string) { Pill("Open", look: look) { NSWorkspace.shared.open(u) } }
-            }
-        }
-    }
-}
