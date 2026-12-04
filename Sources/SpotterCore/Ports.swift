@@ -36,16 +36,22 @@ public enum Ports {
                 .max { ($0["folder"]?.string?.count ?? 0) < ($1["folder"]?.string?.count ?? 0) }
             // paths shortened to their last part: "python3.12 uvicorn main:app", not two home folders
             let args = arguments(pid).map { $0.hasPrefix("/") ? ($0 as NSString).lastPathComponent : $0 }
-            rows.append(.object([
+            // who started it: a job's name, or the agent working in that folder
+            var from = job ?? ""
+            if job == nil, let a = agent {
+                let who: String? = a["agent"]?.string.map { Agents.names[$0] ?? $0 }
+                from = [who, a["project"]?.string].compactMap { $0 }.joined(separator: " · ")
+            }
+            let name = (exe.isEmpty ? args.first ?? "?" : exe) as NSString
+            let command = String(args.joined(separator: " ").prefix(120))
+            let row: [(String, JSON)] = [
                 ("port", .number(Double(port))), ("pid", .number(Double(pid))),
-                ("name", .string(exe.isEmpty ? args.first.map { ($0 as NSString).lastPathComponent } ?? "?" : (exe as NSString).lastPathComponent)),
-                ("command", .string(String(args.joined(separator: " ").prefix(120)))),
+                ("name", .string(name.lastPathComponent)), ("command", .string(command)),
                 ("folder", .string((folder as NSString).abbreviatingWithTildeInPath)),
                 ("project", .string((folder as NSString).lastPathComponent)),
-                // who started it: a job's name, or the agent working in that folder
-                ("from", .string(job ?? agent.map { a in [a["agent"]?.string.map { Agents.names[$0] ?? $0 }, a["project"]?.string].compactMap { $0 }.joined(separator: " · ") } ?? "")),
-                ("url", .string("http://localhost:\(port)")),
-            ]))
+                ("from", .string(from)), ("url", .string("http://localhost:\(port)")),
+            ]
+            rows.append(.object(row))
         }
         return .array(rows.sorted { ($0["port"]?.number ?? 0) < ($1["port"]?.number ?? 0) })
     }
@@ -81,7 +87,8 @@ public enum Ports {
 
     static func path(_ pid: pid_t) -> String {
         var buf = [CChar](repeating: 0, count: 4096)
-        return proc_pidpath(pid, &buf, 4096) > 0 ? String(cString: buf) : ""
+        guard proc_pidpath(pid, &buf, 4096) > 0 else { return "" }
+        return String(decoding: buf.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 
     static func cwd(_ pid: pid_t) -> String {
