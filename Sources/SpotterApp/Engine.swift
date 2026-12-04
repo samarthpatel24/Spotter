@@ -144,6 +144,21 @@ import SpotterCore
         return c
     }
 
+    /// A newer Spotter, once the daily check finds one.
+    private(set) var update: Updates.Release?
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+
+    /// Once soon after launch, then daily, while the setting is on.
+    func checkForUpdates() {
+        Task {
+            try? await Task.sleep(for: .seconds(10))
+            while true {
+                if store.settings.checkUpdates, let r = await Updates.check(current: Self.version) { update = r }
+                try? await Task.sleep(for: .seconds(86_400))
+            }
+        }
+    }
+
     func isMuted(_ id: String, _ now: Date = Date()) -> Bool { (muted[id] ?? .distantPast) > now }
 
     /// nil unmutes.

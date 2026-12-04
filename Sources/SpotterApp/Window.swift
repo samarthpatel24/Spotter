@@ -150,6 +150,12 @@ struct SettingsView: View {
                     ForEach(Self.everies, id: \.self) { Text($0).tag($0) }
                 }
                 Text("A source with its own `every` keeps it.").font(.caption).foregroundStyle(.secondary)
+                Toggle("Check for updates once a day", isOn: Binding(get: { s.checkUpdates }, set: { model.set("check_updates", $0 ? nil : .bool(false)) }))
+                if let u = model.engine.update {
+                    LabeledContent("Spotter \(u.version) is out") { Button("See What's New") { NSWorkspace.shared.open(u.page) } }
+                } else {
+                    Text("Version \(Engine.version). Asks GitHub for the latest version; nothing about you is sent.").font(.caption).foregroundStyle(.secondary)
+                }
             case .shortcuts:
                 TextField("Quick switcher", text: $model.switcher).onSubmit(model.commitSwitcher)
                 if Hotkey(model.switcher) == nil { Text("Write it like option+space: option, or cmd with control, and one key.").font(.caption).foregroundStyle(.orange) }

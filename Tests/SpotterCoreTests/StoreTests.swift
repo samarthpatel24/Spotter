@@ -174,3 +174,9 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         #expect(Evaluator().value(rule.when, data: d) == .string("api"))
     }
 }
+
+@Test func newerVersionsAreNumbersNotText() {
+    #expect(Updates.isNewer("v0.10.0", than: "0.9.1"))
+    #expect(Updates.isNewer("v1.0", than: "0.9.9") && Updates.isNewer("0.1.1", than: "0.1"))
+    #expect(!Updates.isNewer("v0.1.0", than: "0.1.0") && !Updates.isNewer("v0.1", than: "0.1.0") && !Updates.isNewer("0.0.9", than: "0.1.0"))
+}

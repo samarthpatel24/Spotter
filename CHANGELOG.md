@@ -11,4 +11,5 @@ First version: the Mac app, the browser prototype and the Claude Code plugin.
 - Eight app themes and nine per-spotter looks; a menu bar icon per spotter (or none).
 - Clipping parts of local pages (live) and online pages (scripts off).
 - Ports template: every dev server listening on this Mac right now, with the job or agent that started it and Open and Stop buttons (Stop asks first).
+- A daily check for a new version on GitHub (Settings → General to turn it off); the menu says when one is out.
 - Claude Code sessions with Allow and Deny, through the plugin.

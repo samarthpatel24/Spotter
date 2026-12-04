@@ -15,6 +15,7 @@ import SpotterCore
         Agents.holdAppLock()  // agent hooks wait for Allow or Deny only while this is held
         Preferences.bring()  // after the bundle id changes: before anything reads approvals or mutes
         engine = Engine()
+        engine.checkForUpdates()
         bar = Bar(engine: engine)
         popover = Popover(engine: engine, bar: bar)
         switcher = Switcher(engine: engine)

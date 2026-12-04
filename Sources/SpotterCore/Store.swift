@@ -22,6 +22,8 @@ public struct Settings: Equatable, Sendable {
     public var showIcon: Bool { raw["show_icon"]?.bool != false }
     /// ⌥1–9 opens spotters by their place in the bar.
     public var slots: Bool { raw["slots"]?.bool == true }  // off by default: ⌥ and a digit types a character on many keyboards
+    /// Ask GitHub once a day whether a newer Spotter is out.
+    public var checkUpdates: Bool { raw["check_updates"]?.bool != false }
 
     public func inQuiet(_ now: Date = Date(), calendar: Calendar = .current) -> Bool {
         let p = quietHours.split(whereSeparator: { $0 == "-" || $0 == ":" }).compactMap { Int($0) }

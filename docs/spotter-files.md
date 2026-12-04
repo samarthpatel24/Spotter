@@ -301,6 +301,7 @@ tabs in the Spotter window write all of these; you can also edit the file.
 | `theme` | app theme | `"native"` | The Spotter window, switcher and popover chrome: `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Never the menu bar |
 | `every` | duration | `"5s"` | How often a source without its own `every` is checked |
 | `show_icon` | true or false | `true` | Whether the Spotter icon itself shows in the bar |
+| `check_updates` | true or false | `true` | Once a day, ask GitHub's public API whether a newer Spotter is out. Nothing about you is sent |
 
 ## Blocks
 

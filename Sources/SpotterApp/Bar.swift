@@ -160,6 +160,11 @@ import SpotterCore
     /// Spotter's own menu, built each time it opens.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let u = engine.update {
+            let up = menu.addItem(withTitle: "Spotter \(u.version) Is Out…", action: #selector(openUpdate), keyEquivalent: "")
+            up.target = self
+            menu.addItem(.separator())
+        }
         for (title, act, key) in [("Open Spotter", #selector(openWindow), ""), ("New Spotter…", #selector(newSpotter), "n"), ("Settings…", #selector(openSettings), ",")] {
             menu.addItem(withTitle: title, action: act, keyEquivalent: key).target = self
         }
@@ -180,6 +185,7 @@ import SpotterCore
     @objc private func openWindow() { onWindow?(nil) }
     @objc private func newSpotter() { onWindow?(.new) }
     @objc private func openSettings() { onWindow?(.settings(.general)) }
+    @objc private func openUpdate() { if let u = engine.update { NSWorkspace.shared.open(u.page) } }
     @objc private func toggleLogin() { LoginItem.toggle() }
     @objc private func openFolder() { NSWorkspace.shared.open(engine.store.dir) }
 }
