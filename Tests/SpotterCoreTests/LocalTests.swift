@@ -77,6 +77,8 @@ import Testing
         let sent = await seen.all.last
         #expect(sent?["Authorization"] == "Bearer tok123" && sent?["Accept"] == "json")
         r.pause()
+        // and never in the clear
+        #expect(Spotter.check(try JSON.parse(spotterFile(#""a":{"url":"http://api.github.com/x","headers":{"Authorization":"Bearer {secret:gh}"}}"#)))?.contains("only go over https") == true)
     }
 
     @Test func commandsNeedOKAgainAfterTheScriptChanges() async throws {

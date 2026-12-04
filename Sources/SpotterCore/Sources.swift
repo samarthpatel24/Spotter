@@ -186,6 +186,7 @@ import Observation
         guard Spotter.isWeb(url), let u = URL(string: url) else { throw SpotterStore.Failure(message: "\(url) only runs in the web prototype") }
         var req = URLRequest(url: u)
         if !s.headers.isEmpty {
+            if u.scheme != "https", s.headers.values.contains(where: { $0.contains("{secret:") }) { throw SpotterStore.Failure(message: "secrets only go over https") }
             let host = u.host() ?? ""
             var secrets: [String: String]?
             for (name, value) in s.headers.sorted(by: { $0.key < $1.key }) {
@@ -228,6 +229,9 @@ import Observation
     /// GET a JSON source: at most 1 MB, 10 s in all. A non-2xx status, or a reply with an "error" (as the web engine
     /// reads it), is a failure.
     public static let http: Fetch = { req in
+        // a file's own headers (a secret, say) never follow a redirect to another site: URLSession would re-send
+        // every header but Authorization to wherever the redirect points
+        let guarded = req.allHTTPHeaderFields?.isEmpty == false
         var r = req
         r.cachePolicy = .reloadIgnoringLocalCacheData
         r.timeoutInterval = 6
@@ -235,8 +239,11 @@ import Observation
         let req = r
         let data = try await withThrowingTaskGroup(of: Data.self) { g in
             g.addTask {
-                let (bytes, resp) = try await URLSession.shared.bytes(for: req)
-                if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) { throw SpotterStore.Failure(message: "HTTP \(h.statusCode)") }
+                let (bytes, resp) = try await URLSession.shared.bytes(for: req, delegate: guarded ? SameSiteRedirects() : nil)
+                if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
+                    if guarded, (300..<400).contains(h.statusCode) { throw SpotterStore.Failure(message: "HTTP \(h.statusCode): it sends its headers, so a redirect to another site isn't followed") }
+                    throw SpotterStore.Failure(message: "HTTP \(h.statusCode)")
+                }
                 let tooBig = SpotterStore.Failure(message: "the reply is over 1 MB")
                 if resp.expectedContentLength > maxReply { throw tooBig }
                 var d = Data()
@@ -253,5 +260,13 @@ import Observation
         case .bool(true)?: throw SpotterStore.Failure(message: "the source reports an error")
         default: return j
         }
+    }
+}
+
+/// Follows a redirect only to the same scheme and host.
+final class SameSiteRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest: URLRequest) async -> URLRequest? {
+        let from = task.originalRequest?.url, to = newRequest.url
+        return from?.host() == to?.host() && from?.scheme == to?.scheme ? newRequest : nil
     }
 }

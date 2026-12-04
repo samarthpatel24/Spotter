@@ -127,6 +127,7 @@ extension Spotter {
             if let h = s["headers"] {
                 guard isWeb(url) else { return "source \"\(k)\": \"headers\" are only for http:// and https:// urls" }
                 guard let pairs = h.object, pairs.allSatisfy({ $0.1.string != nil }) else { return "source \"\(k)\": \"headers\" must map names to text, like {\"Authorization\": \"Bearer {secret:github}\"}" }
+                if !url.hasPrefix("https://"), pairs.contains(where: { $0.1.string?.contains("{secret:") == true }) { return "source \"\(k)\": secrets only go over https" }
             }
         }
         if let look = j["look"] {
