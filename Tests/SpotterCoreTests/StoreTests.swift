@@ -65,6 +65,18 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         #expect(ch2.removed == ["bad"] && ch2.changed.isEmpty && s.spotters.map(\.id) == ["a"])
     }
 
+    @Test func preferencesComeAlongWhenTheBundleIDChanges() {
+        let old = "spotter-test-old-\(UUID().uuidString)", me = "spotter-test-new-\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: me)!
+        defer { d.removePersistentDomain(forName: old); d.removePersistentDomain(forName: me) }
+        d.setPersistentDomain(["approved-local-sources": ["run:abc"], "muted": ["ci": Date.distantFuture], "welcomed": true], forName: old)
+        d.set(false, forKey: "welcomed")  // already set here: kept
+        #expect(Preferences.bring(from: old, into: d, me: me) == 2)
+        #expect(d.stringArray(forKey: "approved-local-sources") == ["run:abc"] && d.dictionary(forKey: "muted") != nil && !d.bool(forKey: "welcomed"))
+        #expect(Preferences.bring(from: old, into: d, me: me) == 0)  // once
+        #expect(Preferences.bring(from: old, into: d, me: old) == 0)  // the same app: nothing to do
+    }
+
     @Test func settingsDefaultsAndBrokenSettings() throws {
         let dir = tempFolder()
         let s = SpotterStore(dir: dir)

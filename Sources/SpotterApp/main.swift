@@ -13,6 +13,7 @@ import SpotterCore
 
     func applicationDidFinishLaunching(_ note: Notification) {
         Agents.holdAppLock()  // agent hooks wait for Allow or Deny only while this is held
+        Preferences.bring()  // after the bundle id changes: before anything reads approvals or mutes
         engine = Engine()
         bar = Bar(engine: engine)
         popover = Popover(engine: engine, bar: bar)

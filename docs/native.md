@@ -48,7 +48,7 @@ its bundle id is `dev.spotter.native`, so it never shares preferences or menu ba
 | N4 Blocks (done) | All 12 block types (Swift Charts; web views only where a web page is the content) | Every template works |
 | N5 Window (built, being checked) | One window with a sidebar: New spotter (from a URL, or described to Apple's on-device model), each spotter's form and File tab beside its live popover, Settings panes | Everything the current app does |
 | N6 Polish | Motion, symbol effects, accessibility, the bar call | Feels like Apple made it |
-| N7 Cut-over | Remove `app/` and `web/`, Homebrew formula | One native app |
+| N7 Cut-over | Remove `app/` and `web/`, Homebrew formula; the bundle id becomes `dev.spotter.Spotter` (the preview's preferences come along once, `Preferences.bring`) | One native app |
 
 ## Agents, background jobs and the MCP
 

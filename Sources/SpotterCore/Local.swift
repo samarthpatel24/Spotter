@@ -188,3 +188,21 @@ public enum Local {
     public var count: Int { keys.count }
     public func revokeAll() { keys = []; defaults.set([String](), forKey: key) }
 }
+
+/// The cut-over gives the app a new bundle id, and with it a new preferences domain. On first launch under the new id
+/// this brings over what the preview kept (approvals, mutes, counters and checklists, menu bar places, the window
+/// frame), once, never over anything already set.
+public enum Preferences {
+    public static let previewID = "dev.spotter.native"
+
+    @discardableResult
+    public static func bring(from old: String = previewID, into d: UserDefaults = .standard, me: String? = Bundle.main.bundleIdentifier) -> Int {
+        let flag = "brought-from-" + old
+        guard let me, me != old, !d.bool(forKey: flag), let prev = d.persistentDomain(forName: old) else { return 0 }
+        let mine = d.persistentDomain(forName: me) ?? [:]
+        var n = 0
+        for (k, v) in prev where mine[k] == nil { d.set(v, forKey: k); n += 1 }
+        d.set(true, forKey: flag)
+        return n
+    }
+}
