@@ -336,3 +336,5 @@ pre.code code {
   }
   .tbl td code { white-space: normal; }
 }
+
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; } }

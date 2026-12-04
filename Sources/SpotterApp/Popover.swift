@@ -263,7 +263,7 @@ struct Footer: View {
         HStack(spacing: 6) {
             if let at = reading?.at {
                 TimelineView(.periodic(from: .now, by: 1)) { t in
-                    Text("Updated \(ago(t.date.timeIntervalSince(at)))").font(.system(size: 11.5)).foregroundStyle(look.fg3)
+                    Text("Updated \(ago(t.date.timeIntervalSince(at)))").font(.system(size: 11.5)).monospacedDigit().foregroundStyle(look.fg3)
                 }
             } else if let e = reading?.error, !e.hasPrefix("waiting for your OK") {
                 Text(e).font(.system(size: 11.5)).foregroundStyle(look.bad).lineLimit(2)
@@ -286,13 +286,21 @@ struct Pill: View {
         self.title = title; self.look = look; self.primary = primary; self.action = action
     }
     var body: some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 12, weight: .medium))
-                .padding(.horizontal, 11).frame(height: 26)
-                .foregroundStyle(primary ? look.accentFg : look.fg)
-                .background(primary ? look.accent : look.surface, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        Button(title, action: action).buttonStyle(PillStyle(look: look, primary: primary))
+    }
+}
+
+/// A pill that answers a press: a little smaller and a shade deeper while held.
+struct PillStyle: ButtonStyle {
+    let look: Look, primary: Bool
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(size: 12, weight: .medium))
+            .padding(.horizontal, 11).frame(height: 28)
+            .foregroundStyle(primary ? look.accentFg : look.fg)
+            .background(primary ? look.accent : look.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .brightness(c.isPressed ? (look.dark ? 0.08 : -0.06) : 0)
+            .scaleEffect(c.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: c.isPressed)
+            .contentShape(Rectangle())
     }
 }

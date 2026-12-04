@@ -79,6 +79,19 @@ extension JSON {
         } catch { problem = error.message }
     }
 
+    @ObservationIgnored private var soon: Task<Void, Never>?
+    /// For a control that changes continuously (the colour well): the form follows at once, the file is saved once
+    /// it settles, not on every step of a drag.
+    func changeSoon(_ f: (inout JSON) -> Void) {
+        f(&draft)
+        soon?.cancel()
+        soon = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            self?.change { _ in }  // saves the draft as it is now
+        }
+    }
+
     func string(_ p: [Step], removeEmpty: Bool = false) -> Binding<String> {
         Binding(get: { [self] in draft.get(p).map { $0.string ?? Value.text($0) } ?? "" },
                 set: { [self] v in change { $0.put(removeEmpty && v.isEmpty ? nil : .string(v), at: p[...]) } })
@@ -134,6 +147,7 @@ struct EditorView: View {
                         Divider()
                         Button("Remove…", role: .destructive) { remove() }
                     } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel("More")
                     .menuStyle(.borderlessButton).fixedSize()
                 }
                 .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 6)
@@ -237,7 +251,7 @@ struct SpotterForm: View {
                         Button { model.change { j in
                             j.put(.array((j["bar"]?["blocks"]?.array ?? []).filter { $0 != .string(bid) }), at: [.key("bar"), .key("blocks")][...])
                             j.put(nil, at: [.key("blocks"), .at(i)][...])
-                        } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this block")
+                        } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this block").accessibilityLabel("Remove this block")
                     }
                     if type == "page" { TextField("Page address", text: model.string([.key("blocks"), .at(i), .key("url")]), prompt: Text("https://…")) }
                     if type == "clip" { ClipRows(model: model, i: i, b: b) }
@@ -323,7 +337,7 @@ struct AlertRow: View {
                     Text("A value changes").tag("changes"); Text("It goes offline").tag("offline"); Text("It needs you").tag("needs_you")
                 }
                 Spacer()
-                Button { model.change { $0.put(nil, at: p[...]) } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this alert")
+                Button { model.change { $0.put(nil, at: p[...]) } } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this alert").accessibilityLabel("Remove this alert")
             }
             HStack {
                 if cond != "offline", cond != "needs_you" {
@@ -416,8 +430,9 @@ struct AccentRow: View {
                 ForEach(Look.macAccents, id: \.0) { name, hex in
                     dot(Color(css: hex) ?? .gray, on: cur == hex, help: name) { set(hex) }
                 }
-                // ponytail: each drag in the colour panel saves the file; coalesce if that ever shows
-                ColorPicker("Any colour", selection: Binding(get: { cur.flatMap { Color(css: $0) } ?? own }, set: { set($0.css) }), supportsOpacity: false)
+                ColorPicker("Any colour", selection: Binding(get: { cur.flatMap { Color(css: $0) } ?? own }, set: { c in
+                    model.changeSoon { $0.put(.string(c.css), at: [Step.key("look"), .key("accent")][...]) }
+                }), supportsOpacity: false)
                     .labelsHidden()
                     .help("Any colour")
             }
@@ -433,6 +448,7 @@ struct AccentRow: View {
                 .frame(width: 18, height: 18)
                 .padding(2.5)
                 .overlay(Circle().strokeBorder(on ? Color.primary : .clear, lineWidth: 1.5))
+                .contentShape(Circle().inset(by: -3))  // a larger target, still clear of its neighbours
         }
         .buttonStyle(.plain)
         .help(help)
