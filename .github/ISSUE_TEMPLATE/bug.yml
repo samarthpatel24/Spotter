@@ -1,0 +1,35 @@
+name: Something's wrong
+description: Spotter did something it shouldn't, or didn't do something it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: spotter
+    attributes:
+      label: The spotter file, if it's about one
+      description: Take out tokens and private addresses first.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Spotter version
+      description: "`spotter version`, or Report a Problem in Spotter's menu fills it in."
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options: [Homebrew, From the source, The zip]

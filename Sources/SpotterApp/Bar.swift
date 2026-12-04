@@ -178,6 +178,7 @@ import SpotterCore
         let login = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = LoginItem.isOn ? .on : .off
+        menu.addItem(withTitle: "Report a Problem…", action: #selector(reportProblem), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit Spotter", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
@@ -188,6 +189,13 @@ import SpotterCore
     @objc private func openUpdate() { if let u = engine.update { NSWorkspace.shared.open(u.page) } }
     @objc private func toggleLogin() { LoginItem.toggle() }
     @objc private func openFolder() { NSWorkspace.shared.open(engine.store.dir) }
+    /// A new GitHub issue with the versions filled in; the person writes the rest and sends it themselves.
+    @objc private func reportProblem() {
+        var c = URLComponents(string: "https://github.com/samarthpatel24/Spotter/issues/new")!
+        c.queryItems = [.init(name: "template", value: "bug.yml"), .init(name: "version", value: Engine.version),
+                        .init(name: "macos", value: ProcessInfo.processInfo.operatingSystemVersionString)]
+        if let u = c.url { NSWorkspace.shared.open(u) }
+    }
 }
 
 // MARK: - bar pieces

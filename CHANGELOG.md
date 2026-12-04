@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Report a Problem… in Spotter's menu opens a GitHub issue with your Spotter and macOS versions filled in.
+- How to uninstall, in the README and on the install page.
+
 ## 0.1.0 (2026-12-04)
 
 First version: the Mac app, the `spotter` command and the Claude Code plugin.

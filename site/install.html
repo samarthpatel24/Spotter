@@ -155,6 +155,16 @@ spotter stop dev-server</code></pre>
     <p>Add this to <code>CLAUDE.md</code> or <code>AGENTS.md</code>:</p>
     <pre class="code"><code>Start long-running commands (dev servers, watchers, builds) with `spotter run --name NAME -- COMMAND`, and check them with `spotter jobs`.</code></pre>
   </section>
+
+  <section id="uninstall" aria-labelledby="h-uninstall">
+    <h2 id="h-uninstall">Uninstall</h2>
+    <ol>
+      <li>Quit Spotter from its menu. Jobs you started keep running: list them with <code>spotter jobs</code> and stop each with <code>spotter stop ID</code>.</li>
+      <li>Take out each agent hook you added: <code>spotter setup claude-code remove</code> (or <code>codex</code>, <code>gemini-cli</code>, <code>cursor</code>, <code>copilot-cli</code>).</li>
+      <li>Remove the app. Homebrew: <code>brew uninstall spotter &amp;&amp; rm ~/Applications/Spotter.app</code>. From the source: <code>rm -rf ~/Applications/Spotter.app ~/.local/bin/spotter</code>.</li>
+      <li>To remove your spotters and settings too: <code>rm -rf ~/.config/spotter &amp;&amp; defaults delete dev.spotter.Spotter</code>.</li>
+    </ol>
+  </section>
 </main>
 <footer class="foot"><a class="wm" href="/">Spotter<span class="dot" aria-hidden="true"></span></a><nav aria-label="Footer"><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="/templates">Templates</a><a href="/install">Install</a><a href="https://github.com/samarthpatel24/Spotter">GitHub</a></nav><small>MIT licence</small></footer>
 <script src="/pages.js?v=0455044f5e" defer></script>
