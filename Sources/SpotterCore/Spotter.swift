@@ -145,7 +145,7 @@ extension Spotter {
             return "bar.icon \"\(icon)\" is not an icon (use one like \"bell\", or \"none\")"
         }
         if let hk = j["hotkey"], !hk.isNull, Hotkey(hk.string ?? "") == nil {
-            return "hotkey \"\(hk.string ?? hk.compact())\" needs cmd, option or control and one key, like \"option+shift+t\""
+            return "hotkey \"\(hk.string ?? hk.compact())\" needs option, or cmd with control, and one key, like \"option+shift+t\". Cmd or control alone would take over your apps' shortcuts (⌘C, ⌃C)"
         }
         return nil
     }
@@ -155,7 +155,8 @@ extension Spotter {
 
 // MARK: - shortcuts
 
-/// "option+shift+t": cmd, option, control, shift, then one key. Needs at least one of cmd, option or control.
+/// "option+shift+t": cmd, option, control, shift, then one key. Needs option, or cmd with control: cmd or control alone
+/// (with or without shift) is how apps' own shortcuts read (⌘C, ⌘Space, ⌃C), and a global one would take them over.
 public struct Hotkey: Equatable, Hashable, Sendable {
     public enum Mod: String, CaseIterable, Sendable { case control = "⌃", option = "⌥", shift = "⇧", command = "⌘" }
     public let mods: Set<Mod>
@@ -170,7 +171,7 @@ public struct Hotkey: Equatable, Hashable, Sendable {
               key.range(of: "^([a-z0-9]|space|f[0-9]{1,2}|[-=\\[\\];',./`])$", options: .regularExpression) != nil else { return nil }
         var mods = Set<Mod>()
         for p in parts { guard let m = Hotkey.names[p] else { return nil }; mods.insert(m) }
-        guard mods.contains(where: { $0 != .shift }) else { return nil }
+        guard mods.contains(.option) || mods.isSuperset(of: [.command, .control]) else { return nil }
         self.mods = mods
         self.key = key
     }

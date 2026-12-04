@@ -69,11 +69,11 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         let dir = tempFolder()
         let s = SpotterStore(dir: dir)
         let d = s.settings
-        #expect(d.switcher.label == "⌥Space" && d.theme == "native" && d.every == 5 && d.showIcon && d.slots && d.quietHours.isEmpty)
+        #expect(d.switcher.label == "⌥Space" && d.theme == "native" && d.every == 5 && d.showIcon && !d.slots && d.quietHours.isEmpty)
 
-        try put(#"{"switcher":"cmd+k","every":"30s","show_icon":false,"quiet_hours":"22:00-07:00"}"#, s.settingsURL)
+        try put(#"{"switcher":"cmd+option+k","every":"30s","show_icon":false,"slots":true,"quiet_hours":"22:00-07:00"}"#, s.settingsURL)
         s.reload()
-        #expect(s.settings.switcher.label == "⌘K" && s.settings.every == 30 && !s.settings.showIcon && s.settings.slots)
+        #expect(s.settings.switcher.label == "⌥⌘K" && s.settings.every == 30 && !s.settings.showIcon && s.settings.slots)
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
         let at = { (h: Int, m: Int) in cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: h, minute: m))! }
         #expect(s.settings.inQuiet(at(23, 0), calendar: cal) && s.settings.inQuiet(at(6, 59), calendar: cal))
@@ -82,7 +82,7 @@ func ok(_ name: String) -> String { #"{"name":"\#(name)","blocks":[]}"# }
         try put(#"{"switcher":"cmd+k",}"#, s.settingsURL)
         try put(ok("New"), dir.appending(path: "new.json"))
         s.reload()
-        #expect(s.settingsError != nil && s.settings.switcher.label == "⌘K")
+        #expect(s.settingsError != nil && s.settings.switcher.label == "⌥⌘K")
         #expect(try String(contentsOf: s.settingsURL, encoding: .utf8) == #"{"switcher":"cmd+k",}"#)  // never written over
     }
 

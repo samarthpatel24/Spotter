@@ -21,7 +21,7 @@ public struct Settings: Equatable, Sendable {
     public var every: Double { Value.duration(raw["every"]?.string).flatMap { $0 > 0 ? $0 : nil } ?? 5 }
     public var showIcon: Bool { raw["show_icon"]?.bool != false }
     /// ⌥1–9 opens spotters by their place in the bar.
-    public var slots: Bool { raw["slots"]?.bool != false }
+    public var slots: Bool { raw["slots"]?.bool == true }  // off by default: ⌥ and a digit types a character on many keyboards
 
     public func inQuiet(_ now: Date = Date(), calendar: Calendar = .current) -> Bool {
         let p = quietHours.split(whereSeparator: { $0 == "-" || $0 == ":" }).compactMap { Int($0) }

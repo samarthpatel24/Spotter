@@ -126,13 +126,14 @@ func fixtures() throws -> [(String, String)] {
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"above":2}]}"#) == #"alerts[0] needs "when": the value to watch"#)
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"when":"x","above":"2"}]}"#) == "alerts[0].above must be a number")
         #expect(try c(#"{"name":"A","blocks":[],"alerts":[{"offline":true,"for":"soon"}]}"#) == #"alerts[0].for must be a time like "2m""#)
-        #expect(try c(#"{"name":"A","blocks":[],"hotkey":"t"}"#) == #"hotkey "t" needs cmd, option or control and one key, like "option+shift+t""#)
+        #expect(try c(#"{"name":"A","blocks":[],"hotkey":"t"}"#) == #"hotkey "t" needs option, or cmd with control, and one key, like "option+shift+t". Cmd or control alone would take over your apps' shortcuts (⌘C, ⌃C)"#)
         #expect(try c(#"{"name":"A","blocks":[],"look":{"accent":"blue"}}"#) == "look.accent must be a colour like #38bdf8")
     }
 
     @Test func hotkeys() {
         #expect(Hotkey("option+shift+t")?.label == "⌥⇧T")
-        #expect(Hotkey("cmd + space")?.label == "⌘Space")
+        #expect(Hotkey("cmd + control + space")?.label == "⌃⌘Space")
+        #expect(Hotkey("cmd+space") == nil && Hotkey("cmd+c") == nil && Hotkey("cmd+shift+v") == nil && Hotkey("ctrl+c") == nil)  // apps' own
         #expect(Hotkey("shift+t") == nil)      // shift alone isn't enough
         #expect(Hotkey("option+tt") == nil)
         #expect(Hotkey("hyper+t") == nil)

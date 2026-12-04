@@ -152,8 +152,8 @@ struct SettingsView: View {
                 Text("A source with its own `every` keeps it.").font(.caption).foregroundStyle(.secondary)
             case .shortcuts:
                 TextField("Quick switcher", text: $model.switcher).onSubmit(model.commitSwitcher)
-                if Hotkey(model.switcher) == nil { Text("Write it like option+space: cmd, option or control, and one key.").font(.caption).foregroundStyle(.orange) }
-                Toggle("⌥1 to ⌥9 open spotters by their place in the bar", isOn: Binding(get: { s.slots }, set: { model.set("slots", $0 ? nil : .bool(false)) }))
+                if Hotkey(model.switcher) == nil { Text("Write it like option+space: option, or cmd with control, and one key.").font(.caption).foregroundStyle(.orange) }
+                Toggle("⌥1 to ⌥9 open spotters by their place in the bar", isOn: Binding(get: { s.slots }, set: { model.set("slots", $0 ? .bool(true) : nil) }))
                 Text("Each spotter can have its own shortcut too: set it in its form.").font(.caption).foregroundStyle(.secondary)
             case .notifications:
                 TextField("Quiet hours", text: $model.quiet, prompt: Text("22:00-07:00")).onSubmit(model.commitQuiet)

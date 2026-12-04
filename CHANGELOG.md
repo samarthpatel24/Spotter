@@ -4,7 +4,7 @@
 
 First version: the Mac app, the browser prototype and the Claude Code plugin.
 
-- Menu bar items for every spotter file, with popovers, the quick switcher (`⌥Space`), `⌥1`–`⌥9` (can be turned off) and per-spotter shortcuts.
+- Menu bar items for every spotter file, with popovers, the quick switcher (`⌥Space`), `⌥1`–`⌥9` (off at first) and per-spotter shortcuts.
 - The Spotter window: welcome, New spotter set up before anything reaches the bar, and Settings (general, appearance, spotters, shortcuts, notifications, accounts, advanced, about).
 - Blocks: value, progress, chart, table, log, sessions, clip, page, links, timer, counter, checklist. Drag to reorder.
 - Alerts per spotter: above, below, is, changes, offline, needs you; quiet hours; banners on request.

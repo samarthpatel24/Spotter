@@ -164,15 +164,17 @@ Words a source may use, and the tone each one gets:
 ### Shortcuts
 
 `hotkey` is written as modifiers, then one key, joined by `+`: `"option+shift+t"`, `"cmd+option+1"`,
-`"control+space"`. It needs at least one of `cmd`, `option` or `control`.
+`"cmd+control+space"`. It needs `option`, or `cmd` with `control`: `cmd` or `control` alone (with or without `shift`)
+is how your apps' own shortcuts read, like `⌘C` or `⌃C`, and a global one would take them over.
 
 | Part | Accepted |
 |---|---|
 | Modifiers | `cmd` or `command`; `option`, `opt` or `alt`; `control` or `ctrl`; `shift` |
 | Key | A letter or digit, `space`, `f1` to `f19`, or one of `` - = [ ] ; ' , . / ` `` |
 
-Every spotter also opens with `⌥1` to `⌥9` by its place in the bar, and `⌥Space` opens the quick switcher. Both can be
-changed in [settings.json](#settingsjson). If your keyboard types characters with `⌥` and a digit, turn the slots off.
+`⌥Space` opens the quick switcher. Spotters can also open with `⌥1` to `⌥9` by their place in the bar: turn `slots`
+on in [settings.json](#settingsjson) or Settings. It's off at first, since many keyboards type a character with `⌥`
+and a digit (`⌥3` is `#` on a British one).
 
 ### Icons
 
@@ -293,7 +295,7 @@ tabs in the Spotter window write all of these; you can also edit the file.
 | Field | Type | Default | What it does |
 |---|---|---|---|
 | `order` | list of spotter ids | by id | Bar order, left to right. Spotters not listed follow, sorted by id. Spotter keeps this in step with the files |
-| `slots` | true or false | `true` | `⌥1` to `⌥9` open spotters by their place in `order` |
+| `slots` | true or false | `false` | `⌥1` to `⌥9` open spotters by their place in `order` |
 | `switcher` | shortcut | `"option+space"` | Opens the quick switcher |
 | `quiet_hours` | `"HH:MM-HH:MM"` | none | During these hours alerts only tint. May wrap past midnight |
 | `theme` | app theme | `"native"` | The Spotter window, switcher and popover chrome: `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Never the menu bar |
