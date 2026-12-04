@@ -33,12 +33,21 @@ struct Look {
         }
     }
 
-    /// The spotter's look, with its own accent if it names one.
-    static func of(_ s: Spotter?) -> Look {
-        var l = named(s?.raw["look"]?["theme"]?.string)
-        if let a = s?.raw["look"]?["accent"]?.string, let c = Color(css: a) { l.accent = c }
+    /// The spotter's look (or `theme` instead of its own), with its own accent if it names one.
+    static func of(_ s: Spotter?, theme: String? = nil) -> Look {
+        var l = named(theme ?? s?.raw["look"]?["theme"]?.string)
+        if let a = s?.raw["look"]?["accent"]?.string, let c = Color(css: a) {
+            l.accent = c
+            l.accentFg = c.light ? .black : .white   // stays readable on a light accent like yellow
+        }
         return l
     }
+
+    static let names = ["system": "System", "pitwall": "Pit wall", "paper": "Paper", "night": "Night", "papaya": "Papaya",
+                        "green": "Racing green", "graphite": "Graphite", "dune": "Dune", "signal": "Signal"]
+    /// The Mac's own accent colours, in System Settings order.
+    static let macAccents = [("Blue", "#0a84ff"), ("Purple", "#bf5af2"), ("Pink", "#ff375f"), ("Red", "#ff453a"),
+                             ("Orange", "#ff9f0a"), ("Yellow", "#ffd60a"), ("Green", "#30d158"), ("Graphite", "#8e8e93")]
 
     func tone(_ t: Tone?) -> Color {
         switch t {
@@ -63,4 +72,13 @@ extension Color {
         guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
         self = .hex(v)
     }
+
+    private var rgb: (Double, Double, Double) {
+        let c = NSColor(self).usingColorSpace(.sRGB) ?? .black
+        return (Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent))
+    }
+    /// "#rrggbb", as a spotter file writes it.
+    var css: String { let (r, g, b) = rgb; return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded())) }
+    /// Light enough that dark text reads on it.
+    var light: Bool { let (r, g, b) = rgb; return 0.299 * r + 0.587 * g + 0.114 * b > 0.6 }
 }

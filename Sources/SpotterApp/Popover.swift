@@ -157,10 +157,14 @@ struct PopoverView: View {
     let id: String
     /// Off only for check shots: ImageRenderer can't draw a ScrollView's content.
     var scrolls = true
+    /// For the look gallery: this look instead of the spotter's, and only its first few blocks (no web pages, so the
+    /// small copies don't each load one).
+    var theme: String? = nil
+    var firstBlocks: Int? = nil
     let resized: (CGSize) -> Void
 
     var body: some View {
-        let s = engine.store.spotter(id), look = Look.of(s), shown = engine.shown[id]
+        let s = engine.store.spotter(id), look = Look.of(s, theme: theme), shown = engine.shown[id]
         VStack(alignment: .leading, spacing: 12) {
             Header(spotter: s, shown: shown, look: look)
             if let e = engine.store.errors[id] {
@@ -170,8 +174,9 @@ struct PopoverView: View {
                 Approval(request: r, look: look) { engine.runner.approve(r.key) }
             }
             if let s, !s.blocks.isEmpty {
+                let list = firstBlocks.map { Array(s.blocks.filter { !["page", "clip"].contains($0.type) }.prefix($0)) } ?? s.blocks
                 let blocks = VStack(alignment: .leading, spacing: 14) {
-                    ForEach(Array(s.blocks.enumerated()), id: \.offset) { i, b in
+                    ForEach(Array(list.enumerated()), id: \.offset) { i, b in
                         if i > 0 { look.line.frame(height: 0.5) }
                         BlockView(block: b, spotter: id, data: s.data(engine.runner.readings[id], for: b), engine: engine, look: look)
                     }

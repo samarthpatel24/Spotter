@@ -185,6 +185,14 @@ struct SpotterForm: View {
                 Label(p, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     .help("Not saved until this is fixed. The bar keeps the last good version.")
             }
+            // first: an agent often writes the rest, and the look is what you choose yourself
+            SwiftUI.Section("Look") {
+                LookGallery(model: model)
+                AccentRow(model: model)
+                Picker("Figures", selection: model.string([.key("look"), .key("figures")], removeEmpty: true)) {
+                    Text("Default").tag(""); Text("Flap").tag("flap"); Text("Plain").tag("plain")
+                }
+            }
             SwiftUI.Section("Spotter") {
                 TextField("Name", text: model.string([.key("name")]))
                 Picker("Icon", selection: model.string([.key("icon")])) {
@@ -251,16 +259,6 @@ struct SpotterForm: View {
             SwiftUI.Section("Alerts") {
                 ForEach(Array(alerts.enumerated()), id: \.offset) { i, r in AlertRow(model: model, i: i, rule: r) }
                 Button("Add Alert") { model.change { j in j.set("alerts", .array((j["alerts"]?.array ?? []) + [.object([("offline", .bool(true)), ("for", .string("1m"))])])) } }
-            }
-            SwiftUI.Section("Look") {
-                Picker("Theme", selection: model.string([.key("look"), .key("theme")], removeEmpty: true)) {
-                    Text("Default").tag("")
-                    ForEach(Spotter.looks, id: \.self) { Text(Value.human($0)).tag($0) }
-                }
-                Picker("Figures", selection: model.string([.key("look"), .key("figures")], removeEmpty: true)) {
-                    Text("Default").tag(""); Text("Flap").tag("flap"); Text("Plain").tag("plain")
-                }
-                TextField("Accent", text: model.string([.key("look"), .key("accent")], removeEmpty: true), prompt: Text("#0a84ff"))
             }
         }
         .formStyle(.grouped)
@@ -370,5 +368,75 @@ struct FileEditor: View {
             .font(.callout)
         }
         .padding(.horizontal, 20).padding(.bottom, 16)
+    }
+}
+
+/// Every look, drawn as this spotter's own popover (its first blocks), to compare side by side. A click keeps one.
+struct LookGallery: View {
+    let model: EditorModel
+    var body: some View {
+        let cur = model.draft["look"]?["theme"]?.string ?? "system"
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: 10)], spacing: 12) {
+            ForEach(Spotter.looks, id: \.self) { k in
+                Button {
+                    model.change { $0.put(k == "system" ? nil : .string(k), at: [Step.key("look"), .key("theme")][...]) }
+                } label: {
+                    VStack(spacing: 6) {
+                        PopoverView(engine: model.engine, id: model.id, scrolls: false, theme: k, firstBlocks: 2) { _ in }
+                            .scaleEffect(0.32, anchor: .topLeading)
+                            .frame(width: 102, height: 78, alignment: .topLeading)
+                            .clipped()
+                            .allowsHitTesting(false)
+                            .padding(6)
+                            .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(k == cur ? Color.accentColor : .clear, lineWidth: 2.5))
+                        Text(Look.names[k] ?? k).font(.caption).fontWeight(k == cur ? .semibold : .regular)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Look.names[k] ?? k)
+                .accessibilityAddTraits(k == cur ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// The look's own accent, the Mac's eight, or any colour from the colour well.
+struct AccentRow: View {
+    let model: EditorModel
+    var body: some View {
+        let theme = model.draft["look"]?["theme"]?.string, own = Look.named(theme).accent
+        let cur = model.draft["look"]?["accent"]?.string?.lowercased()
+        LabeledContent("Accent") {
+            HStack(spacing: 7) {
+                dot(own, on: cur == nil, help: "\(Look.names[theme ?? "system"] ?? "The look")’s own") { set(nil) }
+                Divider().frame(height: 14)
+                ForEach(Look.macAccents, id: \.0) { name, hex in
+                    dot(Color(css: hex) ?? .gray, on: cur == hex, help: name) { set(hex) }
+                }
+                // ponytail: each drag in the colour panel saves the file; coalesce if that ever shows
+                ColorPicker("Any colour", selection: Binding(get: { cur.flatMap { Color(css: $0) } ?? own }, set: { set($0.css) }), supportsOpacity: false)
+                    .labelsHidden()
+                    .help("Any colour")
+            }
+        }
+    }
+
+    private func set(_ hex: String?) { model.change { $0.put(hex.map(JSON.string), at: [Step.key("look"), .key("accent")][...]) } }
+
+    private func dot(_ c: Color, on: Bool, help: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Circle().fill(c)
+                .overlay(Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5))
+                .frame(width: 18, height: 18)
+                .padding(2.5)
+                .overlay(Circle().strokeBorder(on ? Color.primary : .clear, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(help)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
