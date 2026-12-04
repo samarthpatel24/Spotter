@@ -216,7 +216,7 @@ decides the status, and blocks read it unless they name another with `from`.
 | JSON lines (native app) | `file://~/runs/evals.jsonl` | The newest `lines` lines that parse, as a list. Bad lines are skipped |
 | Folder (native app) | `file://~/.config/spotter/jobs` | Every `*.json` file directly in it, as a list, each with its file name as `_id` |
 | Command (native app) | `["~/bin/check.sh", "--json"]` | What the program prints |
-| Built in | `app://claude` | Data Spotter itself keeps, such as Claude Code sessions |
+| Built in | `app://ports` | What Spotter reads itself: every port a program of yours listens on, with `port`, `pid`, `name`, `command`, `folder`, `project`, `url`, and `from` (the `spotter run` job or agent session that started it). macOS's own programs and desktop apps (a browser's debugging port) are left out; Docker and OrbStack stay |
 
 How each kind is run:
 
@@ -388,6 +388,7 @@ so far; with a `baseline` it shows the change.
 | `label` | text | The button's words |
 | `call` | text | What to send. Today this answers agent requests (`allow`, `deny`) on an `app://claude` source |
 | `run` | text or list | A command to run on this Mac when pressed (native app), like a source's `command`. Use `call` or `run`, not both |
+| `open` | value | A web address to open in your browser when pressed, read from the row, like `"url"` |
 | `primary` | true | Draws it as the main button |
 | `when` | value | Shows the button only for rows where this is true |
 

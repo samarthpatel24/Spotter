@@ -215,6 +215,8 @@ struct TableBlock: View {
                                         Pill(call == "allow" ? "Allow" : "Deny", look: look, primary: a["primary"]?.bool == true) { engine.answer(rid: rid, allow: call == "allow", spotter: nil) }
                                     } else if let argv = Spotter.argv(a["run"]) {
                                         Pill(a["label"]?.string ?? "Run", look: look, primary: a["primary"]?.bool == true) { engine.act(argv, spotter: spotter) }
+                                    } else if let u = webURL(eval.value(a["open"], data: data, row: r)?.string) {
+                                        Pill(a["label"]?.string ?? "Open", look: look, primary: a["primary"]?.bool == true) { NSWorkspace.shared.open(u) }
                                     }
                                 }
                             }
@@ -331,10 +333,9 @@ struct SessionsBlock: View {
         return s < 60 ? "\(max(0, Int(s))) s" : s < 3600 ? "\(Int(s / 60)) min" : "\(Int(s / 3600)) h"
     }
 
-    static let agentNames = ["claude-code": "Claude Code", "codex": "Codex", "gemini-cli": "Gemini CLI", "cursor": "Cursor", "copilot-cli": "Copilot CLI", "opencode": "OpenCode"]
 
     static func who(_ r: JSON) -> String {
-        [r["project"]?.string, r["agent"]?.string.map { agentNames[$0] ?? $0 }].compactMap { $0 }.joined(separator: " · ")
+        [r["project"]?.string, r["agent"]?.string.map { Agents.names[$0] ?? $0 }].compactMap { $0 }.joined(separator: " · ")
     }
 
     struct Need: View {

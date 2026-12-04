@@ -94,6 +94,55 @@ public enum Templates {
   ]
 }
 """##),
+        Template(id: "ports", name: "Ports", about: "Dev servers and anything else listening on this Mac, and who started each", text: ##"""
+{
+  "name": "Ports",
+  "icon": "globe",
+  "sources": {
+    "ports": {
+      "url": "app://ports",
+      "every": "5s"
+    }
+  },
+  "subtitle": "= (n => n + (n === 1 ? ' port' : ' ports') + ' open')(d.filter(p => p.port < 49152).length)",
+  "status": {
+    "word": "= d.some(p => p.port < 49152) ? 'running' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(p => p.port < 49152).length"
+  },
+  "blocks": [
+    {
+      "id": "ports",
+      "type": "table",
+      "title": "Listening on this Mac",
+      "rows": "= d.filter(p => p.port < 49152)",
+      "columns": [
+        {
+          "label": "Port",
+          "value": "port",
+          "fig": true
+        },
+        {
+          "label": "What",
+          "value": "project",
+          "sub": "command"
+        },
+        {
+          "label": "From",
+          "value": "from"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Open",
+          "open": "url"
+        }
+      ]
+    }
+  ]
+}
+"""##),
         Template(id: "tasks", name: "Tasks", about: "Long work your agent reports with spotter task", text: ##"""
 {
   "name": "Tasks",

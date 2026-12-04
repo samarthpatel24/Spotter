@@ -338,6 +338,69 @@
     </details>
     <details class="tpl">
       <summary>
+        <span class="tpl-main"><span class="tpl-name">Ports</span><span class="tpl-watch">Dev servers and anything else listening on this Mac (3000, 5173, 8000…), and the job or agent that started each.</span></span>
+        <span class="bar" role="img" aria-label="Menu bar item: globe icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M3.6 9h16.8" /> <path d="M3.6 15h16.8" /> <path d="M11.5 3a17 17 0 0 0 0 18" /> <path d="M12.5 3a17 17 0 0 1 0 18" /></svg><span class="bar-val">—</span></span></span>
+      </summary>
+      <div class="tpl-body">
+        <p class="tpl-note">Badge: open ports. Open takes you to localhost:PORT. Needs the native app.</p>
+        <details class="file">
+          <summary>See the file</summary>
+          <div class="file-bar">
+            <span class="file-path">ports.json</span>
+            <button type="button" class="copy" data-target="src-ports">Copy</button>
+          </div>
+          <pre id="src-ports" tabindex="0"><code>{
+  "name": "Ports",
+  "icon": "globe",
+  "sources": {
+    "ports": {
+      "url": "app://ports",
+      "every": "5s"
+    }
+  },
+  "subtitle": "= (n =&gt; n + (n === 1 ? ' port' : ' ports') + ' open')(d.filter(p =&gt; p.port &lt; 49152).length)",
+  "status": {
+    "word": "= d.some(p =&gt; p.port &lt; 49152) ? 'running' : 'idle'"
+  },
+  "bar": {
+    "badge": "= d.filter(p =&gt; p.port &lt; 49152).length"
+  },
+  "blocks": [
+    {
+      "id": "ports",
+      "type": "table",
+      "title": "Listening on this Mac",
+      "rows": "= d.filter(p =&gt; p.port &lt; 49152)",
+      "columns": [
+        {
+          "label": "Port",
+          "value": "port",
+          "fig": true
+        },
+        {
+          "label": "What",
+          "value": "project",
+          "sub": "command"
+        },
+        {
+          "label": "From",
+          "value": "from"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Open",
+          "open": "url"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </details>
+      </div>
+    </details>
+    <details class="tpl">
+      <summary>
         <span class="tpl-main"><span class="tpl-name">Tasks</span><span class="tpl-watch">Long work your coding agent reports with spotter task: how far along, with a banner when one fails or stalls.</span></span>
         <span class="bar" role="img" aria-label="Menu bar item: progress icon, value —"><span class="bar-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" /><rect x="4.5" y="10.5" width="9.5" height="3" rx="1.5" fill="currentColor" stroke="none" /></svg><span class="bar-val">—</span></span></span>
       </summary>

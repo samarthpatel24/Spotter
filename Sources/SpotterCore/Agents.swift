@@ -10,6 +10,7 @@ public enum Agents {
     public static var dir: URL { SpotterStore.defaultDir.deletingLastPathComponent().appending(path: "agents") }
     /// How long a hook waits for Allow or Deny from Spotter before the agent asks in its own window.
     public static let wait = 20.0
+    public static let names = ["claude-code": "Claude Code", "codex": "Codex", "gemini-cli": "Gemini CLI", "cursor": "Cursor", "copilot-cli": "Copilot CLI", "opencode": "OpenCode"]
 
     /// One agent's hooks, as data.
     public struct Adapter: Sendable {

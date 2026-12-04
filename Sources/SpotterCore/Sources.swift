@@ -57,6 +57,7 @@ import Observation
         self.store = store
         self.approvals = approvals
         self.fetch = fetch
+        apps["ports"] = { await Task.detached { Ports.list() }.value }
     }
 
     public func reading(_ id: String, _ key: String) -> Reading? { readings[id]?[key] }
