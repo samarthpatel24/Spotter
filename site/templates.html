@@ -248,28 +248,8 @@
   "blocks": [
     {
       "id": "sessions",
-      "type": "table",
-      "title": "Sessions",
-      "rows": "= d.slice().sort((a, b) =&gt; b.last - a.last)",
-      "columns": [
-        {
-          "label": "Agent",
-          "value": "agent"
-        },
-        {
-          "label": "Project",
-          "value": "project"
-        },
-        {
-          "label": "Status",
-          "value": "status",
-          "fmt": "badge"
-        },
-        {
-          "label": "Doing",
-          "value": "= r.status === 'needs_you' ? r.ask + ': ' + r.cmd : r.action"
-        }
-      ]
+      "type": "sessions",
+      "title": "Sessions"
     }
   ],
   "alerts": [

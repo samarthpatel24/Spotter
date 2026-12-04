@@ -112,6 +112,9 @@ writeFileSync(root+'site/changelog.html',page('Spotter changelog','What changed 
 writeFileSync(root+'site/404.html',page('Page not found · Spotter','This page does not exist.','',
   `<main id="main" class="doc one"><article class="prose"><h1>Page not found</h1><p>Nothing lives at this address. Go <a href="/">back to Spotter</a>, or read the <a href="/docs">docs</a>.</p></article></main>`));
 /* every page's CSS and JS carry a hash of their contents (?v=…), so browsers keep them a year and fetch again only when they change */
+// the templates page shows (and its Add to Spotter links carry) each template exactly as the app ships it
+{const p=root+'site/templates.html',FX='Tests/SpotterCoreTests/Fixtures/';
+ writeFileSync(p,readFileSync(p,'utf8').replace(/(id="src-([a-z0-9-]+)"[^>]*><code>)[\s\S]*?(<\/code>)/g,(m,a,name,b)=>{try{return a+esc(read(FX+name+'.json').trimEnd())+b}catch{return m}}))}
 const ver=f=>createHash('sha256').update(readFileSync(root+'site/'+f)).digest('hex').slice(0,10);
 for(const f of readdirSync(root+'site').filter(f=>f.endsWith('.html'))){const p=root+'site/'+f,t=readFileSync(p,'utf8'),u=t.replace(/(href|src)="\/([a-z]+\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g,(_,a,n)=>`${a}="/${n}?v=${ver(n)}"`);if(u!==t)writeFileSync(p,u)}
 console.log(`docs.html: ${docs.toc.length} sections · changelog.html, 404.html written`);
