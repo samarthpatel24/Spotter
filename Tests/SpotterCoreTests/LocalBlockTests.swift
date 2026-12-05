@@ -32,6 +32,9 @@ import Testing
         let list = Spotter.Block(raw: try! JSON.parse(#"{"id":"l","type":"checklist","items":["a","b","c"]}"#))
         l.add("s/c", 1); l.add("s/c", 1)
         #expect(l.barPart("s", c) == .number("2/8"))
+        l.add("s/c", -1); l.add("s/c", -1); l.add("s/c", -1)   // a mis-tap taken back, never below zero
+        #expect(l.count("s/c") == 0)
+        l.add("s/c", 1); l.add("s/c", 1)
         l.check("s/l", 1); l.check("s/l", 2); l.check("s/l", 1)
         #expect(l.barPart("s", list) == .number("1/3") && l.checks("s/l")["2"] != nil)
     }

@@ -116,7 +116,13 @@ struct ClipBlock: View {
                 try? await Task.sleep(for: .milliseconds(600))
                 if Task.isCancelled { return }
             }
-            await shot.take(page: webURL(b["page"]?.string), selector: b["selector"]?.string, width: b["width"]?.number ?? 1280, background: bg) }
+            let page = webURL(b["page"]?.string)
+            repeat {  // a page on this Mac stays live: taken again every few seconds while the popover is open
+                await shot.take(page: page, selector: b["selector"]?.string, width: b["width"]?.number ?? 1280, background: bg)
+                guard let page, Local.onThisMac(page) else { return }
+                try? await Task.sleep(for: .seconds(5))
+            } while !Task.isCancelled
+        }
     }
 }
 
@@ -139,10 +145,12 @@ struct ClipBlock: View {
 
     func take(page: URL?, selector: String?, width: Double, background: String? = nil) async {
         guard let page, let selector, !selector.isEmpty else { state = .failed("A clip needs a page (an http or https address) and a selector"); return }
-        let w = quietWebView(width: width, scripts: false)
+        // scripts run only for pages on this Mac (a local dashboard draws its charts with them); online pages stay a quiet snapshot
+        let local = Local.onThisMac(page)
+        let w = quietWebView(width: width, scripts: local)
         web = w
         guard await load(w, page) else { state = .failed("\(page.host() ?? "The page") didn't load"); return }
-        try? await Task.sleep(for: .milliseconds(400))  // fonts and images settle
+        try? await Task.sleep(for: .milliseconds(local ? 1200 : 400))  // fonts and images settle; a local page's scripts draw
         if let background, background != "page" { _ = try? await w.evaluateJavaScript("(\(restyle))(\(JSON.string(selector).compact()), \(JSON.string(background).compact()))") }
         let js = "(() => { const e = document.querySelector(\(JSON.string(selector).compact())); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; })()"
         guard let r = try? await w.evaluateJavaScript(js) as? [Double], r.count == 4, r[2] > 0, r[3] > 0 else { state = .failed("Nothing on the page matches \(selector)"); return }

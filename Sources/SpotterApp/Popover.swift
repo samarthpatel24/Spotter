@@ -91,8 +91,12 @@ struct Appear: ViewModifier {
         p.setFrame(frameFor(size), display: true)
         p.makeKeyAndOrderFront(nil)
         DispatchQueue.main.async { presence.show() }  // after the first frame, so the spring has a start
-        if let dir = shotsDir {  // once open, and again once slow blocks (clips) have loaded
-            for t in [0.6, 6.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { [engine] in shootView(PopoverView(engine: engine, id: id, scrolls: false) { _ in }, to: dir, as: "pop-" + id) } }
+        if let dir = shotsDir {  // once open, and again once slow blocks (clips) have loaded; or every so often for a series
+            // SPOTTER_SHOTS_LIVE: the window as it is on screen, mid-animation included (no backdrop behind the glass)
+            let shot: @MainActor @Sendable () -> Void
+            if shotsLive { shot = { [host] in shoot(host, to: dir, as: "pop-" + id) } }   // shoot numbers it
+            else { shot = { [engine] in shootView(PopoverView(engine: engine, id: id, scrolls: false) { _ in }, to: dir, as: shotName("pop-" + id)) } }
+            if let every = shotsEvery { repeatShot(every, shot) } else { for t in [0.6, 6.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { shot() } } }
         }
         watchOutside()
     }
@@ -145,9 +149,15 @@ struct Appear: ViewModifier {
 /// A SwiftUI view as a PNG over a desktop-like gradient (glass needs a real window behind it, so checks see the layout and colours).
 @MainActor func shootView(_ v: some View, to dir: String, as name: String) {
     let r = ImageRenderer(content: v.padding(24).background(LinearGradient(colors: [.orange.opacity(0.5), .purple.opacity(0.5), .blue.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-    r.scale = 2
+    r.scale = shotsScale
     guard let img = r.nsImage, let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t) else { return }
     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appending(path: name + ".png"))
+}
+
+/// Runs `shot` now and then every `seconds` while the app runs (a SPOTTER_SHOTS_EVERY series).
+@MainActor func repeatShot(_ seconds: Double, _ shot: @escaping @MainActor @Sendable () -> Void) {
+    shot()
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { repeatShot(seconds, shot) }
 }
 
 // MARK: - the content

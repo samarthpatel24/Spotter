@@ -201,12 +201,28 @@ import SpotterCore
 // MARK: - bar pieces
 
 /// SPOTTER_SHOTS=<dir>: each bar item is saved as <id>.png when drawn, and popovers as pop-<id>.png (checks without Screen Recording permission).
+/// SPOTTER_SHOTS_SCALE=3 draws them sharper (default 2). SPOTTER_SHOTS_EVERY=<seconds> keeps a numbered series instead
+/// (<id>-0001.png on every redraw, pop-<id>-0001.png every so many seconds), for the demo video.
 let shotsDir = ProcessInfo.processInfo.environment["SPOTTER_SHOTS"]
+let shotsScale = ProcessInfo.processInfo.environment["SPOTTER_SHOTS_SCALE"].flatMap(Double.init) ?? 2
+let shotsEvery = ProcessInfo.processInfo.environment["SPOTTER_SHOTS_EVERY"].flatMap(Double.init)
+let shotsLive = ProcessInfo.processInfo.environment["SPOTTER_SHOTS_LIVE"] != nil
+@MainActor private var shotCounts: [String: Int] = [:]
+
+/// The file name for the next shot: the same each time, or numbered while a series is kept.
+@MainActor func shotName(_ name: String) -> String {
+    guard shotsEvery != nil else { return name }
+    shotCounts[name, default: 0] += 1
+    return name + String(format: "-%04d", shotCounts[name]!)
+}
 
 @MainActor func shoot(_ v: NSView, to dir: String, as name: String) {
-    guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+    let size = v.bounds.size
+    guard size.width > 0, let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * shotsScale), pixelsHigh: Int(size.height * shotsScale),
+                                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+    rep.size = size
     v.cacheDisplay(in: v.bounds, to: rep)
-    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appending(path: name + ".png"))
+    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appending(path: shotName(name) + ".png"))
 }
 
 func color(_ t: Tone?) -> NSColor {

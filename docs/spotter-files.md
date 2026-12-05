@@ -455,7 +455,7 @@ embedded shows an **Open** button instead.
 Kept on this Mac: these need no source, and their state stays in Spotter.
 
 A **timer** runs focus laps and breaks, with **Start** (or **Pause**), **Skip** and **Reset**, and counts laps toward
-today's goal. A **counter** adds its `step` each time you press its button and turns good when it reaches its goal. A
+today's goal. A **counter** adds its `step` each time you press **+**, takes it back with **−** (never below zero), and turns good when it reaches its goal. A
 **checklist** ticks items off and remembers when each one was ticked.
 
 Each can sit in the bar too: the time left, the count, or the items done.

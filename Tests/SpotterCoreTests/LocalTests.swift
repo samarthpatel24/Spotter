@@ -16,6 +16,11 @@ import Testing
         for _ in 0..<40 where !ok() { try await Task.sleep(for: .milliseconds(50)) }
     }
 
+    @Test func onlyPagesOnThisMacCountAsLocal() {
+        for u in ["http://localhost:3000/", "http://127.0.0.1:8790/x", "http://[::1]:8080/", "http://app.localhost/"] { #expect(Local.onThisMac(URL(string: u)!), "\(u)") }
+        for u in ["https://example.com/", "http://127.0.0.1.evil.com/", "http://localhost.evil.com/", "http://192.168.1.5/"] { #expect(!Local.onThisMac(URL(string: u)!), "\(u)") }
+    }
+
     @Test func filesInsideSpotterAreReadFreelyOthersAskFirst() async throws {
         let dir = tempFolder(), root = dir.deletingLastPathComponent()
         let outside = FileManager.default.temporaryDirectory.appending(path: "spotter-out-\(UUID().uuidString)")

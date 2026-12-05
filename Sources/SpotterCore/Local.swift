@@ -7,6 +7,12 @@ public enum Local {
     public static let maxBytes = 1 << 20
     static let timeout = 20.0
 
+    /// A web page served from this Mac (localhost, 127.0.0.1, ::1): a clip of one runs its scripts and stays live.
+    public static func onThisMac(_ url: URL) -> Bool {
+        guard let h = url.host()?.lowercased() else { return false }
+        return h == "localhost" || h.hasSuffix(".localhost") || h == "127.0.0.1" || h == "::1" || h == "[::1]"
+    }
+
     /// `~` and `~/x` to the home folder.
     public static func expand(_ p: String) -> String {
         p == "~" || p.hasPrefix("~/") ? NSHomeDirectory() + p.dropFirst() : p

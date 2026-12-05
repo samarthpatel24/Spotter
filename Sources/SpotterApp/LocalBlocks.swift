@@ -46,6 +46,9 @@ struct CounterBlock: View {
             Spacer()
             Figure(text: goal.map { "\(Value.figure(.number(v)))/\(Value.figure(.number($0)))" } ?? Value.figure(.number(v)), size: 24,
                    color: goal.map { v >= $0 } == true ? look.good : look.fg, look: look)
+            Pill("−", look: look) { local.add(k, -step) }
+                .disabled(v <= 0).opacity(v <= 0 ? 0.4 : 1)
+                .accessibilityLabel("Take \(Value.figure(.number(step))) off \(b.title)")
             Pill("+\(Value.figure(.number(step)))", look: look) { local.add(k, step) }
                 .accessibilityLabel("Add \(Value.figure(.number(step))) to \(b.title)")
         }

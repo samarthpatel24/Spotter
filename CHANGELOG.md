@@ -4,6 +4,8 @@
 
 - Report a Problem… in Spotter's menu opens a GitHub issue with your Spotter and macOS versions filled in.
 - How to uninstall, in the README and on the install page.
+- A counter has a **−** button too, so a mis-tap can be taken back.
+- A clip of a page on this Mac (localhost, 127.0.0.1) runs the page's scripts and is taken again every 5 seconds, as the docs said: dashboards drawn with JavaScript showed up empty.
 
 ## 0.1.0 (2026-12-04)
 

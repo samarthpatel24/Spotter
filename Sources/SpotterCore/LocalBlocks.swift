@@ -106,7 +106,8 @@ import Observation
     // MARK: counter and checklist
 
     public func count(_ k: String) -> Double { saved.counts[k] ?? 0 }
-    public func add(_ k: String, _ step: Double) { saved.counts[k, default: 0] += step; save() }
+    /// Adds `step` (negative takes some back); a count never goes below zero.
+    public func add(_ k: String, _ step: Double) { saved.counts[k] = max(0, count(k) + step); save() }
 
     public func checks(_ k: String) -> [String: String] { saved.checks[k] ?? [:] }
     public func check(_ k: String, _ i: Int) {
