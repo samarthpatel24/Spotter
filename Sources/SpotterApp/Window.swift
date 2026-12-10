@@ -55,6 +55,14 @@ import SpotterCore
         window?.makeKeyAndOrderFront(nil)
         if let dir = shotsDir { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in if let v = self?.window?.contentView { shoot(v, to: dir, as: "window") } } }
     }
+
+    /// Closing lets the window go: kept, its views (most of Spotter's memory) would follow every reading while hidden.
+    /// The model stays, so a half-made New spotter is still there next time.
+    func windowWillClose(_ note: Notification) {
+        guard let w = window else { return }
+        window = nil
+        DispatchQueue.main.async { w.contentView = nil }
+    }
 }
 
 struct WindowView: View {
