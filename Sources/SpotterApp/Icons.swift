@@ -1,4 +1,6 @@
 import AppKit
+import SpotterCore
+import SwiftUI
 
 /// The SF Symbol for each icon name spotter files use (`Spotter.iconNames`).
 let sfSymbols: [String: String] = [
@@ -25,3 +27,76 @@ let logoImage: NSImage = {
     img.size = NSSize(width: 18, height: 18)
     return img
 }()
+
+/// The icon picker: the current icon and its name; click for every icon grouped by meaning, with a search over all.
+/// It stays open while you try icons (the bar follows); Esc or a click outside closes it.
+struct IconPicker: View {
+    @Binding var name: String
+    // State as plain properties: the @State macro needs Xcode's macro plugins, and this builds with the Command Line Tools
+    private let isOpen = State(initialValue: false), search = State(initialValue: ""), hovered = State<String?>(initialValue: nil)
+    private var open: Bool { get { isOpen.wrappedValue } nonmutating set { isOpen.wrappedValue = newValue } }
+    private var query: String { get { search.wrappedValue } nonmutating set { search.wrappedValue = newValue } }
+    private var hover: String? { get { hovered.wrappedValue } nonmutating set { hovered.wrappedValue = newValue } }
+    @FocusState private var searching: Bool
+
+    static let cell: CGFloat = 34, columns = 10
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol(name)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 20, height: 20).background(Color.accentColor, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                Text(name.isEmpty ? "None" : name)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityLabel("Icon: \(name)")
+        .popover(isPresented: isOpen.projectedValue, arrowEdge: .bottom) { panel }
+    }
+
+    private var panel: some View {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let groups = q.isEmpty ? Spotter.iconGroups : [(name: "", icons: Spotter.iconNames.sorted().filter { $0.contains(q) })]
+        return VStack(alignment: .leading, spacing: 6) {
+            TextField("Search icons", text: search.projectedValue).textFieldStyle(.roundedBorder).focused($searching)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(groups, id: \.name) { g in
+                        if !g.name.isEmpty { Text(g.name).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 6).padding(.leading, 4) }
+                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.cell), spacing: 2), count: Self.columns), alignment: .leading, spacing: 2) {
+                            ForEach(g.icons, id: \.self, content: cell)
+                        }
+                    }
+                    if groups.allSatisfy(\.icons.isEmpty) { Text("No icon matches “\(q)”.").font(.callout).foregroundStyle(.secondary).padding(8) }
+                }
+            }
+            .frame(height: 330)
+            Divider()
+            HStack {
+                Text(hover ?? "\(Spotter.iconNames.count) icons")
+                Spacer()
+                Text(name).fontWeight(.semibold).foregroundStyle(.primary)
+            }
+            .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+        }
+        .padding(10)
+        .frame(width: CGFloat(Self.columns) * (Self.cell + 2) + 18)
+        .onAppear { query = ""; searching = true }
+    }
+
+    private func cell(_ n: String) -> some View {
+        Button { name = n } label: {
+            Image(systemName: symbol(n)).font(.system(size: 14))
+                .frame(width: Self.cell, height: Self.cell)
+                .foregroundStyle(n == name ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .background(n == name ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color.primary.opacity(hover == n ? 0.09 : 0)),
+                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 ? n : (hover == n ? nil : hover) }
+        .help(n)
+        .accessibilityLabel(n)
+        .accessibilityAddTraits(n == name ? .isSelected : [])
+    }
+}

@@ -82,7 +82,16 @@ extension Spotter {
     public static let blockTypes = ["value", "progress", "chart", "table", "log", "sessions", "timer", "counter", "checklist", "page", "links", "clip"]
     public static let looks = ["system", "pitwall", "paper", "night", "papaya", "green", "graphite", "dune", "signal"]
     /// The icon names spotter files may use (the web app's set; the native app maps them to SF Symbols).
-    public static let iconNames: Set<String> = ["chart", "agent", "branch", "timer", "globe", "chat", "check", "search", "send", "gear", "list", "key", "bell", "x", "warn", "off", "pause", "play", "plus", "minus", "refresh", "file", "ok", "info", "lock", "link", "grid", "palette", "crop", "page", "drag", "pen", "eye", "user", "folder", "bolt", "code", "counter", "log", "table", "progress", "value", "back", "next", "pin", "dot", "blank", "mail", "mic", "photo", "qr", "phone", "muted", "users", "more", "trash"]
+    /// Every icon name, grouped by meaning (the order the icon picker shows them in).
+    public static let iconGroups: [(name: String, icons: [String])] = [
+        ("Status", ["ok", "check", "x", "warn", "info", "bell", "muted", "off", "dot", "blank"]),
+        ("Data", ["chart", "value", "progress", "counter", "table", "log", "list", "grid", "timer"]),
+        ("Work", ["agent", "code", "branch", "bolt", "gear", "key", "lock", "search", "refresh", "eye", "pen", "crop", "palette", "drag"]),
+        ("Things", ["file", "folder", "page", "photo", "link", "globe", "pin", "qr", "trash"]),
+        ("People and messages", ["user", "users", "chat", "mail", "send", "phone", "mic"]),
+        ("Controls", ["play", "pause", "plus", "minus", "back", "next", "more"]),
+    ]
+    public static let iconNames = Set(iconGroups.flatMap(\.icons))
 
     /// What is wrong with a file, in plain words, or nil. A file with a problem keeps its last good version.
     public static func check(_ j: JSON) -> String? {

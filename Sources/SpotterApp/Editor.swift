@@ -211,9 +211,7 @@ struct SpotterForm: View {
                 Toggle("In the menu bar", isOn: Binding(get: { d["off"]?.bool != true }, set: { on in model.change { $0.put(on ? nil : .bool(true), at: [.key("off")][...]) } }))
                     .help("Off keeps the file, but takes it out of the bar and stops its sources and alerts until you turn it back on")
                 TextField("Name", text: model.string([.key("name")]))
-                Picker("Icon", selection: model.string([.key("icon")])) {
-                    ForEach(Spotter.iconNames.sorted(), id: \.self) { n in Label(n, systemImage: symbol(n)).tag(n) }
-                }
+                LabeledContent("Icon") { IconPicker(name: model.string([.key("icon")])) }
                 TextField("Open button link", text: model.string([.key("link")], removeEmpty: true), prompt: Text("https://…"))
                 TextField("Shortcut", text: model.string([.key("hotkey")], removeEmpty: true), prompt: Text("option+shift+a"))
             }

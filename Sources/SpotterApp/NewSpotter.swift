@@ -223,7 +223,7 @@ struct NewSpotterView: View {
             if model.source != nil {
                 part
                 TextField("Name", text: $model.name)
-                Picker("Icon", selection: $model.icon) { ForEach(Spotter.iconNames.sorted(), id: \.self) { n in Label(n, systemImage: symbol(n)).tag(n) } }
+                LabeledContent("Icon") { IconPicker(name: $model.icon) }
             }
         } footer: { Text("A URL that returns JSON, a web page to snip a part of, a JSON file, or a command that prints JSON.").font(.caption).foregroundStyle(.secondary) }
         if !model.fields.isEmpty {
