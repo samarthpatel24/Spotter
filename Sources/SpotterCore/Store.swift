@@ -59,6 +59,8 @@ public struct Settings: Equatable, Sendable {
 
     /// In bar order.
     public private(set) var spotters: [Spotter] = []
+    /// The ones not turned off: in the bar, running, alerting.
+    public var on: [Spotter] { spotters.filter { !$0.off } }
     /// What is wrong with a file, by id.
     public private(set) var errors: [String: String] = [:]
     /// Broken files that never loaded: shown by id only until fixed.
@@ -196,6 +198,13 @@ public struct Settings: Equatable, Sendable {
         guard read(url) == (expecting ?? texts[s.id]) else { throw Failure(message: "\(s.id).json changed on disk; reload it before saving") }
         try write(s.raw.pretty(), to: url)
         reload()
+    }
+
+    /// Turns a spotter on or off: `"off": true` in its file, removed when it's back on.
+    public func turn(_ id: String, on: Bool) throws(Failure) {
+        guard var s = spotter(id), !placeholders.contains(id) else { return }
+        s.raw.set("off", on ? nil : .bool(true))
+        try save(s)
     }
 
     public func saveSettings(_ s: Settings) throws(Failure) {

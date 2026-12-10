@@ -97,7 +97,8 @@ struct SidebarRow: View {
                 .background(look.accent, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             Text(spotter.name).lineLimit(1)
             Spacer(minLength: 4)
-            if engine.store.errors[spotter.id] != nil { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.caption) }
+            if spotter.off { Text("Off").font(.caption).foregroundStyle(.secondary) }
+            else if engine.store.errors[spotter.id] != nil { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.caption) }
             else if let t = state?.tone { Circle().fill(Look.named("system").tone(t)).frame(width: 7, height: 7).help(state?.text ?? "") }
         }
     }

@@ -65,7 +65,7 @@ import SpotterCore
     private func compute(now: Date = Date()) -> ([String: Shown], [Firing]) {
         let quiet = store.settings.inQuiet(now)
         var next: [String: Shown] = [:], fired: [Firing] = []
-        for s in store.spotters {
+        for s in store.on {
             let r = runner.readings[s.id]
             let st = s.state(fileError: store.errors[s.id], readings: r, eval: eval, timerRunning: local.running(s.id))
             next[s.id] = Shown(state: st, bar: s.barItem(state: st, readings: r, eval: eval) { [local] b in local.barPart(s.id, b) },
@@ -86,7 +86,7 @@ import SpotterCore
     @ObservationIgnored private var snapshot: JSON?
     private func saveSnapshot() {
         let rows = store.spotters.map { s in
-            (id: s.id, name: s.name, state: shown[s.id]?.state ?? SpotterState(text: "", tone: nil),
+            (id: s.id, name: s.name, state: shown[s.id]?.state ?? SpotterState(text: s.off ? "Off" : "", tone: nil),
              updated: s.sources.first.flatMap { runner.readings[s.id]?[$0.key]?.at }, broken: store.errors[s.id] != nil)
         }
         let snap = MCP.snapshot(rows)
@@ -101,7 +101,7 @@ import SpotterCore
         guard Agents.waiting(rid: rid) != nil else { return }  // only a request a hook is really waiting on
         Task {
             _ = await Task.detached { Agents.answer(rid: rid, allow: allow) }.value
-            if let spotter { runner.refresh(spotter) } else { store.spotters.forEach { runner.refresh($0.id) } }
+            if let spotter { runner.refresh(spotter) } else { store.on.forEach { runner.refresh($0.id) } }
         }
     }
 

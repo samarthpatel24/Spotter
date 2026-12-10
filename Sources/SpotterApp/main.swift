@@ -32,7 +32,7 @@ import SpotterCore
         engine.onUpdate = { [weak self] in
             guard let self else { return }
             self.bar.render()
-            self.keys.update(settings: self.engine.store.settings, spotters: self.engine.store.spotters)
+            self.keys.update(settings: self.engine.store.settings, spotters: self.engine.store.on)
             if let id = self.popover.openID, self.engine.store.spotter(id) == nil { self.popover.close() }
         }
         notifier = Notifier()
@@ -43,7 +43,7 @@ import SpotterCore
             if f.show == .banner { self.notifier.post(spotter: f.spotter, title: self.engine.store.spotter(f.spotter)?.name ?? f.spotter, body: f.say) }
         }
         bar.render()
-        keys.update(settings: engine.store.settings, spotters: engine.store.spotters)
+        keys.update(settings: engine.store.settings, spotters: engine.store.on)
         // SPOTTER_OPEN=<id>, "switcher", "window:new", "window:settings" or "window:<id>": open it at launch (checks)
         if let id = ProcessInfo.processInfo.environment["SPOTTER_OPEN"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {

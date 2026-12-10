@@ -13,6 +13,8 @@ public struct Spotter: Identifiable, Equatable, Sendable {
     public var link: String? { raw["link"]?.string }
     public var subtitle: JSON? { raw["subtitle"] }
     public var hotkey: String? { raw["hotkey"]?.string }
+    /// `"off": true`: kept in the folder, but out of the bar, its sources stopped and its alerts silent.
+    public var off: Bool { raw["off"]?.bool == true }
 
     /// Where data comes from: a `url` (http, https, file://, app://) or a `command` run on this Mac (needs the user's OK).
     public struct Source: Equatable, Sendable {
@@ -144,6 +146,7 @@ extension Spotter {
         if let icon = j["bar"]?["icon"]?.string, icon != "none", !iconNames.contains(icon) {
             return "bar.icon \"\(icon)\" is not an icon (use one like \"bell\", or \"none\")"
         }
+        if let o = j["off"], o.bool == nil { return "\"off\" must be true or false" }
         if let hk = j["hotkey"], !hk.isNull, Hotkey(hk.string ?? "") == nil {
             return "hotkey \"\(hk.string ?? hk.compact())\" needs option, or cmd with control, and one key, like \"option+shift+t\". Cmd or control alone would take over your apps' shortcuts (⌘C, ⌃C)"
         }

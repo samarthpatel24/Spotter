@@ -103,11 +103,15 @@ changed on disk since it was read, so an edit in the app never overwrites newer 
 | `hotkey` | shortcut | none | Opens this spotter from anywhere, like `"option+shift+t"`. See [Shortcuts](#shortcuts) |
 | `subtitle` | value | the source's address | The line under the name. With no source it reads "Saved on this Mac" |
 | `link` | URL | none | Adds an **Open** button to the popover's footer. `http://` or `https://` only |
+| `off` | true or false | `false` | `true` keeps the file but takes the spotter out of the bar: its sources stop, its alerts stay silent, and its shortcuts and switcher entry go. Turn it back on in Spotter's menu or the window; the field is removed |
 
 ### The bar
 
 What the menu bar item shows, left to right: the icon, the pinned blocks' figures, a badge and a label. A dot appears
 when the status warns. The item is never empty: with no icon and nothing pinned it shows the spotter's name.
+
+To move an item, hold **⌘** and drag it along the bar; it keeps that place. To take one out without deleting it, turn it
+off (`"off": true`, **Turn Off** in its right-click menu, or untick it in Spotter's menu).
 
 | Field | Type | Default | What it does |
 |---|---|---|---|

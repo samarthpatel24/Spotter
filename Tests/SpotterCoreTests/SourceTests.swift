@@ -65,6 +65,31 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         r.pause()
     }
 
+    @Test func aSpotterTurnedOffStopsRunningAndKeepsItsFile() async throws {
+        let dir = tempFolder()
+        try put(spotterFile(#""a":{"url":"http://t/ok","every":"0.05s"}"#), dir.appending(path: "t.json"))
+        let web = FakeWeb(), store = SpotterStore(dir: dir)
+        let r = SourceRunner(store: store, fetch: { try await web.hit($0.url!) }, minEvery: 0)
+        r.start()
+        for _ in 0..<100 where await web.count("http://t/ok") < 2 { try await Task.sleep(for: .milliseconds(20)) }
+
+        try store.turn("t", on: false)
+        r.sync()
+        #expect(store.spotter("t")?.off == true && store.on.isEmpty && r.readings["t"] == nil)
+        try await Task.sleep(for: .milliseconds(100))  // a run already out may land
+        let n = await web.count("http://t/ok")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await web.count("http://t/ok") == n)  // off: nothing more runs
+
+        try store.turn("t", on: true)
+        r.sync()
+        #expect(store.spotter("t")?.raw["off"] == nil)  // on again: the field is gone, not "off": false
+        for _ in 0..<100 where await web.count("http://t/ok") == n { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(await web.count("http://t/ok") > n)
+        r.pause()
+        #expect(Spotter.check(try JSON.parse(#"{"name":"T","blocks":[],"off":"yes"}"#)) == "\"off\" must be true or false")
+    }
+
     @Test func atMostFourRunsAtOnce() async throws {
         let dir = tempFolder()
         try put(spotterFile((1...8).map { #""s\#($0)":{"url":"http://t/slow?\#($0)","every":"5s"}"# }.joined(separator: ",")), dir.appending(path: "t.json"))

@@ -90,10 +90,10 @@ import Observation
     /// Run a spotter's sources now (after an action on one of its rows).
     public func refresh(_ id: String) { due = due.filter { $0.key.id != id }; schedule() }
 
-    /// Call after the store reloads: starts new spotters, resets ones whose sources changed, drops removed ones.
+    /// Call after the store reloads: starts new spotters, resets ones whose sources changed, drops removed and turned-off ones.
     public func sync() {
         var seen = Set<String>()
-        for s in store.spotters {
+        for s in store.on {
             seen.insert(s.id)
             let srcs = s.sources
             if known[s.id] != srcs { forget(s.id); known[s.id] = srcs }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Turn a spotter off without deleting it: untick it in Spotter's menu, **Turn Off** in its right-click menu, the switch in the window, or `"off": true` in its file. Off, it leaves the bar and its sources and alerts stop; on again, it comes back in its place.
 - Report a Problem… in Spotter's menu opens a GitHub issue with your Spotter and macOS versions filled in.
 - How to uninstall, in the README and on the install page.
 - A counter has a **−** button too, so a mis-tap can be taken back.

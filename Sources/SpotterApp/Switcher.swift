@@ -64,8 +64,8 @@ struct SwitcherView: View {
     /// Name or id containing the query; names starting with it first.
     var matches: [Spotter] {
         let q = model.query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return engine.store.spotters }
-        let hit = engine.store.spotters.filter { $0.name.lowercased().contains(q) || $0.id.contains(q) }
+        guard !q.isEmpty else { return engine.store.on }
+        let hit = engine.store.on.filter { $0.name.lowercased().contains(q) || $0.id.contains(q) }
         return hit.filter { $0.name.lowercased().hasPrefix(q) } + hit.filter { !$0.name.lowercased().hasPrefix(q) }
     }
 

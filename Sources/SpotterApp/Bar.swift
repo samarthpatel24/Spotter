@@ -39,8 +39,11 @@ import SpotterCore
             it.button?.identifier = NSUserInterfaceItemIdentifier(id)
             items[id] = it
         }
-        renderLogo(empty: ids.isEmpty)
-        for id in ids { draw(id) }
+        // a spotter turned off hides its item rather than removing it, so it comes back where it was
+        let on = Set(engine.store.on.map(\.id))
+        for (id, it) in items where it.isVisible != on.contains(id) { it.isVisible = on.contains(id) }
+        renderLogo(empty: on.isEmpty)
+        for id in ids where on.contains(id) { draw(id) }
     }
 
     private func renderLogo(empty: Bool) {
@@ -125,6 +128,7 @@ import SpotterCore
         add("Open", "open")
         add("Refresh Now", "refresh")
         if engine.isMuted(id) { add("Unmute", "unmute") } else { add("Mute for 1 Hour", "mute") }
+        add("Turn Off", "off")
         menu.addItem(.separator())
         add("Edit…", "edit")
         add("Show in Finder", "reveal")
@@ -141,6 +145,7 @@ import SpotterCore
         case "refresh": engine.runner.refresh(id)
         case "mute": engine.mute(id, for: 3600)
         case "unmute": engine.mute(id, for: nil)
+        case "off": turn(id, on: false)
         case "edit": onWindow?(.spotter(id))
         case "reveal": NSWorkspace.shared.activateFileViewerSelecting([file])
         case "remove":
@@ -169,6 +174,17 @@ import SpotterCore
             menu.addItem(withTitle: title, action: act, keyEquivalent: key).target = self
         }
         menu.addItem(.separator())
+        // each spotter, ticked while it's in the bar: choosing one turns it off or back on
+        if !engine.store.spotters.isEmpty {
+            menu.addItem(.sectionHeader(title: "In the Menu Bar"))
+            for s in engine.store.spotters {
+                let mi = menu.addItem(withTitle: s.name, action: #selector(toggleSpotter(_:)), keyEquivalent: "")
+                mi.target = self
+                mi.representedObject = s.id
+                mi.state = s.off ? .off : .on
+            }
+            menu.addItem(.separator())
+        }
         let sw = menu.addItem(withTitle: "Quick Switcher", action: #selector(switcher), keyEquivalent: "")
         sw.target = self
         sw.toolTip = engine.store.settings.switcher.label
@@ -180,6 +196,15 @@ import SpotterCore
         login.state = LoginItem.isOn ? .on : .off
         menu.addItem(withTitle: "Report a Problem…", action: #selector(reportProblem), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit Spotter", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    @objc private func toggleSpotter(_ mi: NSMenuItem) {
+        guard let id = mi.representedObject as? String, let s = engine.store.spotter(id) else { return }
+        turn(id, on: s.off)
+    }
+
+    private func turn(_ id: String, on: Bool) {
+        do { try engine.store.turn(id, on: on) } catch { NSApp.activate(); NSAlert(error: NSError(domain: "Spotter", code: 1, userInfo: [NSLocalizedDescriptionKey: error.message])).runModal() }
     }
 
     @objc private func switcher() { onSwitcher?() }
