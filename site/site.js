@@ -22,7 +22,7 @@ const TILE={warn:'#ff9f0a',bad:'#ff3b30',best:'#bf5af2',good:'#28c840',run:'#0a8
 const D=[
  {t:'API health',sub:'api.acme.dev/health · every 30 s',fig:'912 ms',fl:'Latency · your limit is 800 ms',h:[180,176,190,185,182,201,240,420,760,912],rows:[['Uptime','99.98%'],['Errors','3 in 5 min'],['Region','iad1']],act:['Mute 1 h','Open dashboard'],rule:{when:'latency_ms',above:800,for:'2m',say:'Slow: {value} ms'},tl:[['14:00','182 ms, steady'],['14:03','Latency climbs past 800 ms'],['14:05','Held for 2 min, so it calls'],['14:05','Hop, amber tint, “Slow: 912 ms”']]},
  {t:'CI · api main',sub:'build #482 · a1f9c3e fix: retry on 429',fig:'1:36',fl:'Stopped at Test · usually 3:12',h:[3.4,3.2,3.9,3.1,3.3,3.0,3.2,1.6],rows:[['Lint','passed 0:19'],['Test','2 failed'],['Deploy','skipped']],act:['Re-run','Open log'],rule:{when:'status',is:'failed',say:'Build failed',show:'banner'},tl:[['14:01','Build #482 starts'],['14:02','Lint passes'],['14:03','Test: 2 failures'],['14:03','Red hop, “Build failed”, banner']]},
- {t:'Claude Code',sub:'rerank · main · Sonnet',code:'pytest tests/ -x',fl:'Wants to run this command',rows:[['Waiting','12 s'],['Context used','46%'],['Changed','+64 −12']],act:['Deny','Allow'],rule:{when:'status',is:'needs_you',say:'Needs you'},tl:[['14:02','Editing src/orders/list.ts'],['14:04','Asks to run pytest'],['14:04','Hop, “Needs you”, badge 1'],['now','Allow or Deny right here']]},
+ {t:'Claude Code',sub:'rerank · Claude Code',code:'pytest tests/ -x',fl:'Wants to run this command',rows:[['Waiting','12 s'],['Project','rerank']],act:['Deny','Allow'],rule:{when:'status',is:'needs_you',say:'Needs you'},tl:[['14:02','Editing src/orders/list.ts'],['14:04','Asks to run pytest'],['14:04','Hop, “Needs you”, badge 1'],['now','Allow or Deny right here']]},
  {t:'Training run',sub:'epoch 2 of 3 · 41 min left',fig:'0.731',fl:'Top-1 accuracy · best was 0.718',h:[.61,.65,.67,.69,.70,.71,.718,.731],rows:[['Loss','0.412'],['Speed','38 groups/s'],['Progress','62%']],act:['Open TensorBoard'],rule:{when:'evals[-1][1]',changes:true,better:'higher',say:'New best'},tl:[['13:20','Eval 6: 0.718'],['14:02','Eval 7: 0.731'],['14:02','Beats the best: purple, “New best”']]},
  {t:'Deploy · web',sub:'vercel · production',fig:'v2.4.0',fl:'Live again · v2.4.1 was rolled back',rows:[['Reason','5xx above 2%'],['At','14:06'],['By','auto rollback']],act:['Open deploy'],rule:{when:'state',is:'rolled_back',say:'Rolled back'},tl:[['14:04','v2.4.1 goes live'],['14:05','Errors rise to 4%'],['14:06','Rolled back: red hop']]},
  {t:'Inbox',sub:'work · every 1 min',fig:'3',fl:'Unread',rows:[['From','Sam Lee'],['Subject','Contract v2'],['Received','just now']],act:['Open Mail'],rule:{when:'unread',changes:true,say:'Reply from {from}'},tl:[['13:40','Inbox zero'],['14:05','Sam replies'],['14:05','Badge 3, “Reply from Sam”']]},
@@ -30,7 +30,7 @@ const D=[
  {t:'Jobs',sub:'spotter run',fig:'exit 0',fl:'npm run build · 1:07',rows:[['train','running 41:12'],['build','finished'],['migrate','finished']],act:['Open log'],rule:{when:'jobs[*].status',changes:true,say:'Job finished'},tl:[['14:03','spotter run -- npm run build'],['14:04','Exits 0'],['14:04','Green, “Job finished”']]},
  {t:'Uptime · marketing',sub:'acme.com · every 1 min',fig:'503',fl:'HTTP status · down for 2 min',h:[200,200,200,200,200,503,503,503],rows:[['Last OK','14:03'],['Checks failed','3'],['Region','fra1']],act:['Open site'],rule:{offline:true,for:'1m',say:'Down'},tl:[['14:03','200 OK'],['14:04','503'],['14:05','Still down after 1 min: “Down”']]},
  {t:'Stripe · today',sub:'every 5 min',fig:'$1,240',fl:'Revenue today · best day was $1,180',h:[200,380,520,700,860,990,1120,1240],rows:[['Orders','31'],['Refunds','0'],['Avg order','$40']],act:['Open Stripe'],rule:{when:'today',changes:true,better:'higher',say:'New record'},tl:[['12:00','$860'],['14:05','$1,240, a new high'],['14:05','Purple, “New record”']]},
- {t:'Codex',sub:'api-server · feat/pages · gpt-5',code:'npm install sharp',fl:'Wants to run this command',rows:[['Waiting','8 s'],['Context used','22%'],['Changed','+12 −3']],act:['Deny','Allow'],rule:{when:'status',is:'needs_you',say:'Needs you'},tl:[['14:03','Adding image resize'],['14:04','Asks to install sharp'],['14:04','Hop, “Needs you”']]},
+ {t:'Codex',sub:'api-server · Codex',code:'npm install sharp',fl:'Wants to run this command',rows:[['Waiting','8 s'],['Project','api-server']],act:['Deny','Allow'],rule:{when:'status',is:'needs_you',say:'Needs you'},tl:[['14:03','Adding image resize'],['14:04','Asks to install sharp'],['14:04','Hop, “Needs you”']]},
  {t:'Pull requests',sub:'github · acme/api',fig:'#214',fl:'Add cursor pagination',rows:[['Reviews','2 approved'],['Checks','passing'],['Mergeable','yes']],act:['Open PR'],rule:{when:'prs[0].review',is:'approved',say:'Approved'},tl:[['11:20','PR #214 opened'],['14:01','Second approval'],['14:01','Green, “Approved”']]},
  {t:'Job queue',sub:'redis · default',fig:'214',fl:'Waiting · usually around 14',h:[12,15,14,16,40,90,160,214],rows:[['Workers','4 of 4 busy'],['Oldest','6 min'],['Failed','0']],act:['Open dashboard'],rule:{when:'waiting',above:100,say:'Backed up'},tl:[['13:58','14 waiting'],['14:02','Climbs past 100'],['14:02','Amber, “Backed up”']]},
  {t:'GitHub status',sub:'githubstatus.com',fig:'Actions',fl:'Degraded performance',rows:[['Since','13:52'],['Others','operational'],['Updates','2']],act:['Open status page'],rule:{when:'status.indicator',changes:true,say:'Incident'},tl:[['13:50','All operational'],['13:52','Actions degraded'],['13:52','Red, “Incident”']]},
@@ -54,8 +54,8 @@ const ACT={
   let n=0;const v=$('.big .v',rp);tick(rp,()=>v.textContent='0:'+String(++n).padStart(2,'0'),120);
   setTimeout(()=>{rs[0].textContent='passed 0:18';rs[0].style.color='var(--good)';rs[1].textContent='running…';rs[1].style.color='var(--run)'},900)},
  'Allow':rp=>{tone(rp,C.run[0],TILE.run);say(rp,'Working');$('.big small',rp).textContent='Running the command you allowed';const r=$('.rows div',rp);
-  $('span',r).textContent='Running for';let n=0;tick(rp,()=>$('b',r).textContent=++n+' s',1000);$('b',r).textContent='0 s';acts(rp,['Open in terminal'])},
- 'Deny':rp=>{tone(rp,'var(--ink3)','#aeaeb2');say(rp,'Told not to');$('.big small',rp).textContent='Denied: it carries on without running it';acts(rp,['Open in terminal'])},
+  $('span',r).textContent='Running for';let n=0;tick(rp,()=>$('b',r).textContent=++n+' s',1000);$('b',r).textContent='0 s';acts(rp,[])},
+ 'Deny':rp=>{tone(rp,'var(--ink3)','#aeaeb2');say(rp,'Told not to');$('.big small',rp).textContent='Denied: it carries on without running it';acts(rp,[])},
  'Mute 1 h':rp=>{tone(rp,'var(--ink3)','#aeaeb2');say(rp,'Muted until 15:05');$$('svg.sp path,svg.sp circle',rp).forEach(x=>{for(const k of ['stroke','fill'])if(x.getAttribute(k)&&x.getAttribute(k)!=='none')x.setAttribute(k,'#aeaeb2')});acts(rp,['Unmute'])}};
 /* a card with a history opens calm and replays its moment: the figure climbs, the chart draws on, and as it crosses the line the status hops to its word */
 const replay=(rp,i)=>{const d=D[i],h=d.h,a=Math.floor(h.length/2),from=h[a],to=h.at(-1),v=$('.big .v',rp),sp=$('svg.sp',rp),st=$('.st',rp),word=st.lastChild.textContent,keep=[rp.style.getPropertyValue('--c'),rp.style.getPropertyValue('--tile')];
@@ -150,7 +150,7 @@ function mkDesk(box,onAnswer){
 
 
 /* ---------- the page ---------- */
-const stage=$('#stage'),show=$('#story'),nav=$('#nav'),hl=$('#hl'),per=$('.per',hl),cp=$('#cp'),box=$('#dkw'),capsEl=$('#caps'),caps=$$('.cap',capsEl),steps=$('#steps'),fd=$('#fd'),hint=$('.hint',stage);
+const stage=$('#stage'),show=$('#story'),nav=$('#nav'),hl=$('#hl'),per=$('.per',hl),cp=$('#cp'),box=$('#dkw'),capsEl=$('#caps'),caps=$$('.cap',capsEl),steps=$('#steps'),fd=$('#fd'),hint=$('.hint',stage),hs=$('.hs',stage);
 let s=0,topAt=0,vh=innerHeight,heroClose=null,cur={lat:182},n0=-1,raf=0,wasTop=true,L={},fs0=60,w0=1;
 const atTop=()=>s<8;
 
@@ -235,7 +235,7 @@ const frame=()=>{s=Math.max(0,-show.getBoundingClientRect().top);const p=clamp(s
   const t=ease(clamp((p-.1)/.32)),u=ease(clamp((p-.2)/.3));
   Object.assign(hl.style,{fontSize:lerp(fs0,L.fsE,t)+'px',padding:`${lerp(40,0,t)}px ${lerp(80,0,t)}px`,left:lerp(W/2,L.x,t)+'px',top:lerp(vh/2,L.capTop,t)+'px',translate:`${lerp(-50,0,t)}% ${lerp(-50,0,t)}%`,
     background:t>=1?'none':`radial-gradient(closest-side,rgba(255,255,255,${.96*(1-t)}) 55%,rgba(255,255,255,0))`});
-  hint.style.opacity=1-clamp(p/.06);
+  hint.style.opacity=1-clamp(p/.06);hs.style.setProperty('--o',1-clamp(p/.06));
   Object.assign(box.style,{translate:`0 ${lerp(vh*.8,0,u)}px`,opacity:clamp(u*1.6),scale:lerp(.94,1,u)});
   const q=ease(clamp((p-.3)/.18)),landed=p>=.48;per.style.opacity=p<.3?1:0;nav.classList.toggle('on',p>=.46);nav.classList.toggle('wait',!landed);
   if(p>=.3&&!landed){const dr=per.getBoundingClientRect(),lr=$('.dot',nav).getBoundingClientRect(),sx=dr.left+dr.width*.42,sy=dr.bottom-dr.height*.2,ex=lr.left+lr.width/2,ey=lr.top+lr.height/2,sz=lerp(parseFloat(hl.style.fontSize)*.15,lr.width,q);
@@ -251,6 +251,7 @@ addEventListener('resize',layout);layout();if(atTop())hero.start();
 if(atTop()&&!reduce){const hr=hl.getBoundingClientRect(),cx=hr.left+hr.width/2,cy=hr.top+hr.height/2,E='cubic-bezier(.16,1,.3,1)';
   hero.ps.filter(p=>!p.hidden).forEach(p=>{const r=p.getBoundingClientRect();p.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:520,delay:Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy),easing:E,fill:'backwards'})});
   hl.animate([{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0)'}],{duration:700,delay:150,easing:E,fill:'backwards'});
+  hs.animate([{opacity:0},{opacity:1}],{duration:600,delay:500,easing:E,fill:'backwards'});
   hint.animate([{opacity:0},{opacity:1}],{duration:500,delay:1000,fill:'backwards'})}
 
 /* copy the install command */

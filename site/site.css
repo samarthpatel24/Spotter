@@ -44,7 +44,10 @@ svg{flex:none}
 .pill.hot{--l:1;z-index:2;box-shadow:0 0 0 1.5px var(--accent),0 12px 24px -10px rgba(0,122,255,.4)}
 .pill:focus-visible{--l:1;outline-offset:2px}
 .hl{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;margin:0;white-space:nowrap;font:700 clamp(40px,6.4vw,108px)/1.02 var(--display);letter-spacing:-.04em;padding:40px 80px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.96) 55%,rgba(255,255,255,0));pointer-events:none;transition:opacity .35s,filter .35s}
-.stage.open .hl,.stage.open .hint{opacity:0}
+/* what Spotter is, under the headline, on the same light ground; fades with it (--o follows the scroll) */
+.hs{position:absolute;left:50%;top:calc(50% + clamp(40px,6.4vw,108px)*.5 + 2px);translate:-50% 0;z-index:6;margin:0;width:min(640px,100vw);padding:14px 40px 34px;color:var(--ink2);font-size:clamp(16px,1.5vw,21px);line-height:1.4;text-align:center;text-wrap:balance;background:radial-gradient(closest-side,rgba(255,255,255,.96) 70%,rgba(255,255,255,0));pointer-events:none;opacity:var(--o,1);transition:opacity .35s}
+.stage.open .hl,.stage.open .hs,.stage.open .hint{opacity:0}
+.stage:not([data-n="0"]) .hs{opacity:0}
 .stage:not([data-n="0"]) .hl,.stage:not([data-n="0"]) .cp{opacity:0;filter:blur(6px)}
 .hint{position:absolute;left:0;right:0;bottom:5vh;z-index:6;text-align:center;font-size:14px;color:var(--ink3);pointer-events:none;transition:opacity .3s}.hint b{color:var(--ink);font-weight:600}
 .cp{position:absolute;z-index:6;color:var(--ink3);font-size:18px;line-height:1.45;opacity:var(--o,0);transition:opacity .35s,filter .35s}
