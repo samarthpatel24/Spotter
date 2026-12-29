@@ -32,11 +32,9 @@ let logoImage: NSImage = {
 /// It stays open while you try icons (the bar follows); Esc or a click outside closes it.
 struct IconPicker: View {
     @Binding var name: String
-    // State as plain properties: the @State macro needs Xcode's macro plugins, and this builds with the Command Line Tools
-    private let isOpen = State(initialValue: false), search = State(initialValue: ""), hovered = State<String?>(initialValue: nil)
-    private var open: Bool { get { isOpen.wrappedValue } nonmutating set { isOpen.wrappedValue = newValue } }
-    private var query: String { get { search.wrappedValue } nonmutating set { search.wrappedValue = newValue } }
-    private var hover: String? { get { hovered.wrappedValue } nonmutating set { hovered.wrappedValue = newValue } }
+    @ViewState private var open = false
+    @ViewState private var query = ""
+    @ViewState private var hover: String?
     @FocusState private var searching: Bool
 
     static let cell: CGFloat = 34, columns = 10
@@ -51,14 +49,14 @@ struct IconPicker: View {
             }
         }
         .accessibilityLabel("Icon: \(name)")
-        .popover(isPresented: isOpen.projectedValue, arrowEdge: .bottom) { panel }
+        .popover(isPresented: $open, arrowEdge: .bottom) { panel }
     }
 
     private var panel: some View {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let groups = q.isEmpty ? Spotter.iconGroups : [(name: "", icons: Spotter.iconNames.sorted().filter { $0.contains(q) })]
         return VStack(alignment: .leading, spacing: 6) {
-            TextField("Search icons", text: search.projectedValue).textFieldStyle(.roundedBorder).focused($searching)
+            TextField("Search icons", text: $query).textFieldStyle(.roundedBorder).focused($searching)
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(groups, id: \.name) { g in

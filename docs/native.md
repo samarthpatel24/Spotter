@@ -25,7 +25,7 @@ id is `dev.spotter.Spotter`; the preview's (`dev.spotter.native`) preferences co
 ## Rules
 
 - **Users must be able to build with the Command Line Tools only** (that is how the Homebrew formula installs Spotter):
-  - Use `@Local` (Spotter's own wrapper) instead of `@State`. SwiftUI's `@State` is a macro whose plugin ships only with Xcode. `@Environment`, `@Binding`, `@FocusState`, `@AppStorage`, `@Namespace`, `@Observable` and `@Bindable` all work without Xcode.
+  - Use `@ViewState` (Spotter's own wrapper, `Sources/SpotterApp/ViewState.swift`) instead of `@State`, or an `@Observable` model for anything bigger. SwiftUI's `@State` is a macro whose plugin ships only with Xcode. `@Environment`, `@Binding`, `@FocusState`, `@AppStorage`, `@Namespace`, `@Observable` and `@Bindable` all work without Xcode.
   - Keep `#Preview` code out of the app target (previews need Xcode too).
 - **Tools version 6.0, platform `.macOS("26.0")`.** With 6.2 the Command Line Tools' build passes a broken plugin-server path, so Swift Testing's macros fail to load. 6.0 builds and tests cleanly and still targets macOS 26. The Swift 6.4 Command Line Tools also stopped passing Swift Testing's macro plugin (`plugins/testing`), so `Package.swift` adds `-plugin-path` for the test target only.
 - **Files stay compatible.** The same JSON format and `settings.json`; keys keep their order and unknown fields survive a save (`JSON` is ordered for this reason). `=` expressions run in JavaScriptCore with no page, network or files.
@@ -97,13 +97,9 @@ each event to `spotter hook opencode`.
   applies. Agent-written files start with field paths and bounded transforms; `=` JavaScript needs your trust.
 - **Never over MCP:** agent approvals, raw prompts.
 
-**The legacy Claude path** (`claude-plugin/`, read by the current app) appends a reduced copy of each event to
-`claude/events.jsonl` (no prompts, replies, tool output or file contents; private to you; cut to 800 lines past 2 MB).
-It goes at cut-over; the plugin then calls `spotter hook claude-code` instead.
-Today's app runs a spotter file's `=` expressions inside its own page, so they can reach the page's API (read and save
-spotter files, fetch through its proxy). Allow is therefore confirmed in a native dialog the page can't answer. The
-native app runs expressions in a frozen JavaScriptCore context with no page, network or files; until cut-over, use
-spotter files you trust with today's app.
+**The Claude Code plugin** (`claude-plugin/`) runs the same `spotter hook claude-code` from its own hooks, and does
+nothing when your settings already run it, so events never count twice. `=` expressions run in a frozen
+JavaScriptCore context with no page, network or files.
 
 **Local sources are gated.** A `command`, or a `file://` outside `~/.config/spotter`, runs only after you approve it in
 the app (approvals live in the app's preferences, which no spotter file or MCP call can reach; an agent with a shell could, as it could edit any of your files). Commands run
