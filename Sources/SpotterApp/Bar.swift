@@ -20,6 +20,15 @@ import SpotterCore
         super.init()
     }
 
+    /// Spotters left to right as their items sit in the bar now (you may have ⌘-dragged them); any not placed yet
+    /// follow in file order. ⌥1–⌥9 go by this.
+    func inBarOrder(_ spotters: [Spotter]) -> [Spotter] {
+        spotters.enumerated()
+            .map { (x: items[$0.element.id]?.button?.window?.frame.minX ?? .infinity, i: $0.offset, s: $0.element) }
+            .sorted { ($0.x, $0.i) < ($1.x, $1.i) }
+            .map(\.s)
+    }
+
     /// The button of a spotter's item, for anchoring its popover.
     func button(_ id: String) -> NSStatusBarButton? { items[id]?.button }
     /// Whether a click at this screen point is on one of Spotter's items. By place, not window: on macOS 26 a status

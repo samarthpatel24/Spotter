@@ -298,8 +298,8 @@ tabs in the Spotter window write all of these; you can also edit the file.
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
-| `order` | list of spotter ids | by id | Bar order, left to right. Spotters not listed follow, sorted by id. Spotter keeps this in step with the files |
-| `slots` | true or false | `false` | `⌥1` to `⌥9` open spotters by their place in `order` |
+| `order` | list of spotter ids | by id | The order spotters are listed in, and the order new items first appear in the bar, left to right. Spotters not listed follow, sorted by id. After that, ⌘-drag items in the bar: each keeps the place you give it |
+| `slots` | true or false | `false` | `⌥1` to `⌥9` open spotters by their place in the bar, left to right as they sit now |
 | `switcher` | shortcut | `"option+space"` | Opens the quick switcher |
 | `quiet_hours` | `"HH:MM-HH:MM"` | none | During these hours alerts only tint. May wrap past midnight |
 | `theme` | app theme | `"native"` | The Spotter window, switcher and popover chrome: `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Never the menu bar |

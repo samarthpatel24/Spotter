@@ -2,7 +2,7 @@ import Carbon.HIToolbox
 import SpotterCore
 
 /// Global shortcuts through Carbon's RegisterEventHotKey (no Accessibility permission needed): the switcher, ⌥1–⌥9 by
-/// bar order, and each spotter's own `hotkey`. A shortcut already taken by an earlier entry is skipped.
+/// place in the bar (left to right, as it is now), and each spotter's own `hotkey`. A shortcut already taken by an earlier entry is skipped.
 @MainActor final class Keys {
     /// "switcher" or a spotter id.
     var onKey: ((String) -> Void)?

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- ⌥1 to ⌥9 follow where your items sit in the bar, so they still match after you ⌘-drag one; before, they kept the order of `settings.json`.
 - An online page in a `page` block loads with its scripts off, as clips always did, and a link you click in it opens in your browser. Pages on this Mac stay live.
 - Editing a script that a command names by a relative path (`python3 x.py`) now asks for your OK again, as an absolute path always did.
 - A command source that starts something in the background (a server, a watcher) no longer stops updating: Spotter reads its output until the command itself exits.
