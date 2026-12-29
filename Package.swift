@@ -23,5 +23,7 @@ let package = Package(
         // the menu bar app; tools/build-app.sh wraps it into Spotter.app
         .executableTarget(name: "SpotterApp", dependencies: ["SpotterCore"]),
         .testTarget(name: "SpotterCoreTests", dependencies: ["SpotterCore"], resources: [.copy("Fixtures")], swiftSettings: testSettings),
+        // the app's engine end to end: files in, bar items and alerts out (the executable target, imported for testing)
+        .testTarget(name: "SpotterAppTests", dependencies: ["SpotterApp", "SpotterCore"], swiftSettings: testSettings),
     ]
 )

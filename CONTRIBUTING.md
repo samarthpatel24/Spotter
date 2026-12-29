@@ -11,6 +11,7 @@ Spotter is a Swift package that builds with Apple's Command Line Tools alone (Xc
 | `Sources/SpotterCore` | Everything that isn't UI: the JSON type, spotter files and checking, sources, `=` expressions (JavaScriptCore), alerts, jobs, agent hooks, ports, updates. No AppKit or SwiftUI |
 | `Sources/SpotterApp` | The menu bar app: the engine, bar items, popovers, quick switcher, the Spotter window (New spotter, each spotter's form and file, Settings) |
 | `Sources/spotter` | The `spotter` command: `run`, `jobs`, `stop`, `task`, `check`, `setup`, `hook`, `mcp` |
+| `Tests/SpotterAppTests` | The app's engine end to end: a spotter file and its data go in, bar items and alerts come out |
 | `Tests/SpotterCoreTests` | Swift Testing tests; `Fixtures/` holds the templates (the app's `Templates.swift` and the site's templates page are checked against them) |
 | `tools/build-app.sh` | Wraps the app into `Spotter.app` (ad-hoc signed) and installs it in `~/Applications` |
 | `claude-plugin/` | The Claude Code plugin; `.claude-plugin/marketplace.json` lets `/plugin` install it from this repo |
