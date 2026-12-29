@@ -9,15 +9,35 @@
   <img src="https://img.shields.io/badge/license-MIT-555" alt="MIT licence">
 </p>
 
-<p align="center"><b>Quiet until it matters.</b> Spotter pins anything you watch to the Mac menu bar: a build, a server, a status page, a training run, your coding agents. It stays quiet until something crosses a line you set, then the item hops, tints and says one word.</p>
+<p align="center"><b>Quiet until it matters.</b> Tell your coding agent what to watch, and Spotter puts it in your Mac menu bar: a training run, a build, a server, a status page. When something crosses a line you set, the item hops, changes colour and says one word.</p>
 
-<p align="center">Each item is a <b>spotter</b>, one small JSON file. Edit it in the app, in any editor, or ask your coding agent to. The bar updates within a second.</p>
+<p align="center">Each item is a <b>spotter</b>: one small JSON file that you or your agent can write. Save it and the bar updates within a second.</p>
 
 <p align="center"><a href="https://spotter.sammatrix.in">Website</a> · <a href="docs/spotter-files.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
+## Ask for one
+
+In Claude Code, with the plugin installed:
+
+*"Watch my training run in the menu bar. Show progress and the best score, and tell me if it stalls."*
+
+Claude looks at your data, writes the file and checks it. If the file runs a command, Spotter asks you before running it.
+
+To install the plugin, run these two in Claude Code:
+
+```
+/plugin marketplace add samarthpatel24/Spotter
+```
+
+```
+/plugin install spotter@spotter
+```
+
+Using another agent? See [Coding agents](#coding-agents).
+
 ## Install
 
-With Homebrew. It builds Spotter on your Mac with Apple's free Command Line Tools (`xcode-select --install`); no Xcode and no paid account. Needs macOS 26.
+With Homebrew. It builds Spotter on your Mac with Apple's free Command Line Tools (`xcode-select --install`); no Xcode and no paid account. Needs macOS 26. It builds on your Mac because the app isn't notarized by Apple yet.
 
 ```
 brew install samarthpatel24/spotter/spotter && ln -sf "$(brew --prefix)/opt/spotter/Spotter.app" ~/Applications/Spotter.app && open ~/Applications/Spotter.app
@@ -29,7 +49,7 @@ Or from the source:
 git clone https://github.com/samarthpatel24/Spotter.git && cd Spotter && tools/build-app.sh && open ~/Applications/Spotter.app
 ```
 
-Both give you the app and the `spotter` command (`run`, `jobs`, `task`, `setup`, `mcp`). Add a spotter from **New spotter** in the app, from the [templates](https://spotter.sammatrix.in/templates), or ask your coding agent. Spotter checks GitHub once a day for a new version and says so in its menu (Settings → General to turn it off).
+Both give you the app and the `spotter` command (`run`, `jobs`, `task`, `setup`, `mcp`). Add a spotter from **New Spotter** in the app, from the [templates](https://spotter.sammatrix.in/templates), or ask your coding agent. Spotter checks GitHub once a day for a new version and says so in its menu (Settings → General to turn it off).
 
 ## A spotter is one file
 
@@ -59,7 +79,7 @@ One hook per agent. `spotter setup claude-code` (or `codex`, `gemini-cli`, `curs
 
 Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-agents).
 
-**The Claude Code plugin:** run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. Its skill lets Claude write and check spotter files for you ("watch my API's latency in the menu bar"), report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in Spotter, the same as `spotter setup claude-code` (use one or the other). Other agents: `spotter guide` prints the same guide (add *"Before writing or changing a spotter file, run `spotter guide` and follow it."* to `AGENTS.md` or `GEMINI.md`), and `spotter mcp` offers it as a `guide` tool. See [Agents writing spotters](docs/spotter-files.md#agents-writing-spotters).
+**The Claude Code plugin** (two commands, under [Ask for one](#ask-for-one)): its skill lets Claude write and check spotter files for you, report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in Spotter, the same as `spotter setup claude-code` (use one or the other). Other agents: `spotter guide` prints the same guide (add *"Before writing or changing a spotter file, run `spotter guide` and follow it."* to `AGENTS.md` or `GEMINI.md`), and `spotter mcp` offers it as a `guide` tool. See [Agents writing spotters](docs/spotter-files.md#agents-writing-spotters).
 
 ## Uninstall
 

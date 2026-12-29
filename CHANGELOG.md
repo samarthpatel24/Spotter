@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The pictures on the site and in the docs are drawn by the app itself, and the docs no longer describe fields and settings it doesn't use.
 - Coding agents learn exactly how to write a spotter: `spotter guide` prints every field, source, value, block type, alert and icon with recipes and rules, for any agent with a shell; `spotter mcp` offers it as a `guide` tool; the Claude Code skill carries the same text.
 - Spotter writes a few lines to the Mac's log when a source starts failing or comes back, a file won't load, an approval is asked for or given, or an alert fires: `log stream --predicate 'subsystem == "dev.spotter.Spotter"'`.
 - Tables with `=` expressions over a big source stay quick: the data is handed to the expressions once per reading instead of once per cell (600 cells over a 670 KB reply went from 15 s to under 0.1 s).
@@ -22,10 +23,10 @@
 First version: the Mac app, the `spotter` command and the Claude Code plugin.
 
 - Menu bar items for every spotter file, with popovers, the quick switcher (`⌥Space`), `⌥1`–`⌥9` (off at first) and per-spotter shortcuts.
-- The Spotter window: welcome, New spotter set up before anything reaches the bar, and Settings (general, appearance, spotters, shortcuts, notifications, accounts, advanced, about).
+- The Spotter window: New Spotter, set up before anything reaches the bar, and Settings (general, shortcuts, notifications, advanced).
 - Blocks: value, progress, chart, table, log, sessions, clip, page, links, timer, counter, checklist. Drag to reorder.
 - Alerts per spotter: above, below, is, changes, offline, needs you; quiet hours; banners on request.
-- Eight app themes and nine per-spotter looks; a menu bar icon per spotter (or none).
+- Nine per-spotter looks; a menu bar icon per spotter (or none).
 - Clipping parts of local pages (live) and online pages (scripts off).
 - Ports template: every dev server listening on this Mac right now, with the job or agent that started it and Open and Stop buttons (Stop asks first).
 - A daily check for a new version on GitHub (Settings → General to turn it off); the menu says when one is out.
