@@ -120,6 +120,15 @@ import Testing
         await #expect(throws: SpotterStore.Failure.self) { try await Local.run(["/no/such/thing"]) }
     }
 
+    @Test func aChildLeftRunningInTheBackgroundDoesntHoldTheRun() async throws {
+        let tmp = FileManager.default.temporaryDirectory.appending(path: "spotter-bg-\(UUID().uuidString)")
+        let sh = try script(#"sleep 30 & echo '{"ok":1}'"#, in: tmp)  // the sleep keeps the output pipe open
+        let start = Date()
+        let out = try await Local.run([sh])
+        #expect(out["ok"]?.number == 1)
+        #expect(Date().timeIntervalSince(start) < 5)  // not the sleep's 30 s, nor the 20 s time-out
+    }
+
     @Test func foldersReadAsAListOfTheirJSONFiles() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "spotter-folder-\(UUID().uuidString)")
         try put(#"{"name":"b","status":"running"}"#, dir.appending(path: "b.json"))

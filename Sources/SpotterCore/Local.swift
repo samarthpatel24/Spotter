@@ -158,9 +158,19 @@ public enum Local {
                 let term = DispatchWorkItem { kill(pid, SIGTERM) }, stop = DispatchWorkItem { kill(pid, SIGKILL) }
                 DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: term)
                 DispatchQueue.global().asyncAfter(deadline: .now() + timeout + 2, execute: stop)
-                var data = Data(), over = false
-                while let chunk = try? out.fileHandleForReading.read(upToCount: 65536), !chunk.isEmpty {
-                    if data.count + chunk.count > maxBytes { if !over { over = true; kill(pid, SIGTERM) } } else { data.append(chunk) }
+                // read until the command itself exits, then take what it left in the pipe: a child it started in the
+                // background (a server, `sleep 1000 &`) inherits the pipe and would otherwise hold the run open for good
+                var data = Data(), over = false, buf = [UInt8](repeating: 0, count: 65536)
+                let fd = out.fileHandleForReading.fileDescriptor
+                while true {
+                    var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+                    if poll(&pfd, 1, 100) > 0 {
+                        let n = Darwin.read(fd, &buf, buf.count)
+                        if n <= 0 { break }  // every writer closed it
+                        if data.count + n > maxBytes { if !over { over = true; kill(pid, SIGTERM) } } else { data.append(contentsOf: buf[..<n]) }
+                        if !over || p.isRunning { continue }
+                    }
+                    if !p.isRunning { break }
                 }
                 p.waitUntilExit()
                 term.cancel(); stop.cancel()
