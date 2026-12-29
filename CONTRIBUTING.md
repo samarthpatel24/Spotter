@@ -46,10 +46,16 @@ Run before every commit:
 
 ```
 swift test                    # the core
-node tools/check-pages.mjs    # syntax of every site script, and the site's ?v= stamps
+node tools/check-pages.mjs    # site scripts and ?v= stamps, the plugin's manifests and skill front matter
 node tools/build-site.mjs     # after editing docs, the changelog, or site CSS/JS
 claude plugin validate .      # the plugin and marketplace, if you touched them
 ```
+
+## Releasing
+
+Changes go under `## Unreleased` at the top of `CHANGELOG.md` (start that section again after a release).
+`tools/release.sh 0.2.0` sets the version, dates the changelog, runs the checks, zips the app, commits and tags; it
+prints the push, GitHub release and Homebrew tap steps for you to run.
 
 ## Code rules
 
