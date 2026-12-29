@@ -60,8 +60,8 @@ func spotterFile(_ sources: String) -> String { #"{"name":"T","sources":{\#(sour
         try await Task.sleep(for: .milliseconds(300))  // paused: nothing more starts
         #expect(await web.count("http://t/ok") == ok)
         r.resume()
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(await web.count("http://t/ok?c") == 2)  // wake runs everything at once
+        for _ in 0..<40 where await web.count("http://t/ok?c") < 2 { try await Task.sleep(for: .milliseconds(50)) }  // until it runs, not a fixed time
+        #expect(await web.count("http://t/ok?c") == 2)  // wake runs everything at once, though its 10 s isn't up
         r.pause()
     }
 

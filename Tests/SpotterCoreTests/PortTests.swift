@@ -21,7 +21,8 @@ struct PortTests {
         let here = Ports.cwd(getpid())
         JSON.object([("agent", .string("codex")), ("project", .string("web")), ("folder", .string(here)), ("status", .string("working"))])
             .savePrivately(to: agents.appending(path: "codex-1.json"))
-        let row = { Ports.list(jobs: jobs, agents: agents).array?.first { $0["port"]?.number == port } }
+        // this process's row: a child another test starts meanwhile can inherit the socket and list the same port
+        let row = { Ports.list(jobs: jobs, agents: agents).array?.first { $0["port"]?.number == port && $0["pid"]?.number == Double(getpid()) } }
 
         let r = try #require(row())
         #expect(r["pid"]?.number == Double(getpid()) && r["url"]?.string == "http://localhost:\(Int(port))")
