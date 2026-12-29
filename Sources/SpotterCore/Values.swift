@@ -132,6 +132,7 @@ public final class Evaluator {
                 context.exception = nil
                 return nil
             }
+            if compiled.count >= 512 { compiled = [:] }  // typing in the form compiles every half-typed version
             compiled[code] = f
             fn = f
         }
