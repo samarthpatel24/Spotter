@@ -56,8 +56,9 @@ latency in the bar, and says "Slow" once it has stayed over 800 ms for two minut
 }
 ```
 
-> **Tip:** Tell your coding agent once, in `CLAUDE.md` or `AGENTS.md`: *"Spotter shows things in my menu bar. To add one,
-> write a JSON file to `~/.config/spotter/spotters/` in the format at spotter.sammatrix.in/docs."*
+> **Tip:** Your coding agent can write spotters for you. Tell it once, in `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`:
+> *"Spotter shows things in my menu bar. Before writing or changing a spotter file, run `spotter guide` and follow it."*
+> See [Agents writing spotters](#agents-writing-spotters).
 
 ## The file
 
@@ -643,6 +644,20 @@ banner when one fails or stalls: [tasks.json](../Tests/SpotterCoreTests/Fixtures
 
 See every coding agent session in the bar, and answer its permission requests from there.
 
+### Agents writing spotters
+
+One guide tells an agent everything it needs to write a spotter: the steps (look at the real data, write the smallest
+file, `spotter check` it), every field, source, value, block type, alert and icon, ready recipes, and the rules (tokens
+only through `secrets.json`, never overwrite a file unread). Three ways in, the same text:
+
+| Agent | How it gets the guide |
+|---|---|
+| Claude Code | The plugin's skill (`/plugin install spotter@spotter`) loads it when you ask for something in the menu bar |
+| Any agent with a shell (Codex, Gemini CLI, Cursor, Copilot CLI, OpenCode…) | `spotter guide`. Add one line to `AGENTS.md` or `GEMINI.md`: *"Before writing or changing a spotter file, run `spotter guide` and follow it."* |
+| Any agent with MCP | The `guide` tool of `spotter mcp` |
+
+`spotter guide --skill` prints it as a `SKILL.md`, for agents that load skills from a folder.
+
 ![The Claude Code popover: sessions that need you, with Deny and Allow, and sessions at work.](../site/media/looks/system-claude.webp)
 
 **Set up:** `spotter setup AGENT` (for example `spotter setup claude-code`) adds the hooks to that agent's config file. It
@@ -706,9 +721,10 @@ it as `~/.local/bin/spotter`. Run `spotter help` for this list.
 | `spotter stop ID` | Stops a job and everything it started |
 | `spotter task NAME [--of TOTAL]` | Starts a task and prints its id. See [Tasks](#tasks) |
 | `spotter task ID STEPS\|done\|failed [NOTE]` | Moves a task on (how many steps are done), or ends it |
+| `spotter guide [--skill]` | How to write a spotter file, for a coding agent. See [Agents writing spotters](#agents-writing-spotters) |
 | `spotter check FILE` | Checks a spotter file: prints `ok`, or what is wrong and exits 1 |
 | `spotter setup AGENT [remove]` | Adds `spotter hook AGENT` to that agent's hook config, or takes it out. Shows the change and asks first; keeps a backup |
-| `spotter mcp` | A read-only MCP server: `list`, `get` and `check` spotter files, and `state` (what the menu bar shows, statuses only). Add it with `claude mcp add spotter -- spotter mcp` |
+| `spotter mcp` | A read-only MCP server: `guide`, `list`, `get` and `check` spotter files, and `state` (what the menu bar shows, statuses only). Add it with `claude mcp add spotter -- spotter mcp` |
 | `spotter hook AGENT [EVENT]` | For an agent's hook config: reads one hook event on stdin and keeps the session in `~/.config/spotter/agents`. AGENT is `claude-code`, `codex`, `gemini-cli`, `cursor` or `copilot-cli`. EVENT only for `copilot-cli`. It never gets in the agent's way: no output and exit 0 unless it has an answer to give |
 
 ```

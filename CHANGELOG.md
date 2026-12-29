@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Coding agents learn exactly how to write a spotter: `spotter guide` prints every field, source, value, block type, alert and icon with recipes and rules, for any agent with a shell; `spotter mcp` offers it as a `guide` tool; the Claude Code skill carries the same text.
 - Spotter writes a few lines to the Mac's log when a source starts failing or comes back, a file won't load, an approval is asked for or given, or an alert fires: `log stream --predicate 'subsystem == "dev.spotter.Spotter"'`.
 - Tables with `=` expressions over a big source stay quick: the data is handed to the expressions once per reading instead of once per cell (600 cells over a 670 KB reply went from 15 s to under 0.1 s).
 - ⌥1 to ⌥9 follow where your items sit in the bar, so they still match after you ⌘-drag one; before, they kept the order of `settings.json`.

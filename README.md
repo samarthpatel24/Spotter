@@ -59,7 +59,7 @@ One hook per agent. `spotter setup claude-code` (or `codex`, `gemini-cli`, `curs
 
 Setup for each agent is in [docs/spotter-files.md](docs/spotter-files.md#coding-agents).
 
-**The Claude Code plugin:** run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. Its skill lets Claude write and check spotter files for you ("watch my API's latency in the menu bar"), report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in Spotter, the same as `spotter setup claude-code` (use one or the other). Other agents: paste the snippet from [Tasks](docs/spotter-files.md#tasks) into `AGENTS.md`.
+**The Claude Code plugin:** run `/plugin marketplace add samarthpatel24/Spotter`, then `/plugin install spotter@spotter`. Its skill lets Claude write and check spotter files for you ("watch my API's latency in the menu bar"), report long tasks with `spotter task`, and start dev servers with `spotter run`. Its hooks show Claude Code sessions in Spotter, the same as `spotter setup claude-code` (use one or the other). Other agents: `spotter guide` prints the same guide (add *"Before writing or changing a spotter file, run `spotter guide` and follow it."* to `AGENTS.md` or `GEMINI.md`), and `spotter mcp` offers it as a `guide` tool. See [Agents writing spotters](docs/spotter-files.md#agents-writing-spotters).
 
 ## Uninstall
 

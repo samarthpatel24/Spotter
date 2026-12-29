@@ -20,6 +20,9 @@ Spotter, from the command line.
       Start reporting long work; prints the task's id. Shows in the Tasks spotter.
   spotter task ID STEPS|done|failed [NOTE]
       Move it on (how many steps are done), or end it. NOTE says what is happening.
+  spotter guide [--skill]
+      How to write a spotter file, for a coding agent: every field, block type, alert and icon, with
+      recipes. Agents without the Claude Code plugin can read it here. --skill prints it as a SKILL.md.
   spotter check FILE
       Check a spotter file before saving it: prints "ok", or what is wrong (and exits 1).
   spotter setup AGENT [remove]
@@ -93,6 +96,8 @@ case "task":
         guard args.count == 1 else { fail("no task \"\(first)\"; to start one: spotter task \"NAME\" [--of TOTAL]") }
         do { print(try Tasks.start(first, of: total)) } catch { fail("\(error)") }
     }
+case "guide":
+    print(args.contains("--skill") ? Guide.skill : Guide.text, terminator: "")
 case "check":
     guard args.count == 2 else { fail("say which file: spotter check FILE") }
     guard let d = FileManager.default.contents(atPath: args[1]) else { fail("can't read \(args[1])") }

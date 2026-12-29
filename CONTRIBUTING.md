@@ -60,6 +60,8 @@ prints the push, GitHub release and Homebrew tap steps for you to run.
 ## Code rules
 
 - It must build with the Command Line Tools only: no `@State` (use `@ViewState` for a view's own small state, `@Observable` models for the rest) and no `#Preview` in the app target. See [docs/native.md](docs/native.md).
+- The agent guide (`Sources/SpotterCore/Guide.swift`) is how agents learn the file format: change it with the format,
+  then `swift run spotter guide --skill > claude-plugin/skills/spotter/SKILL.md` (a test checks they match).
 - Anything a spotter file names is untrusted: commands, files outside Spotter's folder and secrets sent to a host all wait for the user's OK.
 - Online pages, in clips and `page` blocks, load with scripts off; keep it that way.
 - Commit messages say what changed and why, in plain words.

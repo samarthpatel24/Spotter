@@ -7,6 +7,7 @@ import Foundation
     static let version = "2025-06-18"
 
     static let tools: JSON = .array([
+        tool("guide", "How to write a spotter file: every field, source, value, block type, alert and icon, with recipes and rules. Read it before writing or changing one.", [:]),
         tool("list", "Your spotters: id, name, and the problem if a file is broken.", [:]),
         tool("get", "One spotter file as written.", ["id": "The spotter's id (its file name without .json)."], required: ["id"]),
         tool("check", "Check spotter file text before writing it: \"ok\" or what is wrong.", ["text": "The whole file, as JSON text."], required: ["text"]),
@@ -29,7 +30,8 @@ import Foundation
         case "initialize":
             return reply(id, result: .object([("protocolVersion", .string(m["params"]?["protocolVersion"]?.string ?? version)),
                                               ("capabilities", .object([("tools", .object([]))])),
-                                              ("serverInfo", .object([("name", .string("spotter")), ("version", .string("0.1"))]))]))
+                                              ("serverInfo", .object([("name", .string("spotter")), ("version", .string(Updates.current))])),
+                                              ("instructions", .string("Spotter shows JSON files in ~/.config/spotter/spotters/ as Mac menu bar items. Call guide before writing or changing one, check the text before saving it, and write the file yourself; this server only reads."))]))
         case "ping": return reply(id, result: .object([]))
         case "tools/list": return reply(id, result: .object([("tools", tools)]))
         case "tools/call":
@@ -43,6 +45,8 @@ import Foundation
     static func call(_ name: String, _ args: JSON?, store: SpotterStore) -> (String, Bool) {
         store.reload()
         switch name {
+        case "guide":
+            return (Guide.text, false)
         case "list":
             let rows: [JSON] = store.spotters.map { s in
                 .object([("id", .string(s.id)), ("name", .string(s.name))] + (store.errors[s.id].map { [("problem", JSON.string($0))] } ?? []))

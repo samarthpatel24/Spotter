@@ -16,7 +16,7 @@ import Testing
         let hello = try send(store, #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#)
         #expect(hello?["result"]?["serverInfo"]?["name"]?.string == "spotter" && hello?["id"] == .number(1))
         #expect(MCP.handle(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, store: store) == nil)
-        #expect(try send(store, #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)?["result"]?["tools"]?.array?.compactMap { $0["name"]?.string } == ["list", "get", "check", "state"])
+        #expect(try send(store, #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)?["result"]?["tools"]?.array?.compactMap { $0["name"]?.string } == ["guide", "list", "get", "check", "state"])
 
         let list = try #require(text(send(store, #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list","arguments":{}}}"#)))
         #expect(list.contains(#""id": "status""#) && list.contains(#""problem": "\"name\" must be text""#))

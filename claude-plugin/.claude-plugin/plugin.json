@@ -1,6 +1,6 @@
 {
   "name": "spotter",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Claude writes and checks Spotter menu bar items for you, reports long tasks with spotter task, and starts dev servers with spotter run. Its hooks show Claude Code sessions in Spotter, with Allow and Deny from the menu bar (prompts, replies and tool output are never kept); never edits your settings.",
   "author": {
     "name": "Spotter"
