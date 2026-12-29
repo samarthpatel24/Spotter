@@ -104,6 +104,16 @@ import Testing
         r.pause()
     }
 
+    @Test func aScriptNamedByARelativePathIsPartOfTheApproval() throws {
+        // `python3 x.py` runs x.py from the folder commands run in, so its contents count, as an absolute path's do
+        let folder = FileManager.default.temporaryDirectory.appending(path: "spotter-rel-\(UUID().uuidString)")
+        try put("print(1)\n", folder.appending(path: "x.py"))
+        let before = Local.approvalKey(["python3", "x.py"], in: folder.path)
+        try put("print(2)\n", folder.appending(path: "x.py"))
+        #expect(Local.approvalKey(["python3", "x.py"], in: folder.path) != before)
+        #expect(Local.approvalKey(["python3", "-u"], in: folder.path) == Local.approvalKey(["python3", "-u"], in: folder.path))
+    }
+
     @Test func commandsRunWithoutAShellOrSpottersEnvironment() async throws {
         setenv("SPOTTER_TEST_SECRET", "hunter2", 1)
         let tmp = FileManager.default.temporaryDirectory.appending(path: "spotter-cmd-\(UUID().uuidString)")

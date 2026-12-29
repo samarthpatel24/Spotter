@@ -117,15 +117,19 @@ public enum Local {
         return out
     }()
 
+    /// Where commands run: the home folder, so `python3 x.py` runs ~/x.py.
+    public static let folder = NSHomeDirectory()
+
     /// What the user approves: the exact arguments plus the contents of every file they name (the script itself,
-    /// `python3 ~/x.py`'s x.py…), so editing a script asks again.
-    public static func approvalKey(_ argv: [String]) -> String {
+    /// `python3 ~/x.py`'s x.py, or `python3 x.py`'s, read from the folder commands run in), so editing a script asks again.
+    public static func approvalKey(_ argv: [String], in folder: String = folder) -> String {
         var h = SHA256()
         let full = [executable(argv[0]) ?? argv[0]] + argv.dropFirst().map(expand)
         for a in full {
             h.update(data: Data(a.utf8)); h.update(data: Data([0]))
             var isDir: ObjCBool = false
-            if a.hasPrefix("/"), FileManager.default.fileExists(atPath: a, isDirectory: &isDir), !isDir.boolValue,
+            let a = a.hasPrefix("/") ? a : folder + "/" + a
+            if FileManager.default.fileExists(atPath: a, isDirectory: &isDir), !isDir.boolValue,
                let attrs = try? FileManager.default.attributesOfItem(atPath: a), (attrs[.size] as? Int ?? 0) <= 16 * maxBytes,
                let d = FileManager.default.contents(atPath: a) {
                 h.update(data: d)
@@ -148,7 +152,7 @@ public enum Local {
                 p.executableURL = URL(fileURLWithPath: exe)
                 p.arguments = argv.dropFirst().map(expand)
                 p.environment = env
-                p.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
+                p.currentDirectoryURL = URL(fileURLWithPath: folder)
                 p.standardInput = FileHandle.nullDevice
                 p.standardOutput = out
                 p.standardError = errFile ?? FileHandle.nullDevice

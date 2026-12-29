@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Editing a script that a command names by a relative path (`python3 x.py`) now asks for your OK again, as an absolute path always did.
 - A command source that starts something in the background (a server, a watcher) no longer stops updating: Spotter reads its output until the command itself exits.
 - A new icon picker in New Spotter and each spotter's form: every icon in a grid, grouped by meaning (status, data, work, things, people and messages, controls), with a search. It replaces a menu of 56 names that ran off the screen.
 - Turn a spotter off without deleting it: untick it in Spotter's menu, **Turn Off** in its right-click menu, the switch in the window, or `"off": true` in its file. Off, it leaves the bar and its sources and alerts stop; on again, it comes back in its place.
