@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An online page in a `page` block loads with its scripts off, as clips always did, and a link you click in it opens in your browser. Pages on this Mac stay live.
 - Editing a script that a command names by a relative path (`python3 x.py`) now asks for your OK again, as an absolute path always did.
 - A command source that starts something in the background (a server, a watcher) no longer stops updating: Spotter reads its output until the command itself exits.
 - A new icon picker in New Spotter and each spotter's form: every icon in a grid, grouped by meaning (status, data, work, things, people and messages, controls), with a search. It replaces a menu of 56 names that ran off the screen.

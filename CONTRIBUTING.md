@@ -49,5 +49,5 @@ claude plugin validate .      # the plugin and marketplace, if you touched them
 
 - It must build with the Command Line Tools only: no `@State` (use `@Observable` models) and no `#Preview` in the app target. See [docs/native.md](docs/native.md).
 - Anything a spotter file names is untrusted: commands, files outside Spotter's folder and secrets sent to a host all wait for the user's OK.
-- Online pages in clips load with scripts off; keep it that way.
+- Online pages, in clips and `page` blocks, load with scripts off; keep it that way.
 - Commit messages say what changed and why, in plain words.

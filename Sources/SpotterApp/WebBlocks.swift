@@ -8,7 +8,7 @@ func webURL(_ s: String?) -> URL? {
     return u
 }
 
-/// A web view that keeps nothing (no cookies or storage left behind) and opens links in the browser.
+/// A web view that keeps nothing: no cookies or storage left behind.
 @MainActor func quietWebView(width: CGFloat, scripts: Bool, setup: (WKWebViewConfiguration) -> Void = { _ in }) -> WKWebView {
     let c = WKWebViewConfiguration()
     setup(c)
@@ -61,13 +61,27 @@ struct PageBlock: View {
     }
 }
 
-/// Lays the page out at `layoutWidth` and scales it to fit the popover (or by `zoom`).
+/// Lays the page out at `layoutWidth` and scales it to fit the popover (or by `zoom`). Like a clip, only a page on
+/// this Mac runs its scripts; a link you click opens in the browser.
 struct LivePage: NSViewRepresentable {
     let url: URL, layoutWidth: Double, zoom: Double?
-    final class Loaded { var url: URL?; var pending: DispatchWorkItem? }
+    final class Loaded: NSObject, WKNavigationDelegate {
+        var url: URL?, pending: DispatchWorkItem?
+        // per navigation, so a new address or a local page that redirects online gets the right setting
+        func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, preferences: WKWebpagePreferences,
+                     decisionHandler: @escaping @MainActor (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
+            if a.navigationType == .linkActivated, let u = webURL(a.request.url?.absoluteString) {
+                NSWorkspace.shared.open(u)
+                return decisionHandler(.cancel, preferences)
+            }
+            preferences.allowsContentJavaScript = a.request.url.map(Local.onThisMac) ?? false
+            decisionHandler(.allow, preferences)
+        }
+    }
     func makeCoordinator() -> Loaded { Loaded() }
     func makeNSView(context: Context) -> WKWebView {
-        let w = quietWebView(width: layoutWidth, scripts: true)
+        let w = quietWebView(width: layoutWidth, scripts: Local.onThisMac(url))
+        w.navigationDelegate = context.coordinator
         w.load(URLRequest(url: url))
         context.coordinator.url = url
         return w

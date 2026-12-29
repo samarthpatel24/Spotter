@@ -442,7 +442,7 @@ Each row may have: `project`, `branch`, `model`, `status` (`working`, `needs_you
 | `clip` | `width` | number | 1280 | The width the page is laid out at |
 | `clip` | `zoom` | number | fit | How much to scale the crop |
 | `clip` | `style` | object | none | How the part looks: `background` (`page`, `none` or `dark`), `colors` (`original`, `mono`, `accent` or `invert`), `corners` (8), `zoom` (1) and `padding` (0) |
-| `page` | `url` | URL | required | An `http://` or `https://` page |
+| `page` | `url` | URL | required | An `http://` or `https://` page, shown live. Like a clip, only a page on this Mac runs its scripts; a link you click opens in your browser |
 | `page` | `height` | number | 300 | Height in the popover, in points |
 | `page` | `width` | number | 408 | The width the page is laid out at |
 | `page` | `zoom` | number | fit | Scale |
