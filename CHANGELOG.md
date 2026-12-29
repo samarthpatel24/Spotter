@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tables with `=` expressions over a big source stay quick: the data is handed to the expressions once per reading instead of once per cell (600 cells over a 670 KB reply went from 15 s to under 0.1 s).
 - ⌥1 to ⌥9 follow where your items sit in the bar, so they still match after you ⌘-drag one; before, they kept the order of `settings.json`.
 - An online page in a `page` block loads with its scripts off, as clips always did, and a link you click in it opens in your browser. Pages on this Mac stay live.
 - Editing a script that a command names by a relative path (`python3 x.py`) now asks for your OK again, as an absolute path always did.

@@ -79,6 +79,14 @@ func fixtures() throws -> [(String, String)] {
         #expect(e.value(.string("= ({a: [1, true]})"), data: d)?.compact() == #"{"a":[1,true]}"#)
     }
 
+    @MainActor @Test func expressionsShareOneCopyOfTheDataButCantChangeItForOthers() {
+        let e = Evaluator(), data = JSON.object([("list", .array([.number(3), .number(1), .number(2)]))])
+        #expect(e.value(.string("= d.list.sort()"), data: data)?.compact() == "[1,2,3]")  // sorting in place still works
+        #expect(e.value(.string("= d.list[0]"), data: data) == .number(3))                // and left the next one's d alone
+        #expect(e.value(.string("= (d.extra = 1, d.extra)"), data: data) == .number(1))
+        #expect(e.value(.string("= d.extra"), data: data) == nil)
+    }
+
     @MainActor @Test func runawayExpressionsStop() {
         let e = Evaluator(), t = Date()
         #expect(e.value(.string("= (() => { while (true) {} })()"), data: nil) == nil)

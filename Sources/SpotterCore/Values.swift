@@ -75,6 +75,10 @@ public enum Tone: String, Sendable { case good, warn, bad, run, best, idle, live
 public final class Evaluator {
     private let context = JSContext()!
     private var compiled: [String: JSValue] = [:]
+    /// The last source data as a frozen JavaScript value: converting a big reply costs far more than running an
+    /// expression, and a table calls one per row and column, all with the same `d`.
+    private var lastData: (json: JSON, js: JSValue)?
+    private var deepFreeze: JSValue!
     static let timeLimit = 0.1
 
     public init() {
@@ -94,6 +98,18 @@ public final class Evaluator {
             }
             Object.freeze(globalThis)
             """)
+        deepFreeze = context.evaluateScript("""
+            (function f(o) { if (o && typeof o === "object" && !Object.isFrozen(o)) { Object.freeze(o); for (const k in o) f(o[k]) } return o })
+            """)
+    }
+
+    /// `d` for a call: converted once per new data and frozen, so one expression can't change it for the next.
+    private func js(_ data: JSON?) -> Any {
+        guard let data else { return NSNull() }
+        if let l = lastData, l.json == data { return l.js }
+        guard let v = deepFreeze.call(withArguments: [data.foundation]) else { return NSNull() }
+        lastData = (data, v)
+        return v
     }
 
     /// A value from a spotter file against the source data `d` and, in a table, the row `r`.
@@ -120,7 +136,11 @@ public final class Evaluator {
             fn = f
         }
         context.exception = nil
-        let result = fn.call(withArguments: [data?.foundation ?? NSNull(), row?.foundation ?? NSNull()])
+        var result = fn.call(withArguments: [js(data), row?.foundation ?? NSNull()])
+        if context.exception != nil, let data {  // one that changes d in place (d.list.sort()) gets a copy of its own
+            context.exception = nil
+            result = fn.call(withArguments: [data.foundation, row?.foundation ?? NSNull()])
+        }
         defer { context.exception = nil }
         guard context.exception == nil, let result, !result.isUndefined else { return nil }
         if result.isNull { return .null }

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Synchronization
 
 /// Sources on this Mac: `file://` JSON or JSONL files and `command`s that print JSON.
 /// A command, or a file outside Spotter's own folder, runs only after the user says OK in the app (see `Approvals`).
@@ -122,21 +123,33 @@ public enum Local {
 
     /// What the user approves: the exact arguments plus the contents of every file they name (the script itself,
     /// `python3 ~/x.py`'s x.py, or `python3 x.py`'s, read from the folder commands run in), so editing a script asks again.
+    /// Kept while those files keep their size and date: a source runs every few seconds and its script rarely changes.
     public static func approvalKey(_ argv: [String], in folder: String = folder) -> String {
-        var h = SHA256()
         let full = [executable(argv[0]) ?? argv[0]] + argv.dropFirst().map(expand)
-        for a in full {
-            h.update(data: Data(a.utf8)); h.update(data: Data([0]))
+        let files: [(arg: String, path: String?)] = full.map { a in
+            let p = a.hasPrefix("/") ? a : folder + "/" + a
             var isDir: ObjCBool = false
-            let a = a.hasPrefix("/") ? a : folder + "/" + a
-            if FileManager.default.fileExists(atPath: a, isDirectory: &isDir), !isDir.boolValue,
-               let attrs = try? FileManager.default.attributesOfItem(atPath: a), (attrs[.size] as? Int ?? 0) <= 16 * maxBytes,
-               let d = FileManager.default.contents(atPath: a) {
+            return (a, FileManager.default.fileExists(atPath: p, isDirectory: &isDir) && !isDir.boolValue ? p : nil)
+        }
+        let stamp = files.map { f in
+            let at = f.path.flatMap { try? FileManager.default.attributesOfItem(atPath: $0) }
+            return [f.arg, "\(at?[.size] ?? "")", "\((at?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"].joined(separator: "\u{0}")
+        }.joined(separator: "\u{1}")
+        if let k = keys.withLock({ $0[stamp] }) { return k }
+        var h = SHA256()
+        for f in files {
+            h.update(data: Data(f.arg.utf8)); h.update(data: Data([0]))
+            if let p = f.path, let attrs = try? FileManager.default.attributesOfItem(atPath: p), (attrs[.size] as? Int ?? 0) <= 16 * maxBytes,
+               let d = FileManager.default.contents(atPath: p) {
                 h.update(data: d)
             }
         }
-        return "run:" + h.finalize().map { String(format: "%02x", $0) }.joined()
+        let k = "run:" + h.finalize().map { String(format: "%02x", $0) }.joined()
+        keys.withLock { if $0.count > 256 { $0 = [:] }; $0[stamp] = k }
+        return k
     }
+    /// Approval keys by the arguments and their files' sizes and dates.
+    private static let keys = Mutex<[String: String]>([:])
 
     /// Runs a command (no shell) in the home folder and reads its output as JSON. Killed after 20 s; output capped at 1 MB.
     // ponytail: only the command itself is killed on time-out; a child it leaves running keeps its own course.
