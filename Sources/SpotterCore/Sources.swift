@@ -76,6 +76,7 @@ import Observation
     public func approve(_ key: String) {
         guard let r = pending.removeValue(forKey: key) else { return }
         approvals.allow(key)
+        log.notice("\(r.spotter, privacy: .public): allowed to \(r.what, privacy: .public)")
         refresh(r.spotter)
     }
 
@@ -208,6 +209,7 @@ import Observation
 
     private func needOK(_ key: String, _ id: String, _ what: String) throws {
         if approvals.allows(key) { return }
+        if pending[key] == nil { log.notice("\(id, privacy: .public): waiting for your OK to \(what, privacy: .public)") }
         pending[key] = Request(key: key, spotter: id, what: what)
         throw SpotterStore.Failure(message: "waiting for your OK to \(what)")
     }
@@ -217,10 +219,14 @@ import Observation
         guard g == gen[k.id, default: 0] else { return schedule() }  // the spotter's sources changed meanwhile
         var r = readings[k.id]?[k.key] ?? Reading()
         switch result {
-        case let .success(j): r = Reading(data: j, at: Date(), note: notes.removeValue(forKey: k))
+        case let .success(j):
+            if r.failures > 0 { log.info("\(k.id, privacy: .public).\(k.key, privacy: .public): back after \(r.failures) failed runs") }
+            r = Reading(data: j, at: Date(), note: notes.removeValue(forKey: k))
         case let .failure(e):
             r.failures += 1
             r.error = (e as? SpotterStore.Failure)?.message ?? (e as? JSON.ParseError).map { "the reply is not JSON: \($0.message)" } ?? e.localizedDescription
+            // the first failure only: a source that stays down backs off and would otherwise fill the log
+            if r.failures == 1, !(r.error ?? "").hasPrefix("waiting for your OK") { log.error("\(k.id, privacy: .public).\(k.key, privacy: .public): \(r.error ?? "", privacy: .public)") }
         }
         readings[k.id, default: [:]][k.key] = r
         due[k] = Date().addingTimeInterval(Self.delay(every: every(s), failures: r.failures))

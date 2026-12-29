@@ -58,7 +58,10 @@ import SpotterCore
         if next != shown { shown = next }
         saveSnapshot()
         onUpdate?()
-        fired.forEach { onFire?($0) }
+        for f in fired {
+            log.info("\(f.spotter, privacy: .public): alert \(f.rule) fired: \(f.say, privacy: .public)")
+            onFire?(f)
+        }
     }
 
     /// Each spotter's state, bar item and line, and the alerts that fire now.

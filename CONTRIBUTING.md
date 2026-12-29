@@ -35,6 +35,11 @@ App switches, all optional:
 | `SPOTTER_SHOTS=<folder>` | Save each bar item as `<id>.png` and each popover as `pop-<id>.png`: checks without Screen Recording permission |
 | `SPOTTER_OPEN=<id>` | Open that spotter's popover at launch (`switcher` for the quick switcher, `window:<id>` for its page in the window) |
 
+## Logs
+
+Spotter writes a few lines to the Mac's log (sources failing and recovering, files that won't load, approvals, alerts):
+`log stream --predicate 'subsystem == "dev.spotter.Spotter"'`, or Console.app.
+
 ## Checks
 
 Run before every commit:

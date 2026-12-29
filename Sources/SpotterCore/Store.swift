@@ -114,6 +114,7 @@ public struct Settings: Equatable, Sendable {
                 else if byId[id] == nil { ch.added.insert(id) }
                 byId[id] = s
             case let .failure(e):
+                if errors[id] != e.message { log.error("\(id, privacy: .public).json: \(e.message, privacy: .public)") }
                 errors[id] = e.message
                 if byId[id] == nil {
                     byId[id] = Spotter(id: id, raw: .object([("name", .string(id)), ("icon", .string("file")), ("blocks", .array([]))]))
