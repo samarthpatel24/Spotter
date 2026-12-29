@@ -14,6 +14,7 @@ Spotter is a Swift package that builds with Apple's Command Line Tools alone (Xc
 | `Tests/SpotterAppTests` | The app's engine end to end: a spotter file and its data go in, bar items and alerts come out |
 | `Tests/SpotterCoreTests` | Swift Testing tests; `Fixtures/` holds the templates (the app's `Templates.swift` and the site's templates page are checked against them) |
 | `tools/build-app.sh` | Wraps the app into `Spotter.app` (ad-hoc signed) and installs it in `~/Applications` |
+| `tools/capture-looks.sh` | Draws the popover pictures on the site, in the docs and in the README (`site/media/looks`) with the app's own views. Run it after changing how a popover, a block or a look is drawn |
 | `claude-plugin/` | The Claude Code plugin; `.claude-plugin/marketplace.json` lets `/plugin` install it from this repo |
 | `site/` | The website. `tools/build-site.mjs` builds its docs and changelog pages from the markdown |
 

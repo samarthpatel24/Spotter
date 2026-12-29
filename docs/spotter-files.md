@@ -5,7 +5,8 @@ settings, background jobs, coding agent hooks and the command line.
 
 ## Overview
 
-Spotter pins anything you watch to the Mac menu bar and stays quiet until it matters.
+Tell your coding agent what to watch, or set it up yourself. Spotter puts it in the Mac menu bar and stays quiet until
+it matters.
 
 ![The CI popover in the System look: a build time figure, a table of stages and a list of recent builds.](../site/media/looks/system-ci.webp)
 
@@ -30,12 +31,15 @@ Spotter started.
 
 ## Quick start
 
-Your first spotter, in the app or by hand.
+Your first spotter: ask your agent, or make it in the app or by hand.
 
-**In the app.** Click the Spotter icon in the bar (or open the Spotter window) and press **New spotter**. Pick a start
-such as **Monitor**, give it a name, an icon and a URL, press **Check** to see the fields the URL returns, pick what to
-show, then **Add to menu bar**. Click the new item to open it; **Edit** adds blocks, alerts, a look, a bar icon and a
-shortcut, and **File** shows the JSON.
+> **Tip:** Your coding agent can write spotters for you. Tell it once, in `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`:
+> *"Spotter shows things in my menu bar. Before writing or changing a spotter file, run `spotter guide` and follow it."*
+> See [Agents writing spotters](#agents-writing-spotters).
+
+**In the app.** Click the Spotter icon in the bar (or open the Spotter window) and press **New Spotter**. Paste a URL,
+press **Check**, tick what to show, set a name and icon, then **Add to Menu Bar**. Click the new item to open it. In the
+Spotter window, **Edit** adds blocks, alerts, a look, a bar icon and a shortcut, and **File** shows the JSON.
 
 **By hand.** Save this as `~/.config/spotter/spotters/api.json`. It checks a health URL every 30 seconds, shows the
 latency in the bar, and says "Slow" once it has stayed over 800 ms for two minutes:
@@ -48,7 +52,7 @@ latency in the bar, and says "Slow" once it has stayed over 800 ms for two minut
   "bar": { "blocks": ["latency"] },
   "blocks": [
     { "id": "latency", "type": "value", "title": "Latency", "value": "latency_ms", "unit": "ms",
-      "history": "recent_ms", "better": "lower" }
+      "better": "lower" }
   ],
   "alerts": [
     { "when": "latency_ms", "above": 800, "for": "2m", "say": "Slow" }
@@ -56,9 +60,7 @@ latency in the bar, and says "Slow" once it has stayed over 800 ms for two minut
 }
 ```
 
-> **Tip:** Your coding agent can write spotters for you. Tell it once, in `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`:
-> *"Spotter shows things in my menu bar. Before writing or changing a spotter file, run `spotter guide` and follow it."*
-> See [Agents writing spotters](#agents-writing-spotters).
+`latency_ms` and the other names are fields your API returns. Spotter reads them; it doesn't time the request itself.
 
 ## The file
 
@@ -283,7 +285,7 @@ missing reads as nothing, and a block shows "—" or a short "No value yet" note
 ## settings.json
 
 App-wide settings, in `settings.json` next to the spotters folder (`~/.config/spotter/settings.json`). The Settings
-tabs in the Spotter window write all of these; you can also edit the file.
+tabs in the Spotter window write all of these except `order`, which you set in the file.
 
 ```json
 {
@@ -291,7 +293,6 @@ tabs in the Spotter window write all of these; you can also edit the file.
   "switcher": "option+space",
   "slots": true,
   "quiet_hours": "22:00-07:00",
-  "theme": "native",
   "every": "5s",
   "show_icon": true
 }
@@ -303,7 +304,6 @@ tabs in the Spotter window write all of these; you can also edit the file.
 | `slots` | true or false | `false` | `⌥1` to `⌥9` open spotters by their place in the bar, left to right as they sit now |
 | `switcher` | shortcut | `"option+space"` | Opens the quick switcher |
 | `quiet_hours` | `"HH:MM-HH:MM"` | none | During these hours alerts only tint. May wrap past midnight |
-| `theme` | app theme | `"native"` | The Spotter window, switcher and popover chrome: `native`, `instrument`, `editorial`, `glass`, `terminal`, `swiss`, `soft`, `quiet`. Never the menu bar |
 | `every` | duration | `"5s"` | How often a source without its own `every` is checked |
 | `show_icon` | true or false | `true` | Whether the Spotter icon itself shows in the bar |
 | `check_updates` | true or false | `true` | Once a day, ask GitHub's public API whether a newer Spotter is out. Nothing about you is sent |
@@ -337,7 +337,7 @@ What a popover can show. Every block has an `id` and a `type`; the rest depends 
 ### value
 
 One figure. With a `history` it is coloured as best, better, worse or failing against its own past, and shows the best
-so far; with a `baseline` it shows the change.
+so far; with a `baseline` it shows the change. Past figures come from the source: Spotter doesn't record them.
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
@@ -361,6 +361,8 @@ so far; with a `baseline` it shows the change.
 | `ticks` | value (list) | none | Marks along the bar, in the same units as `total` |
 
 ### chart
+
+A line through a list of figures. The list comes from the source: Spotter doesn't record past values.
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
@@ -392,7 +394,7 @@ so far; with a `baseline` it shows the change.
 | Action field | Type | What it does |
 |---|---|---|
 | `label` | text | The button's words |
-| `call` | text | What to send. Today this answers agent requests (`allow`, `deny`) on an `app://claude` source |
+| `call` | text | `allow` or `deny`: answers a coding agent's request. Shows only on a row whose `rid` is a request still waiting, as in the files `spotter hook` writes |
 | `run` | text or list | A command to run on this Mac when pressed, like a source's `command`. Use `call` or `run`, not both |
 | `open` | value | A web address to open in your browser when pressed, read from the row, like `"url"` |
 | `stop` | value | On an `app://ports` row: the `pid` to stop. Spotter asks you first, then asks the process to quit (as Ctrl-C would), and only if it still listens on that row's port |
@@ -430,9 +432,18 @@ Coding agent sessions, grouped as **Needs you** (with Deny and Allow where the a
 |---|---|---|---|
 | `rows` | value (list) | the data itself when it is a list, else `"sessions"` | The sessions |
 
-Each row may have: `project`, `branch`, `model`, `status` (`working`, `needs_you`, `done`, `idle`, `stopped`,
-`failed`), `tool`, `action`, `ask`, `cmd`, `waiting_s`, `elapsed_s`, `ended_s`, `context_pct`, `todo` (a list),
-`tasks_done`, `added`, `removed`, `files`, `say`, `summary`, and `rid` (a request that can be answered from here).
+Each row may have:
+
+| Row field | What it does |
+|---|---|
+| `status` | `needs_you` and `working` rows get their own groups; the newest four of the rest show under **Recent** |
+| `project`, `agent` | The row's name, like "api-server · Claude Code" |
+| `action` | What it's doing, in a few words |
+| `files` | A list of files edited: shown as a count |
+| `started`, `ended`, `last` | Times in seconds since 1970, for how long it has worked and how long ago it ended. `elapsed_s` and `ended_s` give ready counts of seconds instead |
+| `ask`, `cmd` | For `needs_you`: what it asks, and the command or path |
+| `asked` | For `needs_you`: when it asked, or `waiting_s` for a ready count of seconds |
+| `rid`, `answer_by` | A request that can be answered from here, and until when. Spotter then shows what the hook recorded, not the row's own text |
 
 ### clip, page and links
 
@@ -658,7 +669,7 @@ only through `secrets.json`, never overwrite a file unread). Three ways in, the 
 
 `spotter guide --skill` prints it as a `SKILL.md`, for agents that load skills from a folder.
 
-![The Claude Code popover: sessions that need you, with Deny and Allow, and sessions at work.](../site/media/looks/system-claude.webp)
+![The Agents popover: a session waiting for Allow or Deny, two sessions at work and one finished.](../site/media/looks/system-agents.webp)
 
 **Set up:** `spotter setup AGENT` (for example `spotter setup claude-code`) adds the hooks to that agent's config file. It
 shows what it will add and asks first, keeps the old file as `<file>.before-spotter`, and leaves a file with comments
@@ -748,7 +759,6 @@ Stopped dev-server
 | `~/.config/spotter/jobs/<id>.json`, `<id>.log` | Background jobs and their output |
 | `~/.config/spotter/agents/<agent>-<session>.json` | Coding agent sessions |
 | `~/.config/spotter/tasks/<id>.json` | Tasks agents report with `spotter task` |
-| `~/.config/spotter/claude/` | Claude Code sessions from today's plugin |
 | `~/.config/spotter/secrets.json` | Tokens for `headers` (`{secret:NAME}`); private to you |
 | `~/.config/spotter/state.json` | What the running app shows, for `spotter mcp` |
 | `SPOTTER_DIR` | Use another folder for spotter files |
